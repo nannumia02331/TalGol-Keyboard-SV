@@ -27,6 +27,7 @@ import {
   requestNativeSafExport,
   saveNativeBackupFile,
 } from '../../utils/androidBridge';
+import { resolveLayoutTypeOption } from '../../utils/layoutStudioLogic';
 import { parseExternalPlayStoreTheme } from '../../utils/playStoreThemeBridge';
 import { downloadJsonFile, mergeWithDefaults } from '../../utils/storage';
 import { importThemesWithScope } from '../../utils/themeLayoutTargeting';
@@ -123,6 +124,28 @@ export const BackupTab: React.FC<BackupTabProps> = ({ state, onUpdateState }) =>
     window.addEventListener('focus', onFocus);
     return () => window.removeEventListener('focus', onFocus);
   }, [refreshNativeStatus]);
+
+  useEffect(() => {
+    if (
+      selectedLayoutId !== '__all__' &&
+      !state.layouts.some((l) => l.id === selectedLayoutId)
+    ) {
+      const fallback =
+        state.layouts.find((l) => l.id === state.settings.defaultLayouts.main)?.id ||
+        state.layouts[0]?.id ||
+        '';
+      setSelectedLayoutId(fallback);
+    }
+  }, [state.layouts, state.settings.defaultLayouts.main, selectedLayoutId]);
+
+  useEffect(() => {
+    if (
+      selectedThemeId !== '__all__' &&
+      !state.themes.some((t) => t.id === selectedThemeId)
+    ) {
+      setSelectedThemeId(state.activeThemeId || state.themes[0]?.id || '');
+    }
+  }, [state.themes, state.activeThemeId, selectedThemeId]);
 
   const sanitizeFileBase = (name: string, fallback: string) => {
     const clean = name.trim().replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '');
@@ -375,7 +398,17 @@ export const BackupTab: React.FC<BackupTabProps> = ({ state, onUpdateState }) =>
                 merged.push(lay);
               }
             }
-            return { ...prev, layouts: merged };
+            const restoredIds = new Set(incoming.map((l) => l.id));
+            return {
+              ...prev,
+              layouts: merged,
+              settings: {
+                ...prev.settings,
+                deletedLayoutIds: (prev.settings.deletedLayoutIds ?? []).filter(
+                  (id) => !restoredIds.has(id)
+                ),
+              },
+            };
           });
           showStatus('success', `${incoming.length}টি লেআউট ইম্পোর্ট হয়েছে (${fileLabel})`);
           return;
@@ -536,7 +569,7 @@ export const BackupTab: React.FC<BackupTabProps> = ({ state, onUpdateState }) =>
                 <button
                   type="button"
                   onClick={() => requestNativeMainStoragePermission()}
-                  className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold flex items-center gap-1.5 min-h-[40px] whitespace-nowrap shadow-xs"
+                  className="px-2 py-0.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold flex items-center gap-1.5 min-h-[28px] whitespace-nowrap shadow-xs"
                 >
                   <ShieldCheck className="w-4 h-4" />
                   Allow TalGol/ Folder
@@ -545,7 +578,7 @@ export const BackupTab: React.FC<BackupTabProps> = ({ state, onUpdateState }) =>
                 <button
                   type="button"
                   onClick={refreshNativeStatus}
-                  className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5 min-h-[40px]"
+                  className="px-2 py-0.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5 min-h-[28px]"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   Refresh Folders
@@ -636,7 +669,7 @@ export const BackupTab: React.FC<BackupTabProps> = ({ state, onUpdateState }) =>
               <button
                 type="button"
                 onClick={handleBackupFull}
-                className="w-full px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 min-h-[42px] transition-colors shadow-xs"
+                className="w-full px-2 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 min-h-[28px] transition-colors shadow-xs"
               >
                 <Download className="w-3.5 h-3.5" />
                 Full Backup
@@ -647,7 +680,7 @@ export const BackupTab: React.FC<BackupTabProps> = ({ state, onUpdateState }) =>
               <button
                 type="button"
                 onClick={() => triggerImport('backup/full')}
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 min-h-[42px] transition-colors shadow-xs"
+                className="w-full px-2 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 min-h-[28px] transition-colors shadow-xs"
               >
                 <Upload className="w-3.5 h-3.5" />
                 Import Full
@@ -674,7 +707,7 @@ export const BackupTab: React.FC<BackupTabProps> = ({ state, onUpdateState }) =>
                     key={f.name}
                     type="button"
                     onClick={() => handleImportFromNativeFolder('backup/full', f.name)}
-                    className="w-full text-left px-3 py-2 rounded-lg bg-emerald-50/30 border border-emerald-100 hover:border-emerald-400 text-xs flex items-center justify-between"
+                    className="w-full text-left px-2 py-0.5 rounded-lg bg-emerald-50/30 border border-emerald-100 hover:border-emerald-400 text-xs flex items-center justify-between"
                   >
                     <span className="font-medium text-slate-900 truncate">{f.name}</span>
                     <span className="text-[11px] text-emerald-700 font-semibold shrink-0 ml-2">Restore</span>
@@ -715,7 +748,7 @@ export const BackupTab: React.FC<BackupTabProps> = ({ state, onUpdateState }) =>
               <button
                 type="button"
                 onClick={handleBackupSettings}
-                className="w-full px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5 min-h-[42px] transition-colors shadow-xs"
+                className="w-full px-2 py-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5 min-h-[28px] transition-colors shadow-xs"
               >
                 <Download className="w-3.5 h-3.5" />
                 Backup
@@ -726,7 +759,7 @@ export const BackupTab: React.FC<BackupTabProps> = ({ state, onUpdateState }) =>
               <button
                 type="button"
                 onClick={() => triggerImport('backup/settings')}
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 min-h-[42px] transition-colors shadow-xs"
+                className="w-full px-2 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 min-h-[28px] transition-colors shadow-xs"
               >
                 <Upload className="w-3.5 h-3.5" />
                 Import
@@ -753,7 +786,7 @@ export const BackupTab: React.FC<BackupTabProps> = ({ state, onUpdateState }) =>
                     key={f.name}
                     type="button"
                     onClick={() => handleImportFromNativeFolder('backup/settings', f.name)}
-                    className="w-full text-left px-3 py-2 rounded-lg bg-amber-50/30 border border-amber-100 hover:border-amber-400 text-xs flex items-center justify-between"
+                    className="w-full text-left px-2 py-0.5 rounded-lg bg-amber-50/30 border border-amber-100 hover:border-amber-400 text-xs flex items-center justify-between"
                   >
                     <span className="font-medium text-slate-900 truncate">{f.name}</span>
                     <span className="text-[11px] text-amber-700 font-semibold shrink-0 ml-2">Restore</span>
@@ -766,7 +799,12 @@ export const BackupTab: React.FC<BackupTabProps> = ({ state, onUpdateState }) =>
 
         {/* Row 3: Layout Backup & Import (Soft Light Sky Blue) */}
         <div className="bg-sky-50/35 border border-sky-200/60 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xs">
-          <h3 className="text-sm font-bold text-sky-950 tracking-tight">Layout</h3>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-sky-950 tracking-tight">Layout</h3>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-sky-100 text-sky-900 border border-sky-200 tabular-nums">
+              Existing Layouts ({state.layouts.length})
+            </span>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
             <div className="sm:col-span-6 flex items-center gap-3">
               <span className="w-6 h-6 rounded-lg bg-sky-600 text-white text-xs font-bold font-mono-tabular flex items-center justify-center shrink-0">
@@ -779,11 +817,20 @@ export const BackupTab: React.FC<BackupTabProps> = ({ state, onUpdateState }) =>
                   aria-label="Select Layout"
                   className="w-full rounded-xl border border-sky-200/70 bg-white/95 px-3 py-2 text-sm font-semibold text-slate-900 focus:outline-none focus:border-sky-500"
                 >
-                  {state.layouts.map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {l.name} ({l.category} · {l.languageTag === 'bn' ? 'বাংলা' : l.languageTag === 'en' ? 'English' : 'Universal'})
-                    </option>
-                  ))}
+                  {state.layouts.map((l) => {
+                    const typeOpt = resolveLayoutTypeOption(l);
+                    const langLabel =
+                      l.languageTag === 'bn'
+                        ? 'বাংলা'
+                        : l.languageTag === 'en'
+                        ? 'English'
+                        : 'Universal';
+                    return (
+                      <option key={l.id} value={l.id}>
+                        {l.name} ({typeOpt.label} · {langLabel})
+                      </option>
+                    );
+                  })}
                   <option value="__all__">All Layouts ({state.layouts.length})</option>
                 </select>
                 <div className="text-[11px] text-slate-500 mt-1 flex items-center gap-1.5">
@@ -803,7 +850,7 @@ export const BackupTab: React.FC<BackupTabProps> = ({ state, onUpdateState }) =>
               <button
                 type="button"
                 onClick={handleBackupLayout}
-                className="w-full px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 min-h-[42px] transition-colors shadow-xs"
+                className="w-full px-2 py-1 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 min-h-[28px] transition-colors shadow-xs"
               >
                 <Download className="w-3.5 h-3.5" />
                 Backup
@@ -814,7 +861,7 @@ export const BackupTab: React.FC<BackupTabProps> = ({ state, onUpdateState }) =>
               <button
                 type="button"
                 onClick={() => triggerImport('backup/layout')}
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 min-h-[42px] transition-colors shadow-xs"
+                className="w-full px-2 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 min-h-[28px] transition-colors shadow-xs"
               >
                 <Upload className="w-3.5 h-3.5" />
                 Import
@@ -841,7 +888,7 @@ export const BackupTab: React.FC<BackupTabProps> = ({ state, onUpdateState }) =>
                     key={f.name}
                     type="button"
                     onClick={() => handleImportFromNativeFolder('backup/layout', f.name)}
-                    className="w-full text-left px-3 py-2 rounded-lg bg-sky-50/30 border border-sky-100 hover:border-sky-400 text-xs flex items-center justify-between"
+                    className="w-full text-left px-2 py-0.5 rounded-lg bg-sky-50/30 border border-sky-100 hover:border-sky-400 text-xs flex items-center justify-between"
                   >
                     <span className="font-medium text-slate-900 truncate">{f.name}</span>
                     <span className="text-[11px] text-sky-700 font-semibold shrink-0 ml-2">Restore</span>
@@ -891,7 +938,7 @@ export const BackupTab: React.FC<BackupTabProps> = ({ state, onUpdateState }) =>
               <button
                 type="button"
                 onClick={handleBackupTheme}
-                className="w-full px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 min-h-[42px] transition-colors shadow-xs"
+                className="w-full px-2 py-1 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 min-h-[28px] transition-colors shadow-xs"
               >
                 <Download className="w-3.5 h-3.5" />
                 Backup
@@ -902,7 +949,7 @@ export const BackupTab: React.FC<BackupTabProps> = ({ state, onUpdateState }) =>
               <button
                 type="button"
                 onClick={() => triggerImport('backup/theme')}
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 min-h-[42px] transition-colors shadow-xs"
+                className="w-full px-2 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 min-h-[28px] transition-colors shadow-xs"
               >
                 <Upload className="w-3.5 h-3.5" />
                 Import
@@ -929,7 +976,7 @@ export const BackupTab: React.FC<BackupTabProps> = ({ state, onUpdateState }) =>
                     key={f.name}
                     type="button"
                     onClick={() => handleImportFromNativeFolder('backup/theme', f.name)}
-                    className="w-full text-left px-3 py-2 rounded-lg bg-purple-50/30 border border-purple-100 hover:border-purple-400 text-xs flex items-center justify-between"
+                    className="w-full text-left px-2 py-0.5 rounded-lg bg-purple-50/30 border border-purple-100 hover:border-purple-400 text-xs flex items-center justify-between"
                   >
                     <span className="font-medium text-slate-900 truncate">{f.name}</span>
                     <span className="text-[11px] text-purple-700 font-semibold shrink-0 ml-2">Restore</span>

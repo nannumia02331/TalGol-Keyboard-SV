@@ -397,7 +397,7 @@ export const CompactKeyboardPreviewModal: React.FC<CompactKeyboardPreviewModalPr
           <button
             type="button"
             onClick={onApply}
-            className="min-h-[44px] px-7 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-sm inline-flex items-center gap-2 shadow-xl transition-colors"
+            className="min-h-[28px] px-2.5 py-1 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-sm inline-flex items-center gap-2 shadow-xl transition-colors"
           >
             <Check className="w-4 h-4" />
             {alreadyApplied ? 'Applied' : 'Apply'}
@@ -407,7 +407,7 @@ export const CompactKeyboardPreviewModal: React.FC<CompactKeyboardPreviewModalPr
             type="button"
             onClick={onClose}
             aria-label="Close preview"
-            className="min-h-[44px] px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-sm inline-flex items-center gap-1.5 border border-white/20 transition-colors"
+            className="min-h-[28px] px-2 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-sm inline-flex items-center gap-1.5 border border-white/20 transition-colors"
           >
             <X className="w-4 h-4" />
             Close

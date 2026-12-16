@@ -17,6 +17,7 @@ import {
   UNIQUE_LAYOUT_NAME_WARNING,
   validateUniqueLayoutName,
 } from './layoutStudioLogic';
+import { mergeWithDefaults } from './storage';
 
 describe('Layout Editor Studio Logic', () => {
   it('exposes the exact 12 default layout type options in requested order', () => {
@@ -182,5 +183,48 @@ describe('Layout Editor Studio Logic', () => {
     );
     assert.equal(resolved.option.label, 'English');
     assert.equal(resolved.layout?.id, INITIAL_TALGOL_STATE.settings.defaultLayouts.english);
+  });
+
+  it('does not resurrect deleted built-in layouts across mergeWithDefaults', () => {
+    const base = INITIAL_TALGOL_STATE.layouts;
+    const removed = base[base.length - 1];
+    const remaining = base.filter((l) => l.id !== removed.id);
+    const merged = mergeWithDefaults({
+      layouts: remaining,
+      settings: {
+        ...INITIAL_TALGOL_STATE.settings,
+        deletedLayoutIds: [removed.id],
+      },
+    });
+    assert.equal(merged.layouts.some((l) => l.id === removed.id), false);
+    assert.equal(merged.layouts.length, remaining.length);
+  });
+
+  it('deleting an assigned default layout updates defaults and permanently removes it from layouts', () => {
+    const layouts = INITIAL_TALGOL_STATE.layouts;
+    const defaults = INITIAL_TALGOL_STATE.settings.defaultLayouts;
+    const targetToDelete = layouts.find((l) => l.id === defaults.macro) || layouts[layouts.length - 1];
+
+    const { layouts: nextLayouts, nextDefaults, deleted } = deleteExistingLayout(
+      layouts,
+      defaults,
+      targetToDelete.id,
+      layouts[0].id
+    );
+
+    assert.equal(deleted, true);
+    assert.equal(nextLayouts.some((l) => l.id === targetToDelete.id), false);
+    assert.notEqual(nextDefaults.macro, targetToDelete.id);
+    assert.equal(nextDefaults.macro, nextLayouts[0].id);
+
+    const merged = mergeWithDefaults({
+      layouts: nextLayouts,
+      settings: {
+        ...INITIAL_TALGOL_STATE.settings,
+        defaultLayouts: nextDefaults,
+        deletedLayoutIds: [targetToDelete.id],
+      },
+    });
+    assert.equal(merged.layouts.some((l) => l.id === targetToDelete.id), false);
   });
 });

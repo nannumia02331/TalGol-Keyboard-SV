@@ -73,6 +73,7 @@ import {
   importThemesWithScope,
   saveAsThemeWithScope,
 } from '../../utils/themeLayoutTargeting';
+import { resolveLayoutTypeOption } from '../../utils/layoutStudioLogic';
 
 interface ThemeEditorStudioTabProps {
   state: TalGolState;
@@ -131,19 +132,19 @@ const STUDIO_INPUT_CLS = themeInput('teal');
 const STUDIO_COMPACT_INPUT_CLS = themeCompact('indigo');
 
 const GLOSS_BTN_BLUE =
-  'min-h-[40px] px-3.5 py-1.5 rounded-2xl text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 shadow-[0_5px_14px_rgba(37,99,235,0.28),inset_0_1.5px_2px_rgba(255,255,255,0.65)] border border-blue-300/70 bg-gradient-to-b from-blue-400 via-blue-500 to-blue-700 hover:brightness-105 active:scale-[0.98] transition-all';
+  'min-h-[28px] px-2 py-0.5 rounded-xl text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 shadow-[0_5px_14px_rgba(37,99,235,0.28),inset_0_1.5px_2px_rgba(255,255,255,0.65)] border border-blue-300/70 bg-gradient-to-b from-blue-400 via-blue-500 to-blue-700 hover:brightness-105 active:scale-[0.98] transition-all';
 
 const GLOSS_BTN_EMERALD =
-  'min-h-[40px] px-3.5 py-1.5 rounded-2xl text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 shadow-[0_5px_14px_rgba(5,150,105,0.28),inset_0_1.5px_2px_rgba(255,255,255,0.65)] border border-emerald-300/70 bg-gradient-to-b from-emerald-400 via-emerald-500 to-emerald-700 hover:brightness-105 active:scale-[0.98] transition-all';
+  'min-h-[28px] px-2 py-0.5 rounded-xl text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 shadow-[0_5px_14px_rgba(5,150,105,0.28),inset_0_1.5px_2px_rgba(255,255,255,0.65)] border border-emerald-300/70 bg-gradient-to-b from-emerald-400 via-emerald-500 to-emerald-700 hover:brightness-105 active:scale-[0.98] transition-all';
 
 const GLOSS_BTN_AMBER =
-  'min-h-[40px] px-3.5 py-1.5 rounded-2xl text-slate-950 font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 shadow-[0_5px_14px_rgba(217,119,6,0.26),inset_0_1.5px_2px_rgba(255,255,255,0.75)] border border-amber-200/80 bg-gradient-to-b from-amber-300 via-amber-400 to-amber-500 hover:brightness-105 active:scale-[0.98] transition-all';
+  'min-h-[28px] px-2 py-0.5 rounded-xl text-slate-950 font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 shadow-[0_5px_14px_rgba(217,119,6,0.26),inset_0_1.5px_2px_rgba(255,255,255,0.75)] border border-amber-200/80 bg-gradient-to-b from-amber-300 via-amber-400 to-amber-500 hover:brightness-105 active:scale-[0.98] transition-all';
 
 const GLOSS_BTN_VIOLET =
-  'min-h-[40px] px-3.5 py-1.5 rounded-2xl text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 shadow-[0_5px_14px_rgba(124,58,237,0.28),inset_0_1.5px_2px_rgba(255,255,255,0.65)] border border-violet-300/70 bg-gradient-to-b from-violet-400 via-violet-500 to-violet-700 hover:brightness-105 active:scale-[0.98] transition-all';
+  'min-h-[28px] px-2 py-0.5 rounded-xl text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 shadow-[0_5px_14px_rgba(124,58,237,0.28),inset_0_1.5px_2px_rgba(255,255,255,0.65)] border border-violet-300/70 bg-gradient-to-b from-violet-400 via-violet-500 to-violet-700 hover:brightness-105 active:scale-[0.98] transition-all';
 
 const GLOSS_BTN_GLASS =
-  'min-h-[40px] px-3 py-1.5 rounded-2xl text-slate-800 font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 shadow-[0_3px_10px_rgba(15,23,42,0.07),inset_0_1.5px_2px_rgba(255,255,255,0.95)] border border-teal-200/80 bg-gradient-to-b from-white/95 to-teal-50/75 hover:bg-white active:scale-[0.98] transition-all';
+  'min-h-[28px] px-2 py-0.5 rounded-xl text-slate-800 font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 shadow-[0_3px_10px_rgba(15,23,42,0.07),inset_0_1.5px_2px_rgba(255,255,255,0.95)] border border-teal-200/80 bg-gradient-to-b from-white/95 to-teal-50/75 hover:bg-white active:scale-[0.98] transition-all';
 
 function toHexForColorInput(color: string | undefined, fallback = '#1E293B'): string {
   if (!color) return fallback;
@@ -195,24 +196,15 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
   const [nativePackageFiles, setNativePackageFiles] = useState<Array<{ name: string; path: string }>>([]);
   const [banner, setBanner] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  // Top Banner: auto-hides 5s after entering this tab
-  const [showTopBanner, setShowTopBanner] = useState(true);
-  const [bannerSecondsLeft, setBannerSecondsLeft] = useState(5);
-
+  // Sync selectedLayoutKey and activePreviewLayoutId with existing layouts
   useEffect(() => {
-    setShowTopBanner(true);
-    setBannerSecondsLeft(5);
-    const interval = setInterval(() => {
-      setBannerSecondsLeft((prev) => (prev > 1 ? prev - 1 : 1));
-    }, 1000);
-    const timer = setTimeout(() => {
-      setShowTopBanner(false);
-    }, 5000);
-    return () => {
-      clearTimeout(timer);
-      clearInterval(interval);
-    };
-  }, []);
+    if (selectedLayoutKey !== 'default' && !state.layouts.some((l) => l.id === selectedLayoutKey)) {
+      setSelectedLayoutKey('default');
+    }
+    if (!state.layouts.some((l) => l.id === activePreviewLayoutId) && state.layouts[0]) {
+      onSelectPreviewLayout(state.layouts[0].id);
+    }
+  }, [state.layouts, selectedLayoutKey, activePreviewLayoutId, onSelectPreviewLayout]);
 
   // Dialog States for Backup, Import, Save As, and Apply
   const [isBackupDialogOpen, setIsBackupDialogOpen] = useState(false);
@@ -999,33 +991,14 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
           'linear-gradient(155deg, #ccfbf1 0%, #e0e7ff 38%, #fae8ff 72%, #fef3c7 100%)',
       }}
     >
-      {/* Top Banner Developer Image: Auto-hides after 5 seconds on entering this tab */}
-      <div
-        className={`transition-all duration-700 ease-in-out overflow-hidden ${
-          showTopBanner
-            ? 'max-h-72 opacity-100 mb-2 scale-100'
-            : 'max-h-0 opacity-0 mb-0 scale-95 pointer-events-none'
-        }`}
-      >
+      {/* Top Banner Developer Image: Always visible */}
+      <div data-testid="theme-studio-hero-banner" className="mb-2">
         <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600/10 via-indigo-500/10 to-purple-600/10 shadow-sm border border-indigo-200/80 p-1 sm:p-1.5">
           <img
             src="/assets/aistudio/file_00000000753882119e52eea09b1785a2_356ec144.png"
             alt="TalGol Keyboard — Theme Editing Studio"
             className="w-full h-auto max-h-56 object-contain rounded-xl block mx-auto"
           />
-          <div className="absolute top-2 right-2 flex items-center gap-1.5">
-            <span className="text-[10px] bg-black/60 text-white font-mono px-2 py-0.5 rounded-full backdrop-blur-xs">
-              {bannerSecondsLeft}s
-            </span>
-            <button
-              type="button"
-              onClick={() => setShowTopBanner(false)}
-              className="p-1 rounded-full bg-black/50 hover:bg-black/75 text-white transition-colors"
-              title="Dismiss"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
         </div>
       </div>
 
@@ -1065,86 +1038,56 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
       <div
         className={`${GLASS_CARD} p-2.5 sm:p-3 space-y-2.5 bg-gradient-to-r from-teal-50/90 via-cyan-50/75 to-indigo-50/80 border-teal-200`}
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-teal-800 bg-teal-100/90 border border-teal-300/70 px-2 py-0.5 rounded-lg inline-block mb-0.5">
-              Theme Editor Studio
-            </span>
-            <h2 className="text-base sm:text-lg font-extrabold bg-gradient-to-r from-slate-900 via-teal-800 to-indigo-800 bg-clip-text text-transparent tracking-tight">
-              Prismatic Keyboard Theme Designer
-            </h2>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button type="button" onClick={handleSafBackup} className={GLOSS_BTN_BLUE}>
-              <Download className="w-4 h-4" />
-              Backup
-            </button>
-            <button type="button" onClick={handleSafImport} className={GLOSS_BTN_EMERALD}>
-              <Upload className="w-4 h-4" />
-              Import
-            </button>
-          </div>
+        <div className="flex items-center justify-center py-0.5">
+          <h2 className="text-base sm:text-lg font-extrabold text-center bg-gradient-to-r from-slate-900 via-teal-800 to-indigo-800 bg-clip-text text-transparent tracking-tight">
+            Theme Editor Studio
+          </h2>
         </div>
 
-        {/* Layout Selection for Per-Layout Theme Editing */}
-        <div className={`${GLASS_SUBCARD} p-2.5 space-y-2`}>
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
-            <label className="sm:col-span-7 block">
-              <span className="text-[11px] font-bold text-slate-800 block mb-0.5">
+        {/* Layout Selection for Per-Layout Theme Editing (Existing Layouts) */}
+        <div className={`${GLASS_SUBCARD} p-2.5`}>
+          <label className="block">
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <span className="text-[11px] font-bold text-slate-800">
                 Target Layout Selection
               </span>
-              <select
-                value={activeLayout.id}
-                onChange={(e) => {
-                  const id = e.target.value;
-                  onSelectPreviewLayout(id);
-                  if (selectedLayoutKey !== 'default') {
-                    setSelectedLayoutKey(id);
-                  }
-                }}
-                className={`${themeInput('emerald')} font-semibold`}
-              >
-                {state.layouts.map((lay) => (
-                  <option key={lay.id} value={lay.id}>
-                    {lay.name} ({lay.languageTag === 'bn' ? 'বাংলা' : 'English'})
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <div className="sm:col-span-5">
-              <span className="text-[11px] font-bold text-slate-700 block mb-0.5">
-                Background Scope
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-200 tabular-nums">
+                Existing Layouts ({state.layouts.length})
               </span>
-              <div className="grid grid-cols-2 gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setSelectedLayoutKey('default')}
-                  className={
-                    selectedLayoutKey === 'default' ? GLOSS_BTN_EMERALD : GLOSS_BTN_GLASS
-                  }
-                >
-                  All Layouts
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedLayoutKey(activeLayout.id)}
-                  className={
-                    selectedLayoutKey !== 'default' ? GLOSS_BTN_BLUE : GLOSS_BTN_GLASS
-                  }
-                >
-                  Only Selected
-                </button>
-              </div>
             </div>
-          </div>
+            <select
+              value={activeLayout.id}
+              onChange={(e) => {
+                const id = e.target.value;
+                onSelectPreviewLayout(id);
+                if (selectedLayoutKey !== 'default') {
+                  setSelectedLayoutKey(id);
+                }
+              }}
+              className={`${themeInput('emerald')} font-semibold`}
+            >
+              {state.layouts.map((lay) => {
+                const typeOpt = resolveLayoutTypeOption(lay);
+                const langLabel =
+                  lay.languageTag === 'bn'
+                    ? 'বাংলা'
+                    : lay.languageTag === 'en'
+                    ? 'English'
+                    : 'Universal';
+                return (
+                  <option key={lay.id} value={lay.id}>
+                    {lay.name} ({typeOpt.label} · {langLabel})
+                  </option>
+                );
+              })}
+            </select>
+          </label>
         </div>
 
-        {/* Active / Imported Theme Header + Edit, Save, Save As, Apply, Reset Buttons */}
+        {/* Active / Imported Theme Header + Backup, Import, Edit, Save, Save As, Apply, Reset Buttons */}
         <div className={`${GLASS_SUBCARD} p-2.5 space-y-2 border-indigo-200/80 bg-gradient-to-r from-white/85 via-indigo-50/75 to-teal-50/75`}>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div className="min-w-0 flex-1">
+          <div className="space-y-2">
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5 mb-1">
                 <span
                   className={`text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-lg border ${
@@ -1161,7 +1104,7 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
                   </span>
                 )}
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2">
                 <Palette className="w-4 h-4 text-teal-700 shrink-0" />
                 <input
                   type="text"
@@ -1174,56 +1117,79 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
                     }
                   }}
                   placeholder="Theme Name"
-                  className={`${themeInput('fuchsia')} flex-1 min-w-[180px] font-bold`}
+                  className={`${themeInput('fuchsia')} flex-1 min-w-0 font-bold`}
                 />
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            <div
+              data-testid="theme-studio-action-row"
+              className="grid grid-cols-7 gap-0.5 sm:gap-1.5"
+            >
+              <button
+                type="button"
+                onClick={handleSafBackup}
+                className="min-h-[28px] px-0.5 sm:px-1.5 py-1 sm:py-0.5 rounded-xl text-white font-semibold text-[9px] sm:text-xs tracking-tight sm:tracking-normal inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap leading-none shadow-[0_5px_14px_rgba(37,99,235,0.28),inset_0_1.5px_2px_rgba(255,255,255,0.65)] border border-blue-300/70 bg-gradient-to-b from-blue-400 via-blue-500 to-blue-700 hover:brightness-105 active:scale-[0.98] transition-all"
+              >
+                <Download className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                <span>Backup</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleSafImport}
+                className="min-h-[28px] px-0.5 sm:px-1.5 py-1 sm:py-0.5 rounded-xl text-white font-semibold text-[9px] sm:text-xs tracking-tight sm:tracking-normal inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap leading-none shadow-[0_5px_14px_rgba(5,150,105,0.28),inset_0_1.5px_2px_rgba(255,255,255,0.65)] border border-emerald-300/70 bg-gradient-to-b from-emerald-400 via-emerald-500 to-emerald-700 hover:brightness-105 active:scale-[0.98] transition-all"
+              >
+                <Upload className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                <span>Import</span>
+              </button>
               <button
                 type="button"
                 onClick={handleEditAction}
-                className={isEditingTheme ? GLOSS_BTN_VIOLET : GLOSS_BTN_GLASS}
+                className={`min-h-[28px] px-0.5 sm:px-1.5 py-1 sm:py-0.5 rounded-xl font-semibold text-[9px] sm:text-xs tracking-tight sm:tracking-normal inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap leading-none active:scale-[0.98] transition-all ${
+                  isEditingTheme
+                    ? 'text-white shadow-[0_5px_14px_rgba(124,58,237,0.28),inset_0_1.5px_2px_rgba(255,255,255,0.65)] border border-violet-300/70 bg-gradient-to-b from-violet-400 via-violet-500 to-violet-700 hover:brightness-105'
+                    : 'text-slate-800 shadow-[0_3px_10px_rgba(15,23,42,0.07),inset_0_1.5px_2px_rgba(255,255,255,0.95)] border border-teal-200/80 bg-gradient-to-b from-white/95 to-teal-50/75 hover:bg-white'
+                }`}
                 title="Edit Theme"
               >
-                <Edit3 className="w-4 h-4" />
-                Edit
+                <Edit3 className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                <span>Edit</span>
               </button>
               <button
                 type="button"
                 onClick={handleSaveAction}
-                className={GLOSS_BTN_BLUE}
+                className="min-h-[28px] px-0.5 sm:px-1.5 py-1 sm:py-0.5 rounded-xl text-white font-semibold text-[9px] sm:text-xs tracking-tight sm:tracking-normal inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap leading-none shadow-[0_5px_14px_rgba(37,99,235,0.28),inset_0_1.5px_2px_rgba(255,255,255,0.65)] border border-blue-300/70 bg-gradient-to-b from-blue-400 via-blue-500 to-blue-700 hover:brightness-105 active:scale-[0.98] transition-all"
                 title="Save / Overwrite Theme"
               >
-                <Save className="w-4 h-4" />
-                Save
+                <Save className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                <span>Save</span>
               </button>
               <button
                 type="button"
                 onClick={handleOpenSaveAs}
-                className={GLOSS_BTN_VIOLET}
+                className="min-h-[28px] px-0.5 sm:px-1.5 py-1 sm:py-0.5 rounded-xl text-white font-semibold text-[9px] sm:text-xs tracking-tight sm:tracking-normal inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap leading-none shadow-[0_5px_14px_rgba(124,58,237,0.28),inset_0_1.5px_2px_rgba(255,255,255,0.65)] border border-violet-300/70 bg-gradient-to-b from-violet-400 via-violet-500 to-violet-700 hover:brightness-105 active:scale-[0.98] transition-all"
                 title="Save As New Theme"
               >
-                <Copy className="w-4 h-4" />
-                Save As
+                <Copy className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                <span>Save As</span>
               </button>
               <button
                 type="button"
                 onClick={handleOpenApply}
-                className={GLOSS_BTN_EMERALD}
+                className="min-h-[28px] px-0.5 sm:px-1.5 py-1 sm:py-0.5 rounded-xl text-white font-semibold text-[9px] sm:text-xs tracking-tight sm:tracking-normal inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap leading-none shadow-[0_5px_14px_rgba(5,150,105,0.28),inset_0_1.5px_2px_rgba(255,255,255,0.65)] border border-emerald-300/70 bg-gradient-to-b from-emerald-400 via-emerald-500 to-emerald-700 hover:brightness-105 active:scale-[0.98] transition-all"
                 title="Apply Theme"
               >
-                <Check className="w-4 h-4 stroke-[2.5]" />
-                Apply
+                <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5 stroke-[2.5] shrink-0" />
+                <span>Apply</span>
               </button>
               <button
                 type="button"
                 onClick={handleResetAction}
-                className={GLOSS_BTN_GLASS}
+                className="min-h-[28px] px-0.5 sm:px-1.5 py-1 sm:py-0.5 rounded-xl text-slate-800 font-semibold text-[9px] sm:text-xs tracking-tight sm:tracking-normal inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap leading-none shadow-[0_3px_10px_rgba(15,23,42,0.07),inset_0_1.5px_2px_rgba(255,255,255,0.95)] border border-teal-200/80 bg-gradient-to-b from-white/95 to-teal-50/75 hover:bg-white active:scale-[0.98] transition-all"
                 title="Reset Theme"
               >
-                <RotateCcw className="w-4 h-4" />
-                Reset
+                <RotateCcw className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                <span>Reset</span>
               </button>
             </div>
           </div>
@@ -1292,7 +1258,7 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
                 key={opt.id}
                 type="button"
                 onClick={() => updateActiveBgConfig({ type: opt.id })}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border ${
+                className={`px-2 py-0.5 rounded-xl text-xs font-semibold transition-all border ${
                   activeBgConfig.type === opt.id
                     ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
                     : 'bg-white/85 text-slate-700 border-teal-200/75 hover:bg-white'
@@ -1460,7 +1426,7 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
                       disableVariantStickers: !t.disableVariantStickers,
                     }))
                   }
-                  className={`px-2.5 py-1 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 border ${
+                  className={`px-1.5 py-1 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 border ${
                     !focusedTheme.disableVariantStickers
                       ? 'bg-teal-50 text-teal-800 border-teal-300'
                       : 'bg-slate-100 text-slate-600 border-slate-200'
@@ -1482,7 +1448,7 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
                   key={m.id}
                   type="button"
                   onClick={() => setSelectionMode(m.id)}
-                  className={`px-2.5 py-1 rounded-xl text-xs font-semibold transition-colors border ${
+                  className={`px-1.5 py-1 rounded-xl text-xs font-semibold transition-colors border ${
                     selectionMode === m.id
                       ? 'bg-slate-900 text-white border-slate-900'
                       : 'bg-white/85 text-slate-700 border-teal-200/75 hover:bg-white'
@@ -1500,7 +1466,7 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
               <button
                 type="button"
                 onClick={handleCopyKeyStyle}
-                className="px-3 py-1.5 rounded-xl border border-teal-200/80 bg-white/85 hover:bg-white font-semibold text-slate-700 flex items-center gap-1"
+                className="px-2 py-0.5 rounded-xl border border-teal-200/80 bg-white/85 hover:bg-white font-semibold text-slate-700 flex items-center gap-1"
               >
                 <ClipboardCopy className="w-3.5 h-3.5" />
                 Copy Key Style
@@ -1509,7 +1475,7 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
                 <button
                   type="button"
                   onClick={handlePasteKeyStyle}
-                  className="px-3 py-1.5 rounded-xl bg-teal-50 border border-teal-300 text-teal-800 font-semibold flex items-center gap-1"
+                  className="px-2 py-0.5 rounded-xl bg-teal-50 border border-teal-300 text-teal-800 font-semibold flex items-center gap-1"
                 >
                   <ClipboardPaste className="w-3.5 h-3.5" />
                   Paste to {selectionMode === 'all' ? 'All Keys' : 'Selected'}
@@ -1519,7 +1485,7 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
                 <button
                   type="button"
                   onClick={resetSelectedKeysStyle}
-                  className="px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50/70 text-rose-700 hover:bg-rose-100 font-semibold flex items-center gap-1"
+                  className="px-2 py-0.5 rounded-xl border border-rose-200 bg-rose-50/70 text-rose-700 hover:bg-rose-100 font-semibold flex items-center gap-1"
                 >
                   <RotateCcw className="w-3 h-3" />
                   Reset Key
@@ -1589,6 +1555,10 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
                       k,
                       false
                     );
+                    const combinedTileBgImg =
+                      shapePatch.backgroundOverlay && tileBgImg
+                        ? `${shapePatch.backgroundOverlay}, ${tileBgImg}`
+                        : shapePatch.backgroundOverlay || tileBgImg;
 
                     return (
                       <button
@@ -1604,7 +1574,11 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
                           fontFamily: resolveKeyFontFamily(merged, state.customFonts),
                           fontWeight: merged.fontWeight ?? 600,
                           fontSize: `${Math.max(10, Math.min(18, Math.round((merged.fontSize || 16) * 0.78)))}px`,
-                          backgroundImage: tileBgImg,
+                          backgroundImage: combinedTileBgImg,
+                          backgroundSize: shapePatch.backgroundSizeExtra,
+                          backdropFilter: merged.backdropBlurPx
+                            ? `blur(${merged.backdropBlurPx}px)`
+                            : shapePatch.backdropFilterExtra,
                           opacity: merged.opacity ?? 1,
                           border: merged.borderWidth
                             ? `${merged.borderWidth}px solid ${merged.borderColor || 'rgba(255,255,255,0.25)'}`
@@ -1628,6 +1602,23 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
                               className="w-full h-full pointer-events-none select-none"
                             />
                           </span>
+                        )}
+                        {shapePatch.polygonOutlinePoints && (
+                          <svg
+                            viewBox="0 0 100 100"
+                            preserveAspectRatio="none"
+                            className="absolute inset-0 w-full h-full pointer-events-none z-[1]"
+                            aria-hidden="true"
+                          >
+                            <polygon
+                              points={shapePatch.polygonOutlinePoints}
+                              fill="none"
+                              stroke={shapePatch.polygonOutlineStroke || 'rgba(148,163,184,0.65)'}
+                              strokeWidth={Math.max(1.2, merged.borderWidth || 1.4)}
+                              vectorEffect="non-scaling-stroke"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
                         )}
                         {keyOverride && (
                           <span
@@ -1816,7 +1807,7 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
               <button
                 type="button"
                 onClick={() => keyFontFileRef.current?.click()}
-                className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0"
+                className="px-2 py-0.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0"
               >
                 <Upload className="w-3.5 h-3.5" />
                 Upload Font (.ttf / .otf / .zip)
@@ -2091,7 +2082,7 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
                 onClick={() =>
                   updateTargetKeyStyle({ useGradient: !resolvedTargetKeyStyle.useGradient })
                 }
-                className={`px-3 py-1 rounded-xl text-xs font-semibold border ${
+                className={`px-2 py-1 rounded-xl text-xs font-semibold border ${
                   resolvedTargetKeyStyle.useGradient
                     ? 'bg-teal-600 text-white border-teal-600'
                     : 'bg-white border-teal-200 text-slate-700'
@@ -2233,7 +2224,7 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
             <button
               type="button"
               onClick={() => updateTargetKeyStyle({ glossy: !resolvedTargetKeyStyle.glossy })}
-              className={`min-h-[40px] px-3 py-1.5 rounded-2xl border-2 text-xs font-semibold flex items-center justify-between ${
+              className={`min-h-[28px] px-2 py-0.5 rounded-xl border-2 text-xs font-semibold flex items-center justify-between ${
                 resolvedTargetKeyStyle.glossy
                   ? 'border-teal-600 bg-teal-50 text-teal-800'
                   : 'border-teal-300/75 bg-white text-slate-700'
@@ -2247,7 +2238,7 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
               <button
                 type="button"
                 onClick={() => keyImgRef.current?.click()}
-                className="min-h-[40px] px-3 py-1.5 rounded-2xl border-2 border-teal-300/75 bg-white hover:bg-teal-50 text-xs font-semibold flex-1"
+                className="min-h-[28px] px-2 py-0.5 rounded-xl border-2 border-teal-300/75 bg-white hover:bg-teal-50 text-xs font-semibold flex-1"
               >
                 {resolvedTargetKeyStyle.keyImageUrl ? 'Change Key Image' : 'Set Key Image'}
               </button>
@@ -2316,7 +2307,7 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
                       key={opt.id}
                       type="button"
                       onClick={() => updateTargetKeyStyle({ keyImageScale: opt.id })}
-                      className={`p-2 rounded-xl border text-left transition-all ${
+                      className={`p-1 rounded-xl border text-left transition-all ${
                         active
                           ? 'border-teal-600 bg-teal-50/80 ring-1 ring-teal-500'
                           : 'border-teal-200/75 bg-white hover:bg-slate-50'
@@ -2433,7 +2424,7 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
             <button
               type="button"
               onClick={() => sugMediaRef.current?.click()}
-              className="px-3.5 py-2 rounded-2xl border-2 border-teal-300/75 bg-white hover:bg-teal-50 text-xs font-semibold"
+              className="px-2 py-0.5 rounded-xl border-2 border-teal-300/75 bg-white hover:bg-teal-50 text-xs font-semibold"
             >
               Upload Suggestion Bar GIF / Video
             </button>
@@ -2477,7 +2468,7 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
             <button
               type="button"
               onClick={() => setAutoAdaptPlayStore((v) => !v)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border ${
+              className={`px-2 py-0.5 rounded-xl text-xs font-semibold border ${
                 autoAdaptPlayStore
                   ? 'bg-teal-600 text-white border-teal-600'
                   : 'bg-white text-slate-700 border-teal-200'
@@ -2564,7 +2555,7 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
                     <button
                       type="button"
                       onClick={() => handleImportSamplePackage(sample)}
-                      className="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold shrink-0"
+                      className="px-1.5 py-0.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold shrink-0"
                     >
                       Import
                     </button>
@@ -2587,7 +2578,7 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
                       <button
                         type="button"
                         onClick={() => handleImportNativePackageFile(nf.name)}
-                        className="px-2.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-semibold shrink-0"
+                        className="px-1.5 py-0.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-semibold shrink-0"
                       >
                         Import
                       </button>
@@ -2627,7 +2618,7 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
                     <button
                       type="button"
                       onClick={() => installAndApplyPlayStorePack(pack)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold ${
+                      className={`px-2 py-0.5 rounded-xl text-xs font-semibold ${
                         isActive
                           ? 'bg-teal-600 text-white'
                           : 'bg-slate-900 text-white hover:bg-slate-800'

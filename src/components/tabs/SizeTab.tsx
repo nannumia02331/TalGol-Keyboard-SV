@@ -882,7 +882,7 @@ export const SizeTab: React.FC<SizeTabProps> = ({
                   updateSound({ defaultProfile: p.id });
                   playBuiltInSound(p.id, sound.volume / 100);
                 }}
-                className={`px-3.5 py-2.5 rounded-xl border text-xs font-semibold text-left flex items-center justify-between min-h-[42px] transition-colors ${
+                className={`px-2 py-1 rounded-xl border text-xs font-semibold text-left flex items-center justify-between min-h-[28px] transition-colors ${
                   sound.defaultProfile === p.id
                     ? 'border-teal-600 bg-teal-50 text-teal-800'
                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -934,7 +934,7 @@ export const SizeTab: React.FC<SizeTabProps> = ({
               <button
                 type="button"
                 onClick={() => audioInputRef.current?.click()}
-                className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 min-h-[40px]"
+                className="px-2 py-0.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 min-h-[28px]"
               >
                 <Upload className="w-3.5 h-3.5" />
                 Upload MP3 / OGG / WAV
@@ -1078,7 +1078,7 @@ export const SizeTab: React.FC<SizeTabProps> = ({
             <button
               type="button"
               onClick={() => testSoundById(sound.perKeySoundIds[selectedSoundKey.id] || '')}
-              className="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold flex items-center gap-1.5"
+              className="px-2 py-0.5 rounded-xl bg-slate-900 text-white text-xs font-semibold flex items-center gap-1.5"
             >
               <Play className="w-3.5 h-3.5" />
               Test Key

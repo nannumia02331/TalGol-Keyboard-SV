@@ -313,7 +313,7 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-xl transition-all ${
+                className={`whitespace-nowrap shrink-0 px-2 py-0.5 rounded-xl transition-all ${
                   active
                     ? 'bg-white text-indigo-700 font-bold shadow-[0_3px_10px_rgba(30,58,138,0.28)]'
                     : 'text-sky-100/95 hover:text-white hover:bg-white/15'
@@ -343,7 +343,7 @@ export default function App() {
               }
               setMobileShowPreview((p) => !p);
             }}
-            className="lg:hidden px-3 py-1.5 rounded-xl bg-white text-indigo-800 text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-[0_3px_10px_rgba(30,58,138,0.25)] hover:bg-sky-50 transition-colors"
+            className="lg:hidden px-2 py-0.5 rounded-xl bg-white text-indigo-800 text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-[0_3px_10px_rgba(30,58,138,0.25)] hover:bg-sky-50 transition-colors"
           >
             <Keyboard className="w-3.5 h-3.5 text-indigo-600" />
             {mobileShowPreview ? 'Hide Keyboard' : 'Test Keyboard'}
@@ -351,7 +351,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setShowIntro(true)}
-            className="hidden lg:inline-flex px-4 py-1.5 rounded-xl bg-white text-indigo-800 text-xs font-bold hover:bg-sky-50 transition-colors whitespace-nowrap shrink-0 shadow-[0_3px_10px_rgba(30,58,138,0.25)]"
+            className="hidden lg:inline-flex px-2 py-0.5 rounded-xl bg-white text-indigo-800 text-xs font-bold hover:bg-sky-50 transition-colors whitespace-nowrap shrink-0 shadow-[0_3px_10px_rgba(30,58,138,0.25)]"
           >
             IME Setup
           </button>
@@ -377,7 +377,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setActiveTab('home')}
-                className="px-3 py-2 rounded-xl bg-white border border-indigo-200 hover:bg-indigo-50 text-xs font-bold text-indigo-800 flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-[0_2px_8px_rgba(59,130,246,0.12)] transition-colors"
+                className="px-2 py-0.5 rounded-xl bg-white border border-indigo-200 hover:bg-indigo-50 text-xs font-bold text-indigo-800 flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-[0_2px_8px_rgba(59,130,246,0.12)] transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5 text-indigo-600" />
                 Home
@@ -392,7 +392,7 @@ export default function App() {
                     key={item.id}
                     type="button"
                     onClick={() => setActiveTab(item.id)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all ${
+                    className={`px-2 py-0.5 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all ${
                       active
                         ? 'bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 text-white shadow-[0_4px_12px_rgba(79,70,229,0.34)] border border-indigo-300/60'
                         : 'bg-white/85 text-indigo-950 hover:bg-white border border-indigo-200/60 shadow-xs'

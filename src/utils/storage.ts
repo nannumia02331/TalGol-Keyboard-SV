@@ -136,9 +136,12 @@ export function mergeWithDefaults(partial: Partial<TalGolState>): TalGolState {
           ? 'ps-material-sage'
           : mergedThemes[0]?.id ?? INITIAL_TALGOL_STATE.activeThemeId);
 
+  const deletedLayoutIdSet = new Set(partial.settings?.deletedLayoutIds ?? []);
   const existingLayouts = partial.layouts?.length ? partial.layouts : INITIAL_TALGOL_STATE.layouts;
   const existingLayoutIds = new Set(existingLayouts.map((l) => l.id));
-  const missingBuiltInLayouts = DEFAULT_LAYOUTS.filter((dl) => !existingLayoutIds.has(dl.id));
+  const missingBuiltInLayouts = DEFAULT_LAYOUTS.filter(
+    (dl) => !existingLayoutIds.has(dl.id) && !deletedLayoutIdSet.has(dl.id)
+  );
   const mergedLayouts = [...existingLayouts, ...missingBuiltInLayouts];
 
   const legacySpaceSwipe = partial.settings?.spacebarCursorSwipe;
@@ -202,6 +205,7 @@ export function mergeWithDefaults(partial: Partial<TalGolState>): TalGolState {
       customTransitionSoundId:
         partial.settings?.customTransitionSoundId ??
         INITIAL_TALGOL_STATE.settings.customTransitionSoundId,
+      deletedLayoutIds: Array.from(deletedLayoutIdSet),
       defaultLayouts: {
         ...INITIAL_TALGOL_STATE.settings.defaultLayouts,
         ...(partial.settings?.defaultLayouts ?? {}),

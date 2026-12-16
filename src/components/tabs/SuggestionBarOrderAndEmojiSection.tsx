@@ -264,7 +264,7 @@ export const SuggestionBarOrderAndEmojiSection: React.FC<
               <button
                 type="button"
                 onClick={resetOrder}
-                className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 flex items-center gap-1.5"
+                className="px-2 py-0.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 flex items-center gap-1.5"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Default Order
@@ -361,7 +361,7 @@ export const SuggestionBarOrderAndEmojiSection: React.FC<
               <button
                 type="button"
                 onClick={() => emojiFontFileRef.current?.click()}
-                className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0"
+                className="px-2 py-0.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0"
               >
                 <Upload className="w-3.5 h-3.5" />
                 Add Font (.ttf / .otf / .zip)

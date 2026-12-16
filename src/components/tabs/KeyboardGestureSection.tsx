@@ -243,7 +243,7 @@ export const KeyboardGestureSection: React.FC<KeyboardGestureSectionProps> = ({
               <button
                 type="button"
                 onClick={() => updateSettings({ keyboardGestures: DEFAULT_KEYBOARD_GESTURES })}
-                className="px-2.5 py-1.5 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-xs font-medium text-amber-800 flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
+                className="px-1.5 py-0.5 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-xs font-medium text-amber-800 flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
               >
                 <RotateCcw className="w-3 h-3" />
                 Reset Example Gestures
@@ -341,7 +341,7 @@ export const KeyboardGestureSection: React.FC<KeyboardGestureSectionProps> = ({
                       <button
                         type="button"
                         onClick={() => removeBinding(currentBinding.id)}
-                        className="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-medium flex items-center gap-1"
+                        className="px-1.5 py-1 rounded-lg border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-medium flex items-center gap-1"
                       >
                         <Trash2 className="w-3 h-3" />
                         Clear

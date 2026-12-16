@@ -404,7 +404,55 @@ export type KeyShapeType =
   | 'hex_bevel'
   | 'macaron_cushion'
   | 'crystal_notch'
-  | 'wave_arch';
+  | 'wave_arch'
+  // New 2D key shapes
+  | 'outline_2d'
+  | 'dashed_2d'
+  | 'dotted_2d'
+  | 'stripe_2d'
+  | 'double_border_2d'
+  | 'corner_cut_2d'
+  | 'diamond_2d'
+  | 'trapezoid_2d'
+  | 'parallelogram_2d'
+  | 'angled_2d'
+  | 'wavy_2d'
+  | 'flower_2d'
+  | 'cloud_2d'
+  | 'heart_2d'
+  | 'star_2d'
+  | 'ticket_2d'
+  | 'scalloped_2d'
+  | 'badge_2d'
+  | 'ribbon_2d'
+  | 'stitch_2d'
+  | 'shield_2d'
+  | 'chevron_2d'
+  | 'side_stripe_2d'
+  | 'capsule_2d'
+  // New 3D key shapes
+  | 'glossy_3d'
+  | 'bevel_3d'
+  | 'crystal_3d'
+  | 'layered_3d'
+  | 'metallic_3d'
+  | 'glass_3d'
+  | 'neon_3d'
+  | 'textured_3d'
+  | 'cartoon_3d'
+  | 'pillow_3d'
+  | 'diamond_3d'
+  | 'octagon_3d'
+  | 'hex_3d'
+  | 'cloud_3d'
+  | 'flower_3d'
+  | 'heart_3d'
+  | 'star_3d'
+  | 'shield_3d'
+  | 'ticket_3d'
+  | 'ribbon_3d'
+  | 'crown_3d'
+  | 'droplet_3d';
 
 export interface KeyboardTheme {
   id: string;
@@ -1279,6 +1327,7 @@ export interface AppSettings {
   textEditingRowHeightPx?: number;
   textEditingRowKeys?: KeyboardKey[];
   defaultLayouts: DefaultLayoutAssignments;
+  deletedLayoutIds?: string[];
   layoutThemeMap?: Record<string, string>;
 }
 

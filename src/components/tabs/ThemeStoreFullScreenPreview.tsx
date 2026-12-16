@@ -141,7 +141,7 @@ export const ThemeStoreFullScreenPreview: React.FC<ThemeStoreFullScreenPreviewPr
             <button
               type="button"
               onClick={onApply}
-              className="min-h-[44px] px-4 py-2 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 shadow-lg transition-colors"
+              className="min-h-[28px] px-2 py-0.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 shadow-lg transition-colors"
             >
               <Check className="w-4 h-4" />
               Apply Theme
@@ -150,7 +150,7 @@ export const ThemeStoreFullScreenPreview: React.FC<ThemeStoreFullScreenPreviewPr
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 border border-white/15 transition-colors"
+            className="min-h-[28px] px-2 py-0.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 border border-white/15 transition-colors"
           >
             <X className="w-4 h-4" />
             {alreadyApplied ? 'Done' : 'Close Preview'}
@@ -183,7 +183,7 @@ export const ThemeStoreFullScreenPreview: React.FC<ThemeStoreFullScreenPreviewPr
               <button
                 type="button"
                 onClick={() => setTestText('')}
-                className="min-h-[36px] px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 inline-flex items-center gap-1 border border-white/10"
+                className="min-h-[26px] px-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 inline-flex items-center gap-1 border border-white/10"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Clear
@@ -232,7 +232,7 @@ export const ThemeStoreFullScreenPreview: React.FC<ThemeStoreFullScreenPreviewPr
                   key={word}
                   type="button"
                   onClick={() => setTestText((prev) => `${prev}${prev ? ' ' : ''}${word} `)}
-                  className="px-2.5 py-1 rounded-lg hover:bg-white/10 transition-colors whitespace-nowrap shrink-0"
+                  className="px-1.5 py-1 rounded-lg hover:bg-white/10 transition-colors whitespace-nowrap shrink-0"
                 >
                   {word}
                 </button>

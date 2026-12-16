@@ -8,9 +8,12 @@ import {
   ClipboardCopy,
   ClipboardList,
   ClipboardPaste,
+  Copy,
   CornerUpRight,
   Delete,
+  Download,
   Droplets,
+  Edit3,
   Film,
   Globe,
   Grid,
@@ -47,6 +50,11 @@ import {
   TalGolState,
   ToolbarOutlineStyle,
 } from '../../types/keyboard';
+import {
+  requestNativeSafExport,
+  requestNativeSafImport,
+  saveNativeBackupFile,
+} from '../../utils/androidBridge';
 import { parseCustomCss } from '../../utils/cssParser';
 import {
   BUILT_IN_KEY_FONT_OPTIONS,
@@ -55,8 +63,11 @@ import {
   resolveKeyFontFamily,
 } from '../../utils/fontManager';
 import { getKeyShapeStylePatch, KEY_SHAPE_OPTIONS } from '../../utils/keyShapes';
+import { resolveLayoutTypeOption } from '../../utils/layoutStudioLogic';
+import { parseExternalPlayStoreTheme } from '../../utils/playStoreThemeBridge';
 import { BUILTIN_SOUND_PROFILES, playBuiltInSound } from '../../utils/soundEngine';
-import { fileToDataUrl } from '../../utils/storage';
+import { downloadJsonFile, fileToDataUrl } from '../../utils/storage';
+import { importThemesWithScope } from '../../utils/themeLayoutTargeting';
 import {
   applyAlphaToColor,
   applyGeneratorTargetKeyStylePatch,
@@ -84,7 +95,12 @@ import {
 } from '../../utils/themeGenerator';
 import { KeyPressBurstOverlay } from '../KeyPressBurstOverlay';
 import { ThemeBackgroundLayer } from '../ThemeBackgroundLayer';
-import { ThemeApplyDialog, ThemeSaveAsDialog } from '../ThemeLayoutSelectionDialogs';
+import {
+  ThemeApplyDialog,
+  ThemeBackupDialog,
+  ThemeImportDialog,
+  ThemeSaveAsDialog,
+} from '../ThemeLayoutSelectionDialogs';
 import { CompactKeyboardPreviewModal } from './CompactKeyboardPreviewModal';
 import { KeyShapeThumbnail } from './KeyShapeAndPopupSection';
 
@@ -234,6 +250,14 @@ function SliderStepperRow({
   );
 }
 
+function sanitizeSlug(raw: string, fallback: string): string {
+  const cleaned = raw
+    .trim()
+    .replace(/[\\/:*?"<>|\s]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  return cleaned || fallback;
+}
+
 export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
   state,
   activePreviewLayoutId,
@@ -254,6 +278,11 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const [applyDialogOpen, setApplyDialogOpen] = useState(false);
+  const [backupDialogOpen, setBackupDialogOpen] = useState(false);
+  const [importDialogOpen, setImportDialogOpen] = useState(false);
+  const [pendingImportTheme, setPendingImportTheme] = useState<KeyboardTheme | null>(null);
+  const [isEditingTheme, setIsEditingTheme] = useState(true);
+  const [isImportedTheme, setIsImportedTheme] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [previewApplied, setPreviewApplied] = useState(false);
   const [showOpacityShadow, setShowOpacityShadow] = useState(false);
@@ -261,6 +290,8 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
 
   const bgUploadInputRef = useRef<HTMLInputElement | null>(null);
   const fontUploadInputRef = useRef<HTMLInputElement | null>(null);
+  const importThemeInputRef = useRef<HTMLInputElement | null>(null);
+  const workspaceRef = useRef<HTMLDivElement | null>(null);
 
   const showStatus = (msg: string) => {
     setStatusMessage(msg);
@@ -601,17 +632,207 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
     }
   };
 
+  const buildPreparedTheme = (overrideId?: string): KeyboardTheme => ({
+    ...draft.theme,
+    id: overrideId ?? draft.theme.id,
+    source: 'custom',
+    recommendedTopShape: draft.topShape,
+    keyStyle: {
+      ...draft.theme.keyStyle,
+      fontSize: draft.fontSizePx,
+      marginLeftPx: draft.keyMarginLeftPx,
+      marginRightPx: draft.keyMarginRightPx,
+    },
+  });
+
   const handleReset = () => {
     setDraft(createDefaultGeneratorDraft());
     setSelectionMode('all');
     setSelectedKeyIds([]);
     setCopiedKeyStyle(null);
     setActiveSubTab('keys');
+    setIsEditingTheme(true);
+    setIsImportedTheme(false);
     setPreviewApplied(false);
     setShowOpacityShadow(false);
     setShowPropertySlider(false);
     setDemoAnimNonce((n) => n + 1);
     showStatus('Theme Generator reset to cosmic studio defaults.');
+  };
+
+  const handleStudioEditAction = () => {
+    setIsEditingTheme(true);
+    workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showStatus(`Editing theme "${draft.theme.name || 'Custom Theme'}"`);
+  };
+
+  const handleStudioSaveAction = () => {
+    const cleanName = draft.theme.name.trim() || 'Cosmic Studio Theme';
+    const nextId =
+      draft.theme.id && draft.theme.id !== 'theme-generator-draft'
+        ? draft.theme.id
+        : `theme-generated-${Date.now()}`;
+    const prepared: KeyboardTheme = {
+      ...buildPreparedTheme(nextId),
+      name: cleanName,
+    };
+
+    onUpdateState((prev) => {
+      const exists = prev.themes.some((t) => t.id === prepared.id);
+      return {
+        ...prev,
+        themes: exists
+          ? prev.themes.map((t) => (t.id === prepared.id ? prepared : t))
+          : [...prev.themes, prepared],
+      };
+    });
+    setDraft((prev) => ({
+      ...prev,
+      theme: prepared,
+    }));
+    setPreviewApplied(true);
+    showStatus(`"${cleanName}" থিমটি ওভাররাইট ও সংরক্ষণ করা হয়েছে`);
+  };
+
+  const resolvedBackupFolderPath = 'backup/theme';
+
+  const handleConfirmSafBackup = async (
+    scope: 'all' | 'single',
+    selectedLayoutIds: string[]
+  ) => {
+    const cleanName = draft.theme.name.trim() || 'Cosmic Studio Theme';
+    const fileBase = sanitizeSlug(cleanName, 'talgol_theme');
+    const finalFileName = fileBase.toLowerCase().endsWith('.json') ? fileBase : `${fileBase}.json`;
+    const selectedLayoutNames =
+      scope === 'single'
+        ? state.layouts.filter((l) => selectedLayoutIds.includes(l.id)).map((l) => l.name)
+        : [];
+    const toExport: KeyboardTheme & { applicableLayoutNames?: string[] } = {
+      ...buildPreparedTheme(),
+      name: cleanName,
+      applicableLayouts: scope === 'single' ? selectedLayoutIds : [],
+      applicableLayoutNames: selectedLayoutNames,
+    };
+
+    const nativeSaf = requestNativeSafExport({
+      fileName: finalFileName,
+      folderHint: resolvedBackupFolderPath,
+      data: toExport,
+    });
+    if (nativeSaf) {
+      const res = await nativeSaf;
+      if (res.ok) {
+        showStatus(`SAF ব্যাকআপ সম্পন্ন: ${res.name || finalFileName}`);
+      } else if (!res.cancelled) {
+        const directRes = saveNativeBackupFile(resolvedBackupFolderPath, finalFileName, toExport);
+        if (directRes?.ok) {
+          showStatus(`সেভ হয়েছে: ${directRes.path || finalFileName}`);
+        } else {
+          showStatus(res.error || 'SAF ব্যাকআপ ব্যর্থ হয়েছে');
+        }
+      }
+      return;
+    }
+
+    const winWithPicker = window as unknown as {
+      showSaveFilePicker?: (opts: {
+        suggestedName?: string;
+        types?: Array<{ description: string; accept: Record<string, string[]> }>;
+      }) => Promise<{
+        name: string;
+        createWritable: () => Promise<{
+          write: (data: string) => Promise<void>;
+          close: () => Promise<void>;
+        }>;
+      }>;
+    };
+    if (typeof winWithPicker.showSaveFilePicker === 'function') {
+      try {
+        const handle = await winWithPicker.showSaveFilePicker({
+          suggestedName: finalFileName,
+          types: [{ description: 'TalGol Theme Backup', accept: { 'application/json': ['.json'] } }],
+        });
+        const writable = await handle.createWritable();
+        await writable.write(JSON.stringify(toExport, null, 2));
+        await writable.close();
+        showStatus(`সংরক্ষিত হয়েছে: ${handle.name} (TalGol/${resolvedBackupFolderPath})`);
+        return;
+      } catch (err) {
+        if ((err as Error)?.name === 'AbortError') return;
+      }
+    }
+
+    downloadJsonFile(toExport, finalFileName);
+    showStatus(`Exported ${finalFileName} (TalGol/${resolvedBackupFolderPath})`);
+  };
+
+  const applyImportedThemeText = (text: string, fileName: string) => {
+    const parsed = parseExternalPlayStoreTheme(text, fileName);
+    if (!parsed) {
+      showStatus('Invalid theme JSON/XML file');
+      return;
+    }
+    const imported: KeyboardTheme = {
+      ...parsed,
+      id: `theme-import-${Date.now()}`,
+      source: 'custom',
+    };
+    setPendingImportTheme(imported);
+    setImportDialogOpen(true);
+  };
+
+  const handleSafImport = async () => {
+    const nativeSaf = requestNativeSafImport();
+    if (nativeSaf) {
+      const res = await nativeSaf;
+      if (res.ok && res.content) {
+        applyImportedThemeText(res.content, res.name || 'imported_theme.json');
+      } else if (!res.cancelled) {
+        showStatus(res.error || 'SAF ইম্পোর্ট ব্যর্থ হয়েছে');
+      }
+      return;
+    }
+    importThemeInputRef.current?.click();
+  };
+
+  const handleImportThemeFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      applyImportedThemeText(text, file.name);
+    } catch {
+      showStatus('Could not parse theme file');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handleConfirmSafImport = (scope: 'all' | 'single', selectedLayoutIds: string[]) => {
+    if (!pendingImportTheme) return;
+    onUpdateState((prev) => {
+      const { nextState } = importThemesWithScope(
+        prev,
+        [pendingImportTheme],
+        scope,
+        selectedLayoutIds
+      );
+      return nextState;
+    });
+    const imported = pendingImportTheme;
+    setDraft((prev) => ({
+      ...prev,
+      theme: imported,
+      topShape: imported.recommendedTopShape ?? prev.topShape,
+      fontSizePx: imported.keyStyle.fontSize ?? prev.fontSizePx,
+      keyMarginLeftPx: imported.keyStyle.marginLeftPx ?? prev.keyMarginLeftPx,
+      keyMarginRightPx: imported.keyStyle.marginRightPx ?? prev.keyMarginRightPx,
+    }));
+    setIsImportedTheme(true);
+    setIsEditingTheme(false);
+    setPreviewApplied(true);
+    setPendingImportTheme(null);
+    showStatus(`থিম "${imported.name}" সফলভাবে ইম্পোর্ট ও যুক্ত হয়েছে`);
   };
 
   const handleConfirmSaveAs = (
@@ -761,7 +982,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
           <button
             type="button"
             onClick={() => setPreviewModalOpen(true)}
-            className="min-h-[34px] sm:min-h-[38px] px-2.5 sm:px-3.5 rounded-full bg-gradient-to-b from-emerald-400 via-emerald-500 to-green-600 border border-emerald-200/70 text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1 sm:gap-1.5 shadow-[0_4px_14px_rgba(16,185,129,0.45)] hover:brightness-105 active:scale-95 transition-all whitespace-nowrap shrink-0"
+            className="min-h-[26px] sm:min-h-[28px] px-1.5 sm:px-2 rounded-full bg-gradient-to-b from-emerald-400 via-emerald-500 to-green-600 border border-emerald-200/70 text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1 sm:gap-1.5 shadow-[0_4px_14px_rgba(16,185,129,0.45)] hover:brightness-105 active:scale-95 transition-all whitespace-nowrap shrink-0"
           >
             <Play className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-white" />
             Preview
@@ -974,6 +1195,11 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                 const keyFontFam = resolveKeyFontFamily(mergedStyle, state.customFonts ?? []) || resolvedFontFamily;
                 const effectiveKeyFontPx = mergedStyle.fontSize || draft.fontSizePx;
 
+                const combinedGenBg =
+                  shapePatch.backgroundOverlay && backgroundCss
+                    ? `${shapePatch.backgroundOverlay}, ${backgroundCss}`
+                    : shapePatch.backgroundOverlay || backgroundCss;
+
                 return (
                   <button
                     key={key.id}
@@ -987,12 +1213,13 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                       marginLeft: keyLeftMargin > 0 ? `${keyLeftMargin}px` : undefined,
                       marginRight: keyRightMargin > 0 ? `${keyRightMargin}px` : undefined,
                       backgroundColor: bg,
-                      backgroundImage: backgroundCss,
+                      backgroundImage: combinedGenBg,
+                      backgroundSize: shapePatch.backgroundSizeExtra,
                       color: fg,
                       opacity: mergedStyle.opacity ?? 1,
                       backdropFilter: mergedStyle.backdropBlurPx
                         ? `blur(${mergedStyle.backdropBlurPx}px)`
-                        : undefined,
+                        : shapePatch.backdropFilterExtra,
                       fontFamily: keyFontFam,
                       fontSize: `${isSpace ? Math.max(12, effectiveKeyFontPx - 1) : effectiveKeyFontPx}px`,
                       fontWeight: mergedStyle.fontWeight ?? 700,
@@ -1056,8 +1283,165 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
         </div>
       </div>
 
+      {/* Copied Theme Studio Control Bar (without "Theme Editor Studio" title) */}
+      <div
+        data-testid="theme-generator-studio-controls"
+        className="mx-2.5 sm:mx-4 mt-3 rounded-2xl bg-gradient-to-r from-teal-50/95 via-cyan-50/85 to-indigo-50/90 backdrop-blur-xl border border-teal-200 shadow-[0_6px_22px_rgba(15,23,42,0.18),inset_0_1px_1px_rgba(255,255,255,0.98)] p-2.5 sm:p-3 space-y-2.5 text-slate-900"
+      >
+        <input
+          ref={importThemeInputRef}
+          type="file"
+          accept=".json,.xml,.zip"
+          onChange={handleImportThemeFile}
+          className="hidden"
+        />
+
+        {/* Layout Selection for Per-Layout Theme Editing */}
+        <div className="rounded-xl bg-white/75 backdrop-blur-md border border-teal-200/75 shadow-[0_3px_12px_rgba(15,23,42,0.04),inset_0_1px_1px_rgba(255,255,255,0.9)] p-2.5">
+          <label className="block">
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <span className="text-[11px] font-bold text-slate-800">
+                Target Layout Selection
+              </span>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-200 tabular-nums">
+                Existing Layouts ({state.layouts.length})
+              </span>
+            </div>
+            <select
+              value={activeLayout.id}
+              onChange={(e) => onSelectPreviewLayout(e.target.value)}
+              className="w-full min-h-[40px] rounded-2xl border-2 border-emerald-400/85 focus:border-emerald-600 focus:ring-emerald-400/25 bg-white/95 px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-900 shadow-sm focus:outline-none focus:ring-2 transition-colors"
+            >
+              {state.layouts.map((lay) => {
+                const typeOpt = resolveLayoutTypeOption(lay);
+                const langLabel =
+                  lay.languageTag === 'bn'
+                    ? 'বাংলা'
+                    : lay.languageTag === 'en'
+                    ? 'English'
+                    : 'Universal';
+                return (
+                  <option key={lay.id} value={lay.id}>
+                    {lay.name} ({typeOpt.label} · {langLabel})
+                  </option>
+                );
+              })}
+            </select>
+          </label>
+        </div>
+
+        {/* Active / Imported Theme Header + Backup, Import, Edit, Save, Save As, Apply, Reset Buttons */}
+        <div className="rounded-xl bg-gradient-to-r from-white/85 via-indigo-50/75 to-teal-50/75 backdrop-blur-md border border-indigo-200/80 shadow-[0_3px_12px_rgba(15,23,42,0.04),inset_0_1px_1px_rgba(255,255,255,0.9)] p-2.5 space-y-2">
+          <div className="space-y-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                <span
+                  className={`text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-lg border ${
+                    isImportedTheme
+                      ? 'bg-amber-100 text-amber-900 border-amber-300'
+                      : 'bg-emerald-100 text-emerald-900 border-emerald-300'
+                  }`}
+                >
+                  {isImportedTheme ? 'Imported Theme' : 'Active Theme'}
+                </span>
+                {isEditingTheme && (
+                  <span className="text-[11px] font-semibold text-indigo-700 truncate">
+                    · Editing
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <Palette className="w-4 h-4 text-teal-700 shrink-0" />
+                <input
+                  type="text"
+                  value={draft.theme.name}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    updateTheme((t) => ({ ...t, name: val }));
+                  }}
+                  placeholder="Theme Name"
+                  className="w-full min-h-[40px] rounded-2xl border-2 border-fuchsia-400/85 focus:border-fuchsia-600 focus:ring-fuchsia-400/25 bg-white/95 px-3 py-1.5 text-xs sm:text-sm font-bold text-slate-900 shadow-sm focus:outline-none focus:ring-2 transition-colors flex-1 min-w-0"
+                />
+              </div>
+            </div>
+
+            <div
+              data-testid="theme-generator-action-row"
+              className="grid grid-cols-7 gap-0.5 sm:gap-1.5"
+            >
+              <button
+                type="button"
+                onClick={() => setBackupDialogOpen(true)}
+                className="min-h-[28px] px-0.5 sm:px-1.5 py-1 sm:py-0.5 rounded-xl text-white font-semibold text-[9px] sm:text-xs tracking-tight sm:tracking-normal inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap leading-none shadow-[0_5px_14px_rgba(37,99,235,0.28),inset_0_1.5px_2px_rgba(255,255,255,0.65)] border border-blue-300/70 bg-gradient-to-b from-blue-400 via-blue-500 to-blue-700 hover:brightness-105 active:scale-[0.98] transition-all"
+              >
+                <Download className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                <span>Backup</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleSafImport}
+                className="min-h-[28px] px-0.5 sm:px-1.5 py-1 sm:py-0.5 rounded-xl text-white font-semibold text-[9px] sm:text-xs tracking-tight sm:tracking-normal inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap leading-none shadow-[0_5px_14px_rgba(5,150,105,0.28),inset_0_1.5px_2px_rgba(255,255,255,0.65)] border border-emerald-300/70 bg-gradient-to-b from-emerald-400 via-emerald-500 to-emerald-700 hover:brightness-105 active:scale-[0.98] transition-all"
+              >
+                <Upload className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                <span>Import</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleStudioEditAction}
+                className={`min-h-[28px] px-0.5 sm:px-1.5 py-1 sm:py-0.5 rounded-xl font-semibold text-[9px] sm:text-xs tracking-tight sm:tracking-normal inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap leading-none active:scale-[0.98] transition-all ${
+                  isEditingTheme
+                    ? 'text-white shadow-[0_5px_14px_rgba(124,58,237,0.28),inset_0_1.5px_2px_rgba(255,255,255,0.65)] border border-violet-300/70 bg-gradient-to-b from-violet-400 via-violet-500 to-violet-700 hover:brightness-105'
+                    : 'text-slate-800 shadow-[0_3px_10px_rgba(15,23,42,0.07),inset_0_1.5px_2px_rgba(255,255,255,0.95)] border border-teal-200/80 bg-gradient-to-b from-white/95 to-teal-50/75 hover:bg-white'
+                }`}
+                title="Edit Theme"
+              >
+                <Edit3 className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                <span>Edit</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleStudioSaveAction}
+                className="min-h-[28px] px-0.5 sm:px-1.5 py-1 sm:py-0.5 rounded-xl text-white font-semibold text-[9px] sm:text-xs tracking-tight sm:tracking-normal inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap leading-none shadow-[0_5px_14px_rgba(37,99,235,0.28),inset_0_1.5px_2px_rgba(255,255,255,0.65)] border border-blue-300/70 bg-gradient-to-b from-blue-400 via-blue-500 to-blue-700 hover:brightness-105 active:scale-[0.98] transition-all"
+                title="Save / Overwrite Theme"
+              >
+                <Save className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                <span>Save</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSaveDialogOpen(true)}
+                className="min-h-[28px] px-0.5 sm:px-1.5 py-1 sm:py-0.5 rounded-xl text-white font-semibold text-[9px] sm:text-xs tracking-tight sm:tracking-normal inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap leading-none shadow-[0_5px_14px_rgba(124,58,237,0.28),inset_0_1.5px_2px_rgba(255,255,255,0.65)] border border-violet-300/70 bg-gradient-to-b from-violet-400 via-violet-500 to-violet-700 hover:brightness-105 active:scale-[0.98] transition-all"
+                title="Save As New Theme"
+              >
+                <Copy className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                <span>Save As</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setApplyDialogOpen(true)}
+                className="min-h-[28px] px-0.5 sm:px-1.5 py-1 sm:py-0.5 rounded-xl text-white font-semibold text-[9px] sm:text-xs tracking-tight sm:tracking-normal inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap leading-none shadow-[0_5px_14px_rgba(5,150,105,0.28),inset_0_1.5px_2px_rgba(255,255,255,0.65)] border border-emerald-300/70 bg-gradient-to-b from-emerald-400 via-emerald-500 to-emerald-700 hover:brightness-105 active:scale-[0.98] transition-all"
+                title="Apply Theme"
+              >
+                <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5 stroke-[2.5] shrink-0" />
+                <span>Apply</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleReset}
+                className="min-h-[28px] px-0.5 sm:px-1.5 py-1 sm:py-0.5 rounded-xl text-slate-800 font-semibold text-[9px] sm:text-xs tracking-tight sm:tracking-normal inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap leading-none shadow-[0_3px_10px_rgba(15,23,42,0.07),inset_0_1.5px_2px_rgba(255,255,255,0.95)] border border-teal-200/80 bg-gradient-to-b from-white/95 to-teal-50/75 hover:bg-white active:scale-[0.98] transition-all"
+                title="Reset Theme"
+              >
+                <RotateCcw className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                <span>Reset</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* 5 Sub-Tabs Navigation Bar */}
       <div
+        ref={workspaceRef}
         role="tablist"
         aria-label="Theme Generator customization sections"
         className="mx-2.5 sm:mx-4 mt-3 rounded-2xl bg-[#131D4E]/95 border border-indigo-400/30 p-1 grid grid-cols-5 gap-1 shadow-inner"
@@ -1072,7 +1456,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
               role="tab"
               aria-selected={active}
               onClick={() => setActiveSubTab(tab.id)}
-              className={`min-h-[48px] px-1 py-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-all whitespace-nowrap ${
+              className={`min-h-[30px] px-1 py-0.5 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-all whitespace-nowrap ${
                 active
                   ? 'bg-gradient-to-b from-violet-500 via-purple-600 to-indigo-700 text-white shadow-[0_4px_14px_rgba(139,92,246,0.5)] border border-purple-300/60 font-bold'
                   : 'text-slate-200 hover:text-white hover:bg-white/10 font-medium'
@@ -1119,7 +1503,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                       key={modeBtn.id}
                       type="button"
                       onClick={() => handleSelectionModeChange(modeBtn.id)}
-                      className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border whitespace-nowrap shrink-0 transition-all ${
+                      className={`px-1.5 py-0.5 rounded-xl text-xs font-bold border whitespace-nowrap shrink-0 transition-all ${
                         active
                           ? 'bg-gradient-to-b from-sky-400 to-blue-600 text-white border-sky-200 shadow-[0_3px_10px_rgba(56,189,248,0.4)]'
                           : 'bg-[#19245A] text-slate-200 border-indigo-400/30 hover:bg-[#223072]'
@@ -1135,7 +1519,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                 <button
                   type="button"
                   onClick={handleCopyKeyStyle}
-                  className="px-2.5 py-1.5 rounded-xl bg-[#19245A] hover:bg-[#24347D] border border-indigo-300/35 text-xs font-bold text-slate-100 inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
+                  className="px-1.5 py-0.5 rounded-xl bg-[#19245A] hover:bg-[#24347D] border border-indigo-300/35 text-xs font-bold text-slate-100 inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
                 >
                   <ClipboardCopy className="w-3.5 h-3.5 text-sky-300" />
                   Copy Key Style
@@ -1144,7 +1528,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                 <button
                   type="button"
                   onClick={handlePasteKeyStyle}
-                  className={`px-2.5 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${
+                  className={`px-1.5 py-0.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${
                     copiedKeyStyle
                       ? 'bg-emerald-500/25 hover:bg-emerald-500/40 border-emerald-400/60 text-emerald-100'
                       : 'bg-[#151F4F] border-indigo-400/20 text-slate-400 hover:text-slate-200'
@@ -1157,7 +1541,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                 <button
                   type="button"
                   onClick={handleResetSelectedKey}
-                  className="px-2.5 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/45 text-xs font-bold text-rose-100 inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
+                  className="px-1.5 py-0.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/45 text-xs font-bold text-rose-100 inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   Reset Key
@@ -1170,7 +1554,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                       updateTheme((t) => clearAllGeneratorPerKeyOverrides(t));
                       showStatus(`Cleared ${customPerKeyCount} per-key override(s).`);
                     }}
-                    className="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-xs font-bold text-amber-200 inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
+                    className="px-1.5 py-0.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-xs font-bold text-amber-200 inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
                   >
                     <Layers className="w-3.5 h-3.5" />
                     Clear ({customPerKeyCount})
@@ -1201,7 +1585,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                       key={opt.id}
                       type="button"
                       onClick={() => handleSelectShapeOption(opt.id, opt.recommendedRadius)}
-                      className={`w-[104px] shrink-0 rounded-2xl p-1.5 flex flex-col items-center transition-all ${
+                      className={`w-[104px] shrink-0 rounded-xl p-1.5 flex flex-col items-center transition-all ${
                         active
                           ? 'border-2 border-emerald-400 bg-emerald-500/20 shadow-[0_0_12px_rgba(16,185,129,0.4)]'
                           : 'border border-indigo-400/30 bg-[#152052]/90 hover:border-sky-300/60 hover:bg-[#1D2B6A]'
@@ -1397,7 +1781,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                 type="button"
                 aria-expanded={showOpacityShadow}
                 onClick={() => setShowOpacityShadow((v) => !v)}
-                className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-white/5 transition-colors"
+                className="w-full px-2 py-1 flex items-center justify-between gap-2 text-left hover:bg-white/5 transition-colors"
               >
                 <span className="text-[11px] font-bold uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
                   <Droplets className="w-3.5 h-3.5" />
@@ -1563,7 +1947,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveSubTab('background')}
-                  className="min-h-[34px] sm:min-h-[36px] px-2.5 sm:px-3 py-1 rounded-xl bg-[#1A255C] hover:bg-[#23327A] border border-indigo-300/40 text-xs font-bold text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+                  className="min-h-[26px] sm:min-h-[26px] px-1.5 sm:px-2 py-1 rounded-xl bg-[#1A255C] hover:bg-[#23327A] border border-indigo-300/40 text-xs font-bold text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
                 >
                   <ImageIcon className="w-3.5 h-3.5 text-sky-300" />
                   Change
@@ -1576,7 +1960,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
               <button
                 type="button"
                 onClick={() => updateTargetKeyStyle({ glossy: !resolvedTargetKeyStyle.glossy })}
-                className={`min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 transition-colors ${
+                className={`min-h-[28px] px-2 py-0.5 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 transition-colors ${
                   resolvedTargetKeyStyle.glossy
                     ? 'bg-emerald-500/25 border-emerald-400/60 text-emerald-100'
                     : 'bg-[#152052] border-indigo-400/30 text-slate-200'
@@ -1599,7 +1983,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                 onClick={() =>
                   updateTargetKeyStyle({ useGradient: !resolvedTargetKeyStyle.useGradient })
                 }
-                className={`min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 transition-colors ${
+                className={`min-h-[28px] px-2 py-0.5 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 transition-colors ${
                   resolvedTargetKeyStyle.useGradient
                     ? 'bg-sky-500/25 border-sky-400/60 text-sky-100'
                     : 'bg-[#152052] border-indigo-400/30 text-slate-200'
@@ -1691,7 +2075,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                 type="button"
                 aria-expanded={showPropertySlider}
                 onClick={() => setShowPropertySlider((v) => !v)}
-                className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-white/5 transition-colors"
+                className="w-full px-2 py-1 flex items-center justify-between gap-2 text-left hover:bg-white/5 transition-colors"
               >
                 <span className="text-[11px] font-bold uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
                   <Sliders className="w-3.5 h-3.5" />
@@ -2013,7 +2397,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                 type="button"
                 onClick={() => setDemoAnimNonce((n) => n + 1)}
                 aria-label="Replay key press animation preview"
-                className="relative w-32 sm:w-36 h-12 rounded-2xl border border-sky-300/45 bg-gradient-to-r from-[#0F2C5C] via-[#1B4A8B] to-[#0E316A] flex items-center justify-center overflow-hidden shadow-[0_6px_18px_rgba(14,165,233,0.3)] shrink-0 group"
+                className="relative w-32 sm:w-36 h-12 rounded-xl border border-sky-300/45 bg-gradient-to-r from-[#0F2C5C] via-[#1B4A8B] to-[#0E316A] flex items-center justify-center overflow-hidden shadow-[0_6px_18px_rgba(14,165,233,0.3)] shrink-0 group"
               >
                 <span className="absolute left-3 top-2 text-sky-200 text-xs animate-pulse" aria-hidden="true">
                   ✦
@@ -2064,7 +2448,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
               <button
                 type="button"
                 onClick={() => bgUploadInputRef.current?.click()}
-                className="min-h-[36px] px-3 py-1.5 rounded-xl bg-sky-500/25 hover:bg-sky-500/40 border border-sky-400/50 text-xs font-bold text-white inline-flex items-center gap-1.5 transition-colors"
+                className="min-h-[26px] px-2 py-0.5 rounded-xl bg-sky-500/25 hover:bg-sky-500/40 border border-sky-400/50 text-xs font-bold text-white inline-flex items-center gap-1.5 transition-colors"
               >
                 <Upload className="w-3.5 h-3.5" />
                 Upload Photo / GIF / Video / Lottie
@@ -2104,7 +2488,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                         },
                       }))
                     }
-                    className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all ${
+                    className={`px-1.5 py-0.5 rounded-xl text-xs font-bold border transition-all ${
                       active
                         ? 'bg-gradient-to-b from-sky-400 to-blue-600 text-white border-sky-200 shadow-sm'
                         : 'bg-[#152052] text-slate-200 border-indigo-400/30 hover:bg-[#1E2B6B]'
@@ -2141,7 +2525,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                             },
                           }))
                         }
-                        className={`px-2.5 py-2 rounded-xl text-xs font-bold border transition-all ${
+                        className={`px-1.5 py-0.5 rounded-xl text-xs font-bold border transition-all ${
                           active
                             ? 'bg-sky-500/35 border-sky-300 text-white'
                             : 'bg-[#19245A] border-indigo-400/25 text-slate-200 hover:bg-[#223072]'
@@ -2165,7 +2549,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                   <button
                     type="button"
                     onClick={() => bgUploadInputRef.current?.click()}
-                    className="px-2.5 py-1 rounded-xl bg-violet-500/30 hover:bg-violet-500/45 border border-violet-300/50 text-xs font-bold text-white inline-flex items-center gap-1"
+                    className="px-1.5 py-1 rounded-xl bg-violet-500/30 hover:bg-violet-500/45 border border-violet-300/50 text-xs font-bold text-white inline-flex items-center gap-1"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     Choose .JSON Lottie File
@@ -2189,7 +2573,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                             },
                           }))
                         }
-                        className={`px-2.5 py-2 rounded-xl text-xs font-bold border transition-all ${
+                        className={`px-1.5 py-0.5 rounded-xl text-xs font-bold border transition-all ${
                           active
                             ? 'bg-violet-500/35 border-violet-300 text-white'
                             : 'bg-[#19245A] border-indigo-400/25 text-slate-200 hover:bg-[#223072]'
@@ -2219,7 +2603,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                   <button
                     type="button"
                     onClick={() => bgUploadInputRef.current?.click()}
-                    className="px-3 py-1.5 rounded-xl bg-sky-500/30 hover:bg-sky-500/45 border border-sky-300/50 text-xs font-bold text-white"
+                    className="px-2 py-0.5 rounded-xl bg-sky-500/30 hover:bg-sky-500/45 border border-sky-300/50 text-xs font-bold text-white"
                   >
                     Browse File
                   </button>
@@ -2273,7 +2657,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                             },
                           }))
                         }
-                        className={`px-3 py-1 rounded-xl text-xs font-bold border ${
+                        className={`px-2 py-1 rounded-xl text-xs font-bold border ${
                           active
                             ? 'bg-sky-500/35 border-sky-300 text-white'
                             : 'bg-[#19245A] border-indigo-400/25 text-slate-200'
@@ -2415,7 +2799,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                           theme: { ...prev.theme, recommendedTopShape: choice.id },
                         }));
                       }}
-                      className={`min-h-[38px] px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all ${
+                      className={`min-h-[28px] px-1.5 py-0.5 rounded-xl text-xs font-bold border transition-all ${
                         selected
                           ? 'bg-sky-500/30 border-sky-400 text-white'
                           : 'bg-[#172258] border-indigo-400/30 text-slate-200 hover:bg-[#1F2E73]'
@@ -2520,7 +2904,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
               <button
                 type="button"
                 onClick={() => fontUploadInputRef.current?.click()}
-                className="min-h-[36px] px-3 py-1.5 rounded-xl bg-violet-500/30 hover:bg-violet-500/45 border border-violet-300/50 text-xs font-bold text-white inline-flex items-center gap-1.5 transition-colors"
+                className="min-h-[26px] px-2 py-0.5 rounded-xl bg-violet-500/30 hover:bg-violet-500/45 border border-violet-300/50 text-xs font-bold text-white inline-flex items-center gap-1.5 transition-colors"
               >
                 <Upload className="w-3.5 h-3.5" />
                 Upload .TTF / .OTF
@@ -2587,7 +2971,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                         key={w.weight}
                         type="button"
                         onClick={() => updateTargetKeyStyle({ fontWeight: w.weight })}
-                        className={`min-h-[38px] rounded-xl border text-xs font-bold transition-colors ${
+                        className={`min-h-[28px] rounded-xl border text-xs font-bold transition-colors ${
                           active
                             ? 'bg-sky-500/35 border-sky-400 text-white'
                             : 'bg-[#1A255C] border-indigo-400/25 text-slate-200'
@@ -2672,7 +3056,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
         <button
           type="button"
           onClick={handleReset}
-          className="min-h-[46px] px-2.5 py-2 rounded-full bg-gradient-to-b from-violet-500 via-purple-600 to-indigo-700 border border-purple-300/60 text-white text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-1.5 shadow-[0_6px_16px_rgba(124,58,237,0.45)] hover:brightness-110 active:scale-[0.98] transition-all whitespace-nowrap"
+          className="min-h-[30px] px-1.5 py-0.5 rounded-full bg-gradient-to-b from-violet-500 via-purple-600 to-indigo-700 border border-purple-300/60 text-white text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-1.5 shadow-[0_6px_16px_rgba(124,58,237,0.45)] hover:brightness-110 active:scale-[0.98] transition-all whitespace-nowrap"
         >
           <RotateCcw className="w-4 h-4 shrink-0" />
           Reset
@@ -2681,7 +3065,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
         <button
           type="button"
           onClick={() => setSaveDialogOpen(true)}
-          className="min-h-[46px] px-2.5 py-2 rounded-full bg-gradient-to-b from-emerald-400 via-emerald-500 to-green-600 border border-emerald-200/70 text-white text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-1.5 shadow-[0_6px_16px_rgba(16,185,129,0.45)] hover:brightness-110 active:scale-[0.98] transition-all whitespace-nowrap"
+          className="min-h-[30px] px-1.5 py-0.5 rounded-full bg-gradient-to-b from-emerald-400 via-emerald-500 to-green-600 border border-emerald-200/70 text-white text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-1.5 shadow-[0_6px_16px_rgba(16,185,129,0.45)] hover:brightness-110 active:scale-[0.98] transition-all whitespace-nowrap"
         >
           <Save className="w-4 h-4 shrink-0" />
           Save Theme
@@ -2690,7 +3074,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
         <button
           type="button"
           onClick={() => setApplyDialogOpen(true)}
-          className="min-h-[46px] px-2.5 py-2 rounded-full bg-gradient-to-b from-amber-300 via-amber-400 to-orange-500 border border-amber-100/80 text-white text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-1.5 shadow-[0_6px_16px_rgba(245,158,11,0.45)] hover:brightness-105 active:scale-[0.98] transition-all whitespace-nowrap"
+          className="min-h-[30px] px-1.5 py-0.5 rounded-full bg-gradient-to-b from-amber-300 via-amber-400 to-orange-500 border border-amber-100/80 text-white text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-1.5 shadow-[0_6px_16px_rgba(245,158,11,0.45)] hover:brightness-105 active:scale-[0.98] transition-all whitespace-nowrap"
         >
           <Check className="w-4 h-4 stroke-[3] shrink-0" />
           Apply
@@ -2709,6 +3093,27 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
           setApplyDialogOpen(true);
         }}
         onClose={() => setPreviewModalOpen(false)}
+      />
+
+      {/* Backup Dialog */}
+      <ThemeBackupDialog
+        isOpen={backupDialogOpen}
+        onClose={() => setBackupDialogOpen(false)}
+        onConfirm={handleConfirmSafBackup}
+        layouts={state.layouts}
+        themeName={draft.theme.name.trim() || 'Cosmic Studio Theme'}
+      />
+
+      {/* Import Dialog */}
+      <ThemeImportDialog
+        isOpen={importDialogOpen}
+        onClose={() => {
+          setImportDialogOpen(false);
+          setPendingImportTheme(null);
+        }}
+        onConfirm={handleConfirmSafImport}
+        layouts={state.layouts}
+        importedTheme={pendingImportTheme!}
       />
 
       {/* Save As Dialog */}

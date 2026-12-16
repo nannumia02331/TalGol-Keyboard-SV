@@ -258,7 +258,7 @@ export const IntroSetupView: React.FC<IntroSetupViewProps> = ({
             <button
               type="button"
               onClick={onContinue}
-              className="w-full min-h-[44px] px-4 py-2.5 rounded-2xl bg-gradient-to-b from-slate-100 via-slate-200 to-slate-300 text-slate-800 border-t-2 border-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-[0_5px_0_#64748B,0_10px_18px_rgba(2,6,23,0.3)] active:translate-y-[3px] active:shadow-[0_2px_0_#64748B] hover:brightness-105 transition-all duration-100 select-none"
+              className="w-full min-h-[28px] px-2 py-1 rounded-xl bg-gradient-to-b from-slate-100 via-slate-200 to-slate-300 text-slate-800 border-t-2 border-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-[0_5px_0_#64748B,0_10px_18px_rgba(2,6,23,0.3)] active:translate-y-[3px] active:shadow-[0_2px_0_#64748B] hover:brightness-105 transition-all duration-100 select-none"
             >
               <ChevronsRight className="w-4 h-4 text-indigo-600 stroke-[2.6]" />
               <span>Skip to Studio</span>
@@ -327,7 +327,7 @@ export const IntroSetupView: React.FC<IntroSetupViewProps> = ({
               <button
                 type="button"
                 onClick={() => setShowAndroidSettingsSheet(false)}
-                className="px-4 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 rounded-lg"
+                className="px-2 py-0.5 text-xs font-medium text-slate-600 hover:text-slate-900 rounded-lg"
               >
                 Close
               </button>
@@ -337,7 +337,7 @@ export const IntroSetupView: React.FC<IntroSetupViewProps> = ({
                   if (!imeEnabled) onEnableIme();
                   setShowAndroidSettingsSheet(false);
                 }}
-                className="px-4 py-2 text-xs font-semibold bg-slate-900 text-white rounded-lg hover:bg-slate-800"
+                className="px-2 py-0.5 text-xs font-semibold bg-slate-900 text-white rounded-lg hover:bg-slate-800"
               >
                 Enable &amp; Done
               </button>

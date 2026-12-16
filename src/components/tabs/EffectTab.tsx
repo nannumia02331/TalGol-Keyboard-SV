@@ -454,7 +454,7 @@ export const EffectTab: React.FC<EffectTabProps> = memo(({ state, onUpdateState 
                         pressEffectEnabled: true,
                       })
                     }
-                    className={`group text-left rounded-2xl p-2 transition-all ${
+                    className={`group text-left rounded-xl p-1 transition-all ${
                       active
                         ? 'ring-2 ring-emerald-500 bg-emerald-50/40 shadow-xs'
                         : 'hover:bg-slate-50 border border-slate-100'
@@ -607,7 +607,7 @@ export const EffectTab: React.FC<EffectTabProps> = memo(({ state, onUpdateState 
                     key={item.id}
                     type="button"
                     onClick={() => updateEffect({ keyboardTopShape: item.id })}
-                    className={`text-left rounded-2xl p-2.5 transition-all relative flex flex-col justify-between ${
+                    className={`text-left rounded-xl p-1.5 transition-all relative flex flex-col justify-between ${
                       active
                         ? 'border-2 border-indigo-600 bg-indigo-50/40 shadow-sm ring-1 ring-indigo-400'
                         : 'border border-slate-200 bg-white hover:border-slate-300'
@@ -778,7 +778,7 @@ export const EffectTab: React.FC<EffectTabProps> = memo(({ state, onUpdateState 
                             }),
                       });
                     }}
-                    className={`text-left rounded-2xl p-2 transition-all ${
+                    className={`text-left rounded-xl p-1 transition-all ${
                       active
                         ? 'ring-2 ring-emerald-500 bg-emerald-50/40'
                         : 'hover:bg-slate-50 border border-slate-100'
@@ -1015,7 +1015,7 @@ export const EffectTab: React.FC<EffectTabProps> = memo(({ state, onUpdateState 
                       onClick={() =>
                         updateToolbarOutline({ useCustomColors: !outlineCfg.useCustomColors })
                       }
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                      className={`px-1.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
                         outlineCfg.useCustomColors
                           ? 'bg-fuchsia-600 text-white shadow-xs'
                           : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -1322,7 +1322,7 @@ export const EffectTab: React.FC<EffectTabProps> = memo(({ state, onUpdateState 
                       setTestPopupActive(false);
                       window.setTimeout(() => setTestPopupActive(true), 150);
                     }}
-                    className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-bold flex items-center gap-1 active:scale-95 transition-all"
+                    className="px-1.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-bold flex items-center gap-1 active:scale-95 transition-all"
                   >
                     <Play className="w-3.5 h-3.5" />
                     <span>টেস্ট পপ (Pop Now)</span>
@@ -1418,7 +1418,7 @@ export const EffectTab: React.FC<EffectTabProps> = memo(({ state, onUpdateState 
                       key={pos.id}
                       type="button"
                       onClick={() => updateEffect({ popupPosition: pos.id })}
-                      className={`p-3 rounded-2xl border text-left transition-all ${
+                      className={`p-3 rounded-xl border text-left transition-all ${
                         active
                           ? 'border-indigo-600 bg-indigo-50/80 shadow-xs ring-1 ring-indigo-500'
                           : 'border-slate-200 bg-white hover:border-slate-300'
@@ -1571,7 +1571,7 @@ export const EffectTab: React.FC<EffectTabProps> = memo(({ state, onUpdateState 
                   onClick={() =>
                     updateEffect({ randomPopupEnabled: !effect.randomPopupEnabled })
                   }
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors ${
+                  className={`px-2 py-1 rounded-lg text-xs font-bold transition-colors ${
                     effect.randomPopupEnabled
                       ? 'bg-indigo-600 text-white'
                       : 'bg-slate-200 text-slate-600'
@@ -1606,7 +1606,7 @@ export const EffectTab: React.FC<EffectTabProps> = memo(({ state, onUpdateState 
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all"
+                    className="px-2 py-0.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     <span>Upload Image</span>
@@ -1616,7 +1616,7 @@ export const EffectTab: React.FC<EffectTabProps> = memo(({ state, onUpdateState 
                     <button
                       type="button"
                       onClick={() => updateEffect({ popupImageUrl: undefined })}
-                      className="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold flex items-center gap-1 border border-rose-200"
+                      className="px-2 py-0.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold flex items-center gap-1 border border-rose-200"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Remove</span>
@@ -1648,7 +1648,7 @@ export const EffectTab: React.FC<EffectTabProps> = memo(({ state, onUpdateState 
                             key={scale.id}
                             type="button"
                             onClick={() => updateEffect({ popupImageScale: scale.id })}
-                            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border text-center transition-colors ${
+                            className={`px-1.5 py-0.5 rounded-lg text-[11px] font-semibold border text-center transition-colors ${
                               active
                                 ? 'border-indigo-600 bg-indigo-50 text-indigo-800 font-bold'
                                 : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'

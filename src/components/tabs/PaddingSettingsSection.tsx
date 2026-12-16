@@ -117,7 +117,7 @@ export const PaddingSettingsSection: React.FC<PaddingSettingsSectionProps> = ({
                 borderKeyGapBottomPx: 6,
               })
             }
-            className="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5"
+            className="px-2 py-0.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             Reset Gap (6px)
@@ -169,7 +169,7 @@ export const PaddingSettingsSection: React.FC<PaddingSettingsSectionProps> = ({
                   key={px}
                   type="button"
                   onClick={() => applyHorizontalEdgeGap(px)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-mono-tabular font-semibold transition-colors ${
+                  className={`px-1.5 py-1 rounded-lg text-xs font-mono-tabular font-semibold transition-colors ${
                     active
                       ? 'bg-rose-600 text-white'
                       : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
@@ -240,7 +240,7 @@ export const PaddingSettingsSection: React.FC<PaddingSettingsSectionProps> = ({
                 marginRightPx: 0,
               })
             }
-            className="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5"
+            className="px-2 py-0.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             Reset Padding
@@ -260,7 +260,7 @@ export const PaddingSettingsSection: React.FC<PaddingSettingsSectionProps> = ({
                 key={px}
                 type="button"
                 onClick={() => applyUniform(px)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-mono-tabular font-semibold transition-colors ${
+                className={`px-1.5 py-1 rounded-lg text-xs font-mono-tabular font-semibold transition-colors ${
                   matched
                     ? 'bg-indigo-600 text-white'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'

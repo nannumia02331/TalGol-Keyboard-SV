@@ -268,7 +268,7 @@ export const ExtraRowsSettingsSection: React.FC<ExtraRowsSettingsSectionProps> =
           <button
             type="button"
             onClick={() => setNumberEditorOpen((v) => !v)}
-            className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800 flex items-center gap-1.5"
+            className="px-2 py-0.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800 flex items-center gap-1.5"
           >
             {numberEditorOpen ? (
               <ChevronUp className="w-3.5 h-3.5" />
@@ -285,7 +285,7 @@ export const ExtraRowsSettingsSection: React.FC<ExtraRowsSettingsSectionProps> =
                 setNumberKeys(DEFAULT_NUMBER_ROW_KEYS);
                 setSelectedNumKeyId(DEFAULT_NUMBER_ROW_KEYS[0].id);
               }}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700"
+              className="px-1.5 py-0.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700"
             >
               1–0 (English)
             </button>
@@ -295,7 +295,7 @@ export const ExtraRowsSettingsSection: React.FC<ExtraRowsSettingsSectionProps> =
                 setNumberKeys(DEFAULT_BANGLA_NUMBER_ROW_KEYS);
                 setSelectedNumKeyId(DEFAULT_BANGLA_NUMBER_ROW_KEYS[0].id);
               }}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700"
+              className="px-1.5 py-0.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700"
             >
               ১–০
             </button>
@@ -311,7 +311,7 @@ export const ExtraRowsSettingsSection: React.FC<ExtraRowsSettingsSectionProps> =
               <button
                 type="button"
                 onClick={addNumberKey}
-                className="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold flex items-center gap-1"
+                className="px-2 py-0.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold flex items-center gap-1"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Add Key
@@ -520,7 +520,7 @@ export const ExtraRowsSettingsSection: React.FC<ExtraRowsSettingsSectionProps> =
           <button
             type="button"
             onClick={() => setEditingEditorOpen((v) => !v)}
-            className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800 flex items-center gap-1.5"
+            className="px-2 py-0.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-800 flex items-center gap-1.5"
           >
             {editingEditorOpen ? (
               <ChevronUp className="w-3.5 h-3.5" />
@@ -536,7 +536,7 @@ export const ExtraRowsSettingsSection: React.FC<ExtraRowsSettingsSectionProps> =
               setEditingKeys(DEFAULT_TEXT_EDITING_ROW_KEYS);
               setSelectedEditKeyId(DEFAULT_TEXT_EDITING_ROW_KEYS[0].id);
             }}
-            className="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 flex items-center gap-1"
+            className="px-1.5 py-0.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-700 flex items-center gap-1"
           >
             <RotateCcw className="w-3 h-3" />
             Reset Default Tools
@@ -558,7 +558,7 @@ export const ExtraRowsSettingsSection: React.FC<ExtraRowsSettingsSectionProps> =
                       key={ek.id}
                       type="button"
                       onClick={() => setSelectedEditKeyId(ek.id)}
-                      className={`h-9 px-3 rounded-lg text-xs font-semibold border transition-colors ${
+                      className={`h-9 px-2 rounded-lg text-xs font-semibold border transition-colors ${
                         active
                           ? 'bg-slate-900 text-white border-slate-900'
                           : 'bg-white text-slate-800 border-slate-200 hover:border-teal-500'
@@ -686,7 +686,7 @@ export const ExtraRowsSettingsSection: React.FC<ExtraRowsSettingsSectionProps> =
                     key={tool.label + tool.tapAction}
                     type="button"
                     onClick={() => addEditingTool(tool)}
-                    className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-teal-500 hover:bg-teal-50 text-xs font-medium text-slate-700 transition-colors"
+                    className="px-1.5 py-0.5 rounded-lg bg-white border border-slate-200 hover:border-teal-500 hover:bg-teal-50 text-xs font-medium text-slate-700 transition-colors"
                   >
                     + {tool.label}
                   </button>

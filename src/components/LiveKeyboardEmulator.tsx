@@ -6695,7 +6695,7 @@ export const LiveKeyboardEmulator: React.FC<LiveKeyboardEmulatorProps> = memo(({
                       transform3d = 'scale(0.95)';
                     }
 
-                    const resolvedBgImage = mergedKeyStyle.keyImageUrl
+                    const baseBgImage = mergedKeyStyle.keyImageUrl
                       ? mergedKeyStyle.glossy
                         ? 'linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0) 52%, rgba(0,0,0,0.1) 100%)'
                         : undefined
@@ -6706,6 +6706,10 @@ export const LiveKeyboardEmulator: React.FC<LiveKeyboardEmulatorProps> = memo(({
                       : mergedKeyStyle.glossy
                       ? 'linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0) 52%, rgba(0,0,0,0.1) 100%)'
                       : undefined;
+                    const resolvedBgImage =
+                      keyShapePatch.backgroundOverlay && baseBgImage
+                        ? `${keyShapePatch.backgroundOverlay}, ${baseBgImage}`
+                        : keyShapePatch.backgroundOverlay || baseBgImage;
 
                     const boxShadowParts = [
                       `0 2px ${mergedKeyStyle.shadowRadius}px ${mergedKeyStyle.shadowColor}`,
@@ -6886,13 +6890,14 @@ export const LiveKeyboardEmulator: React.FC<LiveKeyboardEmulatorProps> = memo(({
                               : keyShapePatch.borderOverride,
                             backdropFilter: mergedKeyStyle.backdropBlurPx
                               ? `blur(${mergedKeyStyle.backdropBlurPx}px)`
-                              : undefined,
+                              : keyShapePatch.backdropFilterExtra,
                             boxShadow: boxShadowParts.join(', '),
                             textShadow:
                               mergedKeyStyle.textShadowRadius > 0
                                 ? `0 1px ${mergedKeyStyle.textShadowRadius}px ${mergedKeyStyle.textShadowColor}`
                                 : undefined,
                             backgroundImage: resolvedBgImage,
+                            backgroundSize: keyShapePatch.backgroundSizeExtra,
                             transform: transform3d || undefined,
                             transitionDuration: `${state.effect.animationDurationMs}ms`,
                             ...customCssForKey,

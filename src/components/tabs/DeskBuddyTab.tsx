@@ -339,14 +339,14 @@ export const DeskBuddyTab: React.FC<DeskBuddyTabProps> = memo(({ state, onUpdate
             <button
               type="button"
               onClick={() => setAllSections(true)}
-              className="px-2.5 py-1 rounded-lg bg-white border border-cyan-200 hover:bg-cyan-50 text-cyan-800 text-[11px] font-bold transition-colors"
+              className="px-1.5 py-1 rounded-lg bg-white border border-cyan-200 hover:bg-cyan-50 text-cyan-800 text-[11px] font-bold transition-colors"
             >
               সব সেকশন Show করুন
             </button>
             <button
               type="button"
               onClick={() => setAllSections(false)}
-              className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-bold transition-colors"
+              className="px-1.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-bold transition-colors"
             >
               সব Hide করুন
             </button>
@@ -382,7 +382,7 @@ export const DeskBuddyTab: React.FC<DeskBuddyTabProps> = memo(({ state, onUpdate
                 <button
                   type="button"
                   onClick={handleAddSlot}
-                  className="px-3.5 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all active:scale-95 shrink-0"
+                  className="px-2 py-0.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all active:scale-95 shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Buddy Slot ({currentSlots.length}/3)</span>
@@ -523,7 +523,7 @@ export const DeskBuddyTab: React.FC<DeskBuddyTabProps> = memo(({ state, onUpdate
                   <button
                     type="button"
                     onClick={() => setTestTyping((p) => !p)}
-                    className={`px-2.5 py-1 rounded-lg font-bold border transition-all ${
+                    className={`px-1.5 py-1 rounded-lg font-bold border transition-all ${
                       testTyping
                         ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
                         : 'border-white/20 text-slate-400 hover:text-white'
@@ -544,7 +544,7 @@ export const DeskBuddyTab: React.FC<DeskBuddyTabProps> = memo(({ state, onUpdate
                           setTestZone(z);
                           setTestTypingXPct(presetX);
                         }}
-                        className={`px-2.5 py-1 rounded-lg font-bold border transition-colors ${
+                        className={`px-1.5 py-1 rounded-lg font-bold border transition-colors ${
                           active
                             ? 'border-fuchsia-400 bg-fuchsia-500/25 text-fuchsia-200'
                             : 'border-white/20 text-slate-300 hover:text-white'
@@ -996,7 +996,7 @@ export const DeskBuddyTab: React.FC<DeskBuddyTabProps> = memo(({ state, onUpdate
                       buddyRandomActivityDuration: !(sugCfg.buddyRandomActivityDuration !== false),
                     })
                   }
-                  className={`px-3 py-1 rounded-lg text-xs font-bold border transition-colors ${
+                  className={`px-2 py-1 rounded-lg text-xs font-bold border transition-colors ${
                     sugCfg.buddyRandomActivityDuration !== false
                       ? 'bg-indigo-600 text-white border-indigo-600'
                       : 'bg-slate-100 text-slate-600 border-slate-200'
@@ -1023,14 +1023,14 @@ export const DeskBuddyTab: React.FC<DeskBuddyTabProps> = memo(({ state, onUpdate
                   <button
                     type="button"
                     onClick={handleSelectAllActivities}
-                    className="px-3 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition-colors"
+                    className="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition-colors"
                   >
                     সবগুলো সিলেক্ট করুন (৩৭)
                   </button>
                   <button
                     type="button"
                     onClick={handleClearActivities}
-                    className="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition-colors"
+                    className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition-colors"
                   >
                     ক্লিয়ার
                   </button>
@@ -1285,7 +1285,7 @@ export const DeskBuddyTab: React.FC<DeskBuddyTabProps> = memo(({ state, onUpdate
                         key={pos.id}
                         type="button"
                         onClick={() => updateSugCfg({ buddyPosition: pos.id })}
-                        className={`py-2 px-2.5 rounded-xl border text-xs font-bold text-center transition-all ${
+                        className={`py-0.5 px-1.5 rounded-xl border text-xs font-bold text-center transition-all ${
                           active
                             ? 'border-cyan-600 bg-cyan-50 text-cyan-800 shadow-xs'
                             : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'

@@ -152,25 +152,25 @@ const STUDIO_INPUT_CLS = studioInput('sky');
 const STUDIO_COMPACT_INPUT_CLS = studioCompact('teal');
 
 const GLOSS_BTN_BLUE =
-  'min-h-[40px] px-3.5 py-1.5 rounded-2xl text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 border border-blue-600 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] transition-colors';
+  'min-h-[28px] px-2 py-0.5 rounded-xl text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 border border-blue-600 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] transition-colors';
 
 const GLOSS_BTN_EMERALD =
-  'min-h-[40px] px-3.5 py-1.5 rounded-2xl text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 border border-emerald-600 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] transition-colors';
+  'min-h-[28px] px-2 py-0.5 rounded-xl text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 border border-emerald-600 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] transition-colors';
 
 const GLOSS_BTN_AMBER =
-  'min-h-[40px] px-3.5 py-1.5 rounded-2xl text-slate-950 font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 border border-amber-500 bg-amber-400 hover:bg-amber-500 active:scale-[0.98] transition-colors';
+  'min-h-[28px] px-2 py-0.5 rounded-xl text-slate-950 font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 border border-amber-500 bg-amber-400 hover:bg-amber-500 active:scale-[0.98] transition-colors';
 
 const GLOSS_BTN_ROSE =
-  'min-h-[40px] px-3.5 py-1.5 rounded-2xl text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 border border-rose-600 bg-rose-600 hover:bg-rose-700 active:scale-[0.98] transition-colors';
+  'min-h-[28px] px-2 py-0.5 rounded-xl text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 border border-rose-600 bg-rose-600 hover:bg-rose-700 active:scale-[0.98] transition-colors';
 
 const GLOSS_BTN_VIOLET =
-  'min-h-[40px] px-3.5 py-1.5 rounded-2xl text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 border border-violet-600 bg-violet-600 hover:bg-violet-700 active:scale-[0.98] transition-colors';
+  'min-h-[28px] px-2 py-0.5 rounded-xl text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 border border-violet-600 bg-violet-600 hover:bg-violet-700 active:scale-[0.98] transition-colors';
 
 const GLOSS_BTN_ORANGE =
-  'min-h-[40px] px-3.5 py-1.5 rounded-2xl text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 border border-orange-500 bg-orange-500 hover:bg-orange-600 active:scale-[0.98] transition-colors';
+  'min-h-[28px] px-2 py-0.5 rounded-xl text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 border border-orange-500 bg-orange-500 hover:bg-orange-600 active:scale-[0.98] transition-colors';
 
 const GLOSS_BTN_GLASS =
-  'min-h-[40px] px-3 py-1.5 rounded-2xl text-slate-800 font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 border border-slate-300 bg-white hover:bg-slate-50 active:scale-[0.98] transition-colors';
+  'min-h-[28px] px-2 py-0.5 rounded-xl text-slate-800 font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 border border-slate-300 bg-white hover:bg-slate-50 active:scale-[0.98] transition-colors';
 
 function sanitizeSlug(raw: string, fallback: string): string {
   const cleaned = raw
@@ -217,8 +217,6 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
   // Add Key Modal (Character Key vs Function Key)
   const [showAddKeyModal, setShowAddKeyModal] = useState(false);
 
-  const [heroBannerVisible, setHeroBannerVisible] = useState(true);
-
   // Selected Key Switch: 'view' (Label & Action) vs 'property' (Sliders)
   const [keyEditorMode, setKeyEditorMode] = useState<'view' | 'property'>('view');
   const [labelActionExpanded, setLabelActionExpanded] = useState(false);
@@ -241,14 +239,6 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
   const fontFileRef = useRef<HTMLInputElement | null>(null);
   const iconFileRef = useRef<HTMLInputElement | null>(null);
   const keyImageFileRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    setHeroBannerVisible(true);
-    const timer = window.setTimeout(() => {
-      setHeroBannerVisible(false);
-    }, 5000);
-    return () => window.clearTimeout(timer);
-  }, []);
 
   const editingLayout =
     state.layouts.find((l) => l.id === editingLayoutId) || state.layouts[0];
@@ -546,6 +536,9 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
       settings: {
         ...prev.settings,
         defaultLayouts: result.nextDefaults,
+        deletedLayoutIds: Array.from(
+          new Set([...(prev.settings.deletedLayoutIds ?? []), target.id])
+        ),
       },
     }));
     if (result.nextEditingId !== editingLayout.id) {
@@ -1251,13 +1244,12 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
         </div>
       )}
 
-      {/* 1. HERO IMAGE BANNER (auto-hides 5s after entering tab) + CREATE/IMPORT/BACKUP + SAVE/SAVE AS/SET DEFAULT */}
+      {/* 1. HERO IMAGE BANNER (always visible) + CREATE/IMPORT/BACKUP + SAVE/SAVE AS/SET DEFAULT */}
       <div className={`${GLASS_CARD} p-2.5 sm:p-3 space-y-2.5 bg-gradient-to-b from-slate-900/5 via-sky-50/85 to-indigo-50/90 border-sky-200 overflow-hidden`}>
-        {heroBannerVisible && (
-          <div
-            data-testid="layout-studio-hero-banner"
-            className="relative rounded-2xl overflow-hidden border border-indigo-300/60 shadow-[0_10px_28px_rgba(30,58,138,0.22)] transition-all duration-300 bg-gradient-to-br from-[#0c1445] via-[#101b5c] to-[#0a0f33] select-none"
-          >
+        <div
+          data-testid="layout-studio-hero-banner"
+          className="relative rounded-2xl overflow-hidden border border-indigo-300/60 shadow-[0_10px_28px_rgba(30,58,138,0.22)] transition-all duration-300 bg-gradient-to-br from-[#0c1445] via-[#101b5c] to-[#0a0f33] select-none"
+        >
             <svg
               viewBox="0 0 900 480"
               className="w-full h-auto block"
@@ -1562,8 +1554,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                 </text>
               </g>
             </svg>
-          </div>
-        )}
+        </div>
 
         <div
           data-testid="top-action-buttons-row"
@@ -1576,7 +1567,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
               setNewCategoryId(activeLayoutTypeOption.id);
               setShowCreateModal(true);
             }}
-            className="min-h-[36px] sm:min-h-[32px] px-0.5 sm:px-2 py-1 rounded-xl font-bold text-[9px] sm:text-xs tracking-tight sm:tracking-normal text-slate-950 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 bg-amber-400 hover:bg-amber-500 border border-amber-500 active:scale-[0.98] transition-colors whitespace-nowrap leading-none"
+            className="min-h-[26px] sm:min-h-[26px] px-0.5 sm:px-2 py-1 rounded-xl font-bold text-[9px] sm:text-xs tracking-tight sm:tracking-normal text-slate-950 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 bg-amber-400 hover:bg-amber-500 border border-amber-500 active:scale-[0.98] transition-colors whitespace-nowrap leading-none"
           >
             <Plus className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
             <span>Create</span>
@@ -1585,7 +1576,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
           <button
             type="button"
             onClick={handleSafImport}
-            className="min-h-[36px] sm:min-h-[32px] px-0.5 sm:px-2 py-1 rounded-xl font-bold text-[9px] sm:text-xs tracking-tight sm:tracking-normal text-white flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 bg-emerald-600 hover:bg-emerald-700 border border-emerald-700 active:scale-[0.98] transition-colors whitespace-nowrap leading-none"
+            className="min-h-[26px] sm:min-h-[26px] px-0.5 sm:px-2 py-1 rounded-xl font-bold text-[9px] sm:text-xs tracking-tight sm:tracking-normal text-white flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 bg-emerald-600 hover:bg-emerald-700 border border-emerald-700 active:scale-[0.98] transition-colors whitespace-nowrap leading-none"
           >
             <Upload className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
             <span>Import</span>
@@ -1594,7 +1585,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
           <button
             type="button"
             onClick={handleSafBackup}
-            className="min-h-[36px] sm:min-h-[32px] px-0.5 sm:px-2 py-1 rounded-xl font-bold text-[9px] sm:text-xs tracking-tight sm:tracking-normal text-white flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 bg-blue-600 hover:bg-blue-700 border border-blue-700 active:scale-[0.98] transition-colors whitespace-nowrap leading-none"
+            className="min-h-[26px] sm:min-h-[26px] px-0.5 sm:px-2 py-1 rounded-xl font-bold text-[9px] sm:text-xs tracking-tight sm:tracking-normal text-white flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 bg-blue-600 hover:bg-blue-700 border border-blue-700 active:scale-[0.98] transition-colors whitespace-nowrap leading-none"
           >
             <Download className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
             <span>Backup</span>
@@ -1603,7 +1594,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
           <button
             type="button"
             onClick={handleSaveOverwrite}
-            className={`min-h-[36px] sm:min-h-[32px] px-0.5 sm:px-2 py-1 rounded-xl font-bold text-[9px] sm:text-xs tracking-tight sm:tracking-normal text-white flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 border transition-colors whitespace-nowrap leading-none active:scale-[0.98] ${
+            className={`min-h-[26px] sm:min-h-[26px] px-0.5 sm:px-2 py-1 rounded-xl font-bold text-[9px] sm:text-xs tracking-tight sm:tracking-normal text-white flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 border transition-colors whitespace-nowrap leading-none active:scale-[0.98] ${
               saveFeedback
                 ? 'bg-emerald-500 border-emerald-600'
                 : 'bg-emerald-600 hover:bg-emerald-700 border-emerald-700'
@@ -1620,7 +1611,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
           <button
             type="button"
             onClick={handleOpenSaveAsModal}
-            className="min-h-[36px] sm:min-h-[32px] px-0.5 sm:px-2 py-1 rounded-xl font-bold text-[9px] sm:text-xs tracking-tight sm:tracking-normal text-white flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 bg-violet-600 hover:bg-violet-700 border border-violet-700 active:scale-[0.98] transition-colors whitespace-nowrap leading-none"
+            className="min-h-[26px] sm:min-h-[26px] px-0.5 sm:px-2 py-1 rounded-xl font-bold text-[9px] sm:text-xs tracking-tight sm:tracking-normal text-white flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 bg-violet-600 hover:bg-violet-700 border border-violet-700 active:scale-[0.98] transition-colors whitespace-nowrap leading-none"
           >
             <CopyPlus className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
             <span>Save as</span>
@@ -1629,7 +1620,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
           <button
             type="button"
             onClick={handleOpenSetDefaultModal}
-            className="min-h-[36px] sm:min-h-[32px] px-0.5 sm:px-2 py-1 rounded-xl font-bold text-[9px] sm:text-xs tracking-tight sm:tracking-normal text-slate-950 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 bg-amber-400 hover:bg-amber-500 border border-amber-500 active:scale-[0.98] transition-colors whitespace-nowrap leading-none"
+            className="min-h-[26px] sm:min-h-[26px] px-0.5 sm:px-2 py-1 rounded-xl font-bold text-[9px] sm:text-xs tracking-tight sm:tracking-normal text-slate-950 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 bg-amber-400 hover:bg-amber-500 border border-amber-500 active:scale-[0.98] transition-colors whitespace-nowrap leading-none"
           >
             <Star className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 fill-amber-700 text-amber-800" />
             <span>Set Default</span>
@@ -1656,7 +1647,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
             type="button"
             data-testid="edit-existing-layout-btn"
             onClick={() => setShowEditExistingModal(true)}
-            className="group relative overflow-hidden w-full sm:w-auto flex-1 min-h-[42px] px-3.5 py-2 rounded-2xl border-2 border-indigo-300 bg-white hover:bg-sky-50/70 active:scale-[0.995] transition-colors inline-flex items-center justify-between gap-2"
+            className="group relative overflow-hidden w-full sm:w-auto flex-1 min-h-[28px] px-2 py-0.5 rounded-xl border-2 border-indigo-300 bg-white hover:bg-sky-50/70 active:scale-[0.995] transition-colors inline-flex items-center justify-between gap-2"
           >
             <span className="inline-flex items-center gap-2 whitespace-nowrap">
               <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-indigo-500 to-fuchsia-500 shrink-0 shadow-xs" />
@@ -1720,7 +1711,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
               <button
                 type="button"
                 onClick={() => mutateLayout((l) => ({ ...l, languageTag: 'bn' }))}
-                className={`min-h-[32px] px-1.5 py-1 rounded-xl text-[11px] font-bold inline-flex items-center justify-center border whitespace-nowrap active:scale-[0.98] transition-colors ${
+                className={`min-h-[26px] px-1.5 py-1 rounded-xl text-[11px] font-bold inline-flex items-center justify-center border whitespace-nowrap active:scale-[0.98] transition-colors ${
                   editingLayout.languageTag === 'bn'
                     ? 'text-white bg-blue-600 hover:bg-blue-700 border-blue-600'
                     : 'text-slate-800 bg-white hover:bg-slate-50 border-slate-300'
@@ -1731,7 +1722,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
               <button
                 type="button"
                 onClick={() => mutateLayout((l) => ({ ...l, languageTag: 'en' }))}
-                className={`min-h-[32px] px-1.5 py-1 rounded-xl text-[11px] font-bold inline-flex items-center justify-center border whitespace-nowrap active:scale-[0.98] transition-colors ${
+                className={`min-h-[26px] px-1.5 py-1 rounded-xl text-[11px] font-bold inline-flex items-center justify-center border whitespace-nowrap active:scale-[0.98] transition-colors ${
                   editingLayout.languageTag !== 'bn'
                     ? 'text-white bg-blue-600 hover:bg-blue-700 border-blue-600'
                     : 'text-slate-800 bg-white hover:bg-slate-50 border-slate-300'
@@ -1751,7 +1742,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                 type="button"
                 title="Normal Layout"
                 onClick={() => mutateLayout((l) => ({ ...l, inputMode: 'normal' }))}
-                className={`min-h-[32px] px-1.5 py-1 rounded-xl text-[11px] font-bold inline-flex items-center justify-center border whitespace-nowrap active:scale-[0.98] transition-colors ${
+                className={`min-h-[26px] px-1.5 py-1 rounded-xl text-[11px] font-bold inline-flex items-center justify-center border whitespace-nowrap active:scale-[0.98] transition-colors ${
                   (editingLayout.inputMode ?? 'normal') === 'normal'
                     ? 'text-white bg-emerald-600 hover:bg-emerald-700 border-emerald-600'
                     : 'text-slate-800 bg-white hover:bg-slate-50 border-slate-300'
@@ -1762,7 +1753,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
               <button
                 type="button"
                 onClick={() => mutateLayout((l) => ({ ...l, inputMode: 'phonetic' }))}
-                className={`min-h-[32px] px-1.5 py-1 rounded-xl text-[11px] font-bold inline-flex items-center justify-center border whitespace-nowrap active:scale-[0.98] transition-colors ${
+                className={`min-h-[26px] px-1.5 py-1 rounded-xl text-[11px] font-bold inline-flex items-center justify-center border whitespace-nowrap active:scale-[0.98] transition-colors ${
                   editingLayout.inputMode === 'phonetic'
                     ? 'text-white bg-emerald-600 hover:bg-emerald-700 border-emerald-600'
                     : 'text-slate-800 bg-white hover:bg-slate-50 border-slate-300'
@@ -1789,7 +1780,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                   onClick={() => {
                     mutateLayout((l) => applyLayoutTypeToLayout(l, typeOpt.id));
                   }}
-                  className={`shrink-0 whitespace-nowrap min-h-[38px] px-3.5 py-1.5 rounded-2xl text-xs font-bold transition-colors ${
+                  className={`shrink-0 whitespace-nowrap min-h-[28px] px-2 py-0.5 rounded-xl text-xs font-bold transition-colors ${
                     selected
                       ? `text-white bg-gradient-to-r ${typeOpt.accentGradient} border border-indigo-400`
                       : 'text-slate-800 bg-white hover:bg-slate-50 border border-slate-300'
@@ -2197,7 +2188,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
               type="button"
               disabled={!selectedKey}
               onClick={() => handleMoveKey(-1)}
-              className={`${GLOSS_BTN_GLASS} flex-1 min-w-0 !px-1.5 sm:!px-2.5 !py-2 !gap-1 !text-[10.5px] sm:!text-xs whitespace-nowrap`}
+              className={`${GLOSS_BTN_GLASS} flex-1 min-w-0 !px-1.5 sm:!px-1.5 !py-0.5 !gap-1 !text-[10.5px] sm:!text-xs whitespace-nowrap`}
             >
               <ArrowLeft className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
               <span>Key Left</span>
@@ -2206,7 +2197,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
               type="button"
               disabled={!selectedKey}
               onClick={() => handleMoveKey(1)}
-              className={`${GLOSS_BTN_GLASS} flex-1 min-w-0 !px-1.5 sm:!px-2.5 !py-2 !gap-1 !text-[10.5px] sm:!text-xs whitespace-nowrap`}
+              className={`${GLOSS_BTN_GLASS} flex-1 min-w-0 !px-1.5 sm:!px-1.5 !py-0.5 !gap-1 !text-[10.5px] sm:!text-xs whitespace-nowrap`}
             >
               <span>Key Right</span>
               <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
@@ -2215,7 +2206,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
               type="button"
               disabled={!selectedKeyRow}
               onClick={() => handleMoveRow(-1)}
-              className={`${GLOSS_BTN_GLASS} flex-1 min-w-0 !px-1.5 sm:!px-2.5 !py-2 !gap-1 !text-[10.5px] sm:!text-xs whitespace-nowrap`}
+              className={`${GLOSS_BTN_GLASS} flex-1 min-w-0 !px-1.5 sm:!px-1.5 !py-0.5 !gap-1 !text-[10.5px] sm:!text-xs whitespace-nowrap`}
             >
               <ArrowUp className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
               <span>Row Up</span>
@@ -2224,7 +2215,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
               type="button"
               disabled={!selectedKeyRow}
               onClick={() => handleMoveRow(1)}
-              className={`${GLOSS_BTN_GLASS} flex-1 min-w-0 !px-1.5 sm:!px-2.5 !py-2 !gap-1 !text-[10.5px] sm:!text-xs whitespace-nowrap`}
+              className={`${GLOSS_BTN_GLASS} flex-1 min-w-0 !px-1.5 sm:!px-1.5 !py-0.5 !gap-1 !text-[10.5px] sm:!text-xs whitespace-nowrap`}
             >
               <ArrowDown className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
               <span>Row Down</span>
@@ -2473,7 +2464,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
               <button
                 type="button"
                 onClick={() => setKeyEditorMode('view')}
-                className={`min-h-[38px] px-3.5 py-1 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors ${
+                className={`min-h-[28px] px-2 py-1 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors ${
                   keyEditorMode === 'view'
                     ? 'text-white bg-blue-600'
                     : 'text-slate-700 hover:text-slate-900'
@@ -2485,7 +2476,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
               <button
                 type="button"
                 onClick={() => setKeyEditorMode('property')}
-                className={`min-h-[38px] px-3.5 py-1 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors ${
+                className={`min-h-[28px] px-2 py-1 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors ${
                   keyEditorMode === 'property'
                     ? 'text-white bg-indigo-600'
                     : 'text-slate-700 hover:text-slate-900'
@@ -2514,7 +2505,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                       fontWeight: undefined,
                     }))
                   }
-                  className="text-xs font-semibold text-rose-700 hover:underline inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-rose-50"
+                  className="text-xs font-semibold text-rose-700 hover:underline inline-flex items-center gap-1 px-1.5 py-1 rounded-xl bg-rose-50"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   Reset Key Properties
@@ -2614,7 +2605,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
               <button
                 type="button"
                 onClick={() => setLabelActionExpanded((v) => !v)}
-                className="w-full min-h-[40px] px-3.5 py-2 rounded-2xl bg-gradient-to-r from-white/95 via-sky-50/85 to-indigo-50/85 border border-sky-200/80 shadow-sm flex items-center justify-between text-xs sm:text-sm font-extrabold text-slate-900"
+                className="w-full min-h-[28px] px-2 py-0.5 rounded-xl bg-gradient-to-r from-white/95 via-sky-50/85 to-indigo-50/85 border border-sky-200/80 shadow-sm flex items-center justify-between text-xs sm:text-sm font-extrabold text-slate-900"
               >
                 <span className="flex items-center gap-2">
                   <Settings2 className="w-4 h-4 text-blue-600" />
@@ -2911,7 +2902,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                                   ],
                                 })
                               }
-                              className="min-h-[28px] sm:min-h-[30px] px-2.5 py-0.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] sm:text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap"
+                              className="min-h-[28px] sm:min-h-[26px] px-1.5 py-0.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] sm:text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap"
                             >
                               <Plus className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                               Next-Char Rule
@@ -3168,7 +3159,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                                 ],
                               })
                             }
-                            className="min-h-[34px] px-3 py-1 rounded-xl bg-blue-600 text-white text-xs font-bold inline-flex items-center gap-1"
+                            className="min-h-[26px] px-2 py-1 rounded-xl bg-blue-600 text-white text-xs font-bold inline-flex items-center gap-1"
                           >
                             <Plus className="w-3.5 h-3.5" />
                             Add Rule
@@ -3344,7 +3335,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => iconFileRef.current?.click()}
-                                  className="min-h-[36px] px-3 py-1 rounded-xl bg-blue-600 text-white text-xs font-bold inline-flex items-center gap-1"
+                                  className="min-h-[26px] px-2 py-1 rounded-xl bg-blue-600 text-white text-xs font-bold inline-flex items-center gap-1"
                                 >
                                   <Upload className="w-3.5 h-3.5" />
                                   Upload Icon
@@ -3360,7 +3351,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                                         iconStyleId: undefined,
                                       }))
                                     }
-                                    className="min-h-[36px] px-2.5 py-1 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold"
+                                    className="min-h-[26px] px-1.5 py-1 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold"
                                   >
                                     Clear
                                   </button>
@@ -3395,7 +3386,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                                         : SVG_ICON_STYLE_PRESETS[0].id;
                                     handleApplyIconFormatAndStyle(fmt.id, firstId);
                                   }}
-                                  className={`shrink-0 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
+                                  className={`shrink-0 min-h-[28px] px-2 py-0.5 rounded-xl text-xs font-bold transition-colors ${
                                     selectedIconFormat === fmt.id
                                       ? 'text-white bg-blue-600 border border-blue-700'
                                       : 'bg-white text-slate-800 border border-slate-300 hover:bg-slate-50'
@@ -3422,7 +3413,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                                             lt.json
                                           )
                                         }
-                                        className={`min-h-[68px] p-2 rounded-2xl border flex flex-col items-center justify-center gap-1 transition-all ${
+                                        className={`min-h-[30px] p-1 rounded-xl border flex flex-col items-center justify-center gap-1 transition-all ${
                                           active
                                             ? 'bg-sky-50 border-blue-500 ring-2 ring-blue-300'
                                             : 'bg-white/85 border-white hover:bg-white'
@@ -3453,7 +3444,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                                         onClick={() =>
                                           handleApplyIconFormatAndStyle(selectedIconFormat, preset.id)
                                         }
-                                        className={`min-h-[68px] p-2 rounded-2xl border flex flex-col items-center justify-center gap-1.5 transition-all ${
+                                        className={`min-h-[30px] p-1 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all ${
                                           active
                                             ? 'bg-sky-50 border-blue-500 ring-2 ring-blue-300'
                                             : 'bg-white/85 border-white hover:bg-white'
@@ -3508,7 +3499,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                                       iconAlpha: 1,
                                     }))
                                   }
-                                  className="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold inline-flex items-center gap-1"
+                                  className="px-1.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold inline-flex items-center gap-1"
                                 >
                                   <RotateCcw className="w-3 h-3" />
                                   Reset Icon Transform
@@ -3534,7 +3525,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                                             iconScale: opt.id,
                                           }))
                                         }
-                                        className={`min-h-[34px] px-2.5 py-1 rounded-xl border text-[11px] font-bold transition-all ${
+                                        className={`min-h-[26px] px-1.5 py-1 rounded-xl border text-[11px] font-bold transition-all ${
                                           active
                                             ? 'border-violet-600 bg-violet-600 text-white shadow-sm'
                                             : 'border-violet-200/80 bg-white text-slate-800 hover:bg-violet-50'
@@ -3565,7 +3556,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                                           iconOffsetX: Math.max(-50, (k.iconOffsetX ?? 0) - 2),
                                         }))
                                       }
-                                      className="min-h-[34px] px-2.5 py-1 rounded-xl border border-sky-300 bg-sky-50 text-sky-900 text-xs font-bold inline-flex items-center gap-1 hover:bg-sky-100"
+                                      className="min-h-[26px] px-1.5 py-1 rounded-xl border border-sky-300 bg-sky-50 text-sky-900 text-xs font-bold inline-flex items-center gap-1 hover:bg-sky-100"
                                       title="Move Icon Left"
                                     >
                                       <ArrowLeft className="w-3.5 h-3.5" />
@@ -3579,7 +3570,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                                           iconOffsetX: Math.min(50, (k.iconOffsetX ?? 0) + 2),
                                         }))
                                       }
-                                      className="min-h-[34px] px-2.5 py-1 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 text-xs font-bold inline-flex items-center gap-1 hover:bg-emerald-100"
+                                      className="min-h-[26px] px-1.5 py-1 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 text-xs font-bold inline-flex items-center gap-1 hover:bg-emerald-100"
                                       title="Move Icon Right"
                                     >
                                       ডানে
@@ -3593,7 +3584,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                                           iconOffsetY: Math.max(-50, (k.iconOffsetY ?? 0) - 2),
                                         }))
                                       }
-                                      className="min-h-[34px] px-2.5 py-1 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-bold inline-flex items-center gap-1 hover:bg-amber-100"
+                                      className="min-h-[26px] px-1.5 py-1 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-bold inline-flex items-center gap-1 hover:bg-amber-100"
                                       title="Move Icon Up"
                                     >
                                       <ArrowUp className="w-3.5 h-3.5" />
@@ -3607,7 +3598,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                                           iconOffsetY: Math.min(50, (k.iconOffsetY ?? 0) + 2),
                                         }))
                                       }
-                                      className="min-h-[34px] px-2.5 py-1 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 text-xs font-bold inline-flex items-center gap-1 hover:bg-rose-100"
+                                      className="min-h-[26px] px-1.5 py-1 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 text-xs font-bold inline-flex items-center gap-1 hover:bg-rose-100"
                                       title="Move Icon Down"
                                     >
                                       <ArrowDown className="w-3.5 h-3.5" />
@@ -3699,7 +3690,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => keyImageFileRef.current?.click()}
-                                  className="min-h-[36px] px-3 py-1 rounded-xl bg-emerald-600 text-white text-xs font-bold inline-flex items-center gap-1"
+                                  className="min-h-[26px] px-2 py-1 rounded-xl bg-emerald-600 text-white text-xs font-bold inline-flex items-center gap-1"
                                 >
                                   <Upload className="w-3.5 h-3.5" />
                                   Choose Image
@@ -3710,7 +3701,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                                     onClick={() =>
                                       mutateSelectedKey((k) => ({ ...k, keyImageUrl: undefined }))
                                     }
-                                    className="min-h-[36px] px-2.5 py-1 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold"
+                                    className="min-h-[26px] px-1.5 py-1 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold"
                                   >
                                     Remove
                                   </button>
@@ -3772,7 +3763,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                                             : k.customXml,
                                       }))
                                     }
-                                    className={`px-3 py-1 rounded-lg text-xs font-bold uppercase ${
+                                    className={`px-2 py-1 rounded-lg text-xs font-bold uppercase ${
                                       (selectedKey.designMode || 'css') === m
                                         ? 'bg-indigo-600 text-white shadow'
                                         : 'text-slate-700'
@@ -3798,7 +3789,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                                       customXml: preset.xml,
                                     }))
                                   }
-                                  className="shrink-0 min-h-[34px] px-2.5 py-1 rounded-xl bg-white/90 border border-sky-200/80 text-xs font-bold text-slate-800 hover:bg-sky-50"
+                                  className="shrink-0 min-h-[26px] px-1.5 py-1 rounded-xl bg-white/90 border border-sky-200/80 text-xs font-bold text-slate-800 hover:bg-sky-50"
                                 >
                                   {preset.label}
                                 </button>
@@ -3812,7 +3803,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                                     customXml: undefined,
                                   }))
                                 }
-                                className="shrink-0 min-h-[34px] px-2.5 py-1 rounded-xl bg-rose-50 text-xs font-bold text-rose-700 border border-rose-200"
+                                className="shrink-0 min-h-[26px] px-1.5 py-1 rounded-xl bg-rose-50 text-xs font-bold text-rose-700 border border-rose-200"
                               >
                                 Clear Design
                               </button>
@@ -3982,14 +3973,14 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
               <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}
-                className="min-h-[42px] px-4 py-2 rounded-2xl font-extrabold text-xs sm:text-sm text-indigo-950 bg-white border border-slate-300 hover:bg-slate-100 active:scale-[0.98] transition-colors"
+                className="min-h-[28px] px-2 py-0.5 rounded-xl font-extrabold text-xs sm:text-sm text-indigo-950 bg-white border border-slate-300 hover:bg-slate-100 active:scale-[0.98] transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleCreateLayout}
-                className="min-h-[44px] px-5 py-2 rounded-2xl font-black text-xs sm:text-sm text-white bg-emerald-600 hover:bg-emerald-700 border border-emerald-700 active:scale-[0.98] transition-colors inline-flex items-center gap-1.5"
+                className="min-h-[28px] px-2.5 py-0.5 rounded-xl font-black text-xs sm:text-sm text-white bg-emerald-600 hover:bg-emerald-700 border border-emerald-700 active:scale-[0.98] transition-colors inline-flex items-center gap-1.5"
               >
                 <Check className="w-4 h-4 shrink-0" />
                 <span>Create &amp; Open Layout</span>
@@ -4043,7 +4034,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                         selectLayout(l);
                         setShowEditExistingModal(false);
                       }}
-                      className="flex-1 min-w-0 text-left px-3.5 py-2.5 flex items-center justify-between gap-2.5"
+                      className="flex-1 min-w-0 text-left px-2 py-1 flex items-center justify-between gap-2.5"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="text-sm font-extrabold truncate">{l.name}</div>
@@ -4119,14 +4110,14 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
               <button
                 type="button"
                 onClick={() => setPendingDeleteLayout(null)}
-                className="min-h-[40px] px-4 py-2 rounded-2xl font-extrabold text-xs sm:text-sm text-slate-800 bg-white border border-slate-300 hover:bg-slate-100 active:scale-[0.98] transition-colors"
+                className="min-h-[28px] px-2 py-0.5 rounded-xl font-extrabold text-xs sm:text-sm text-slate-800 bg-white border border-slate-300 hover:bg-slate-100 active:scale-[0.98] transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleConfirmDeleteLayout}
-                className="min-h-[40px] px-4 py-2 rounded-2xl font-black text-xs sm:text-sm text-white bg-rose-600 hover:bg-rose-700 border border-rose-700 active:scale-[0.98] transition-colors"
+                className="min-h-[28px] px-2 py-0.5 rounded-xl font-black text-xs sm:text-sm text-white bg-rose-600 hover:bg-rose-700 border border-rose-700 active:scale-[0.98] transition-colors"
               >
                 Delete
               </button>
@@ -4205,14 +4196,14 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                   setShowSaveAsModal(false);
                   setSaveAsError(null);
                 }}
-                className="min-h-[42px] px-4 py-2 rounded-2xl font-bold text-xs sm:text-sm text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition-colors"
+                className="min-h-[28px] px-2 py-0.5 rounded-xl font-bold text-xs sm:text-sm text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleConfirmSaveAs}
-                className="min-h-[42px] px-5 py-2 rounded-2xl font-extrabold text-xs sm:text-sm text-white bg-blue-600 hover:bg-blue-700 border border-blue-700 active:scale-[0.98] transition-colors"
+                className="min-h-[28px] px-2.5 py-0.5 rounded-xl font-extrabold text-xs sm:text-sm text-white bg-blue-600 hover:bg-blue-700 border border-blue-700 active:scale-[0.98] transition-colors"
               >
                 Confirm
               </button>
@@ -4265,14 +4256,14 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
               <button
                 type="button"
                 onClick={() => setShowSetDefaultModal(false)}
-                className="min-h-[42px] px-4 py-2 rounded-2xl font-extrabold text-xs sm:text-sm text-indigo-950 bg-white border border-slate-300 hover:bg-slate-100 active:scale-[0.98] transition-colors"
+                className="min-h-[28px] px-2 py-0.5 rounded-xl font-extrabold text-xs sm:text-sm text-indigo-950 bg-white border border-slate-300 hover:bg-slate-100 active:scale-[0.98] transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleConfirmSetDefault}
-                className="min-h-[44px] px-5 py-2 rounded-2xl font-black text-xs sm:text-sm text-white bg-emerald-600 hover:bg-emerald-700 border border-emerald-700 active:scale-[0.98] transition-colors inline-flex items-center gap-1.5"
+                className="min-h-[28px] px-2.5 py-0.5 rounded-xl font-black text-xs sm:text-sm text-white bg-emerald-600 hover:bg-emerald-700 border border-emerald-700 active:scale-[0.98] transition-colors inline-flex items-center gap-1.5"
               >
                 <Check className="w-4 h-4 shrink-0" />
                 <span>Confirm</span>
@@ -4337,7 +4328,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
               <button
                 type="button"
                 onClick={() => handleStepKey(-1)}
-                className="min-h-[30px] px-2.5 py-0.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1 active:scale-[0.97] transition-colors"
+                className="min-h-[26px] px-1.5 py-0.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1 active:scale-[0.97] transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
                 <span>Previous Key</span>
@@ -4355,7 +4346,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
               <button
                 type="button"
                 onClick={() => handleStepKey(1)}
-                className="min-h-[30px] px-2.5 py-0.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1 active:scale-[0.97] transition-colors"
+                className="min-h-[26px] px-1.5 py-0.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1 active:scale-[0.97] transition-colors"
               >
                 <span>Next Key</span>
                 <ArrowRight className="w-3.5 h-3.5 shrink-0" />

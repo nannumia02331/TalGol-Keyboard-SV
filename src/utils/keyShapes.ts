@@ -7,32 +7,86 @@ import {
   PopupShapeStyle,
 } from '../types/keyboard';
 
+export type KeyShapeDimension = '2d' | '3d';
+
 export interface KeyShapeMeta {
   id: KeyShapeType;
   label: string;
   desc: string;
   recommendedRadius: number;
+  dimension: KeyShapeDimension;
 }
 
 export const KEY_SHAPE_OPTIONS: KeyShapeMeta[] = [
-  { id: 'standard', label: 'সাধারণ', desc: 'মসৃণ ক্লাসিক রাউন্ডেড', recommendedRadius: 8 },
-  { id: 'folder_tab', label: 'ফোল্ডার ট্যাব', desc: 'বাম-উঁচু ট্যাব ও কাটা কোণা (স্ক্রিনশট স্টাইল)', recommendedRadius: 4 },
-  { id: 'pill_round', label: 'পিল / রাউন্ড', desc: 'ক্যাপসুল ও গোল ফাংশনাল কী', recommendedRadius: 22 },
-  { id: 'rectangle', label: 'আয়তক্ষেত্র', desc: 'তীক্ষ্ণ কোণা, ফুল-গ্রিড লুক', recommendedRadius: 2 },
-  { id: 'keycap_3d', label: '3D কীক্যাপ', desc: 'গভীর থ্রিডি হার্ডওয়্যার কীক্যাপ', recommendedRadius: 8 },
-  { id: 'soft_3d', label: 'সফট ৩ডি', desc: 'পেলব কুশন থ্রিডি ও সফট হাইলাইট', recommendedRadius: 10 },
-  { id: 'typewriter', label: 'টাইপরাইটার', desc: 'গোল রেট্রো রিং কী ও পিল স্পেস', recommendedRadius: 24 },
-  { id: 'pixel_3d', label: 'পিক্সেল 3D', desc: 'ক্রিস্প ৮-বিট বেভেল পিক্সেল শ্যাডো', recommendedRadius: 0 },
-  { id: 'cyber_tab', label: 'সাইবার ট্যাব', desc: 'কাটা-কোণা ফিউচারিস্টিক কী', recommendedRadius: 4 },
-  { id: 'squircle_pro', label: 'স্কুইরকল প্রো', desc: 'প্রিমিয়াম স্মুথ আর্চ কর্নার', recommendedRadius: 14 },
-  { id: 'chamfer_gem', label: 'ডায়মন্ড বেভেল', desc: 'চার কোণা কাটা রত্ন আকৃতি', recommendedRadius: 2 },
-  { id: 'floating_glass', label: 'গ্লাস ফ্লোটিং', desc: 'ভাসমান স্বচ্ছ কাঁচের রিম', recommendedRadius: 13 },
-  { id: 'neon_frame', label: 'নিওন ফ্রেম', desc: 'উজ্জ্বল হোলো আউটলাইন ফ্রেম', recommendedRadius: 10 },
-  { id: 'leaf_petal', label: 'লিফ পেটাল', desc: 'পাতার মতো দুই কোণা বাঁকানো স্টাইল', recommendedRadius: 16 },
-  { id: 'hex_bevel', label: 'হেক্সা স্লাইস', desc: 'ষড়ভুজ অ্যাঙ্গেলড জ্যামিতিক শেপ', recommendedRadius: 4 },
-  { id: 'macaron_cushion', label: 'ম্যাকারন কুশন', desc: 'গ্লসি ডুয়াল-রিম নরম পিলো কী', recommendedRadius: 18 },
-  { id: 'crystal_notch', label: 'ক্রিস্টাল নচ', desc: 'চারপাশে খোদাই করা প্রিজম বর্ডার', recommendedRadius: 4 },
-  { id: 'wave_arch', label: 'ওয়েভ আর্চ', desc: 'উপরে গম্বুজ আর্চ ও নিচে সমতল বেস', recommendedRadius: 14 },
+  // Core & Existing Shapes
+  { id: 'standard', label: 'সাধারণ (2D)', desc: 'মসৃণ ক্লাসিক রাউন্ডেড', recommendedRadius: 8, dimension: '2d' },
+  { id: 'rectangle', label: 'আয়তক্ষেত্র (2D)', desc: 'তীক্ষ্ণ কোণা, ফুল-গ্রিড লুক', recommendedRadius: 2, dimension: '2d' },
+  { id: 'pill_round', label: 'পিল / রাউন্ড (2D)', desc: 'ক্যাপসুল ও গোল ফাংশনাল কী', recommendedRadius: 22, dimension: '2d' },
+  { id: 'squircle_pro', label: 'স্কুইরকল প্রো (2D)', desc: 'প্রিমিয়াম স্মুথ আর্চ কর্নার', recommendedRadius: 14, dimension: '2d' },
+  { id: 'folder_tab', label: 'ফোল্ডার ট্যাব (2D)', desc: 'বাম-উঁচু ট্যাব ও কাটা কোণা', recommendedRadius: 4, dimension: '2d' },
+  { id: 'typewriter', label: 'টাইপরাইটার (2D)', desc: 'গোল রেট্রো রিং কী ও পিল স্পেস', recommendedRadius: 24, dimension: '2d' },
+  { id: 'cyber_tab', label: 'সাইবার ট্যাব (2D)', desc: 'কাটা-কোণা ফিউচারিস্টিক কী', recommendedRadius: 4, dimension: '2d' },
+  { id: 'chamfer_gem', label: 'ডায়মন্ড বেভেল (2D)', desc: 'চার কোণা কাটা রত্ন আকৃতি', recommendedRadius: 2, dimension: '2d' },
+  { id: 'floating_glass', label: 'গ্লাস ফ্লোটিং (2D)', desc: 'ভাসমান স্বচ্ছ কাঁচের রিম', recommendedRadius: 13, dimension: '2d' },
+  { id: 'neon_frame', label: 'নিওন ফ্রেম (2D)', desc: 'উজ্জ্বল হোলো আউটলাইন ফ্রেম', recommendedRadius: 10, dimension: '2d' },
+  { id: 'leaf_petal', label: 'লিফ পেটাল (2D)', desc: 'পাতার মতো দুই কোণা বাঁকানো স্টাইল', recommendedRadius: 16, dimension: '2d' },
+  { id: 'hex_bevel', label: 'হেক্সা স্লাইস (2D)', desc: 'ষড়ভুজ অ্যাঙ্গেলড জ্যামিতিক শেপ', recommendedRadius: 4, dimension: '2d' },
+  { id: 'crystal_notch', label: 'ক্রিস্টাল নচ (2D)', desc: 'চারপাশে খোদাই করা প্রিজম বর্ডার', recommendedRadius: 4, dimension: '2d' },
+
+  // New 2D Shapes (matching 2D Key Shape Styles sheets)
+  { id: 'outline_2d', label: 'আউটলাইন (2D)', desc: 'পরিষ্কার হোলো বর্ডার আউটলাইন কী', recommendedRadius: 10, dimension: '2d' },
+  { id: 'dashed_2d', label: 'ড্যাশড (2D)', desc: 'ড্যাশ করা লাইন বর্ডার স্টাইল', recommendedRadius: 10, dimension: '2d' },
+  { id: 'dotted_2d', label: 'ডটেড / পোলকা (2D)', desc: 'ডট প্যাটার্ন ও ডটেড বর্ডার কী', recommendedRadius: 10, dimension: '2d' },
+  { id: 'stripe_2d', label: 'স্ট্রাইপ (2D)', desc: 'তির্যক ক্যান্ডি-স্ট্রাইপ প্যাটার্ন কী', recommendedRadius: 10, dimension: '2d' },
+  { id: 'double_border_2d', label: 'ডাবল বর্ডার (2D)', desc: 'ডুয়াল কনসেন্ট্রিক বর্ডার ফ্রেম', recommendedRadius: 10, dimension: '2d' },
+  { id: 'corner_cut_2d', label: 'কর্নার কাট (2D)', desc: 'চার কোণা ট্রিম ও অ্যাকসেন্ট কর্নার', recommendedRadius: 4, dimension: '2d' },
+  { id: 'diamond_2d', label: 'ডায়মন্ড (2D)', desc: 'হীরক আকৃতির জ্যামিতিক কী', recommendedRadius: 2, dimension: '2d' },
+  { id: 'trapezoid_2d', label: 'ট্রাপিজয়েড (2D)', desc: 'উপরে সরু ও নিচে প্রশস্ত ট্রাপিজয়েড', recommendedRadius: 4, dimension: '2d' },
+  { id: 'parallelogram_2d', label: 'প্যারালালোগ্রাম (2D)', desc: 'হেলানো সামান্তরিক সিলুয়েট কী', recommendedRadius: 3, dimension: '2d' },
+  { id: 'angled_2d', label: 'অ্যাঙ্গেলড স্ল্যাশ (2D)', desc: 'এক কোণা কাটা অ্যাঙ্গেলড স্টাইল', recommendedRadius: 6, dimension: '2d' },
+  { id: 'wavy_2d', label: 'ওয়েভি (2D)', desc: 'ঢেউ খেলানো মসৃণ তরঙ্গ প্রান্ত', recommendedRadius: 10, dimension: '2d' },
+  { id: 'flower_2d', label: 'ফ্লাওয়ার (2D)', desc: 'ফুলের পাপড়ির মতো নরম কনট্যুর', recommendedRadius: 14, dimension: '2d' },
+  { id: 'cloud_2d', label: 'ক্লাউড (2D)', desc: 'মেঘের মতো তুলতুলে পাপড়ি বর্ডার', recommendedRadius: 14, dimension: '2d' },
+  { id: 'heart_2d', label: 'হার্ট (2D)', desc: 'মিষ্টি হৃদয় আকৃতির কী', recommendedRadius: 12, dimension: '2d' },
+  { id: 'star_2d', label: 'স্টার (2D)', desc: 'তারকা আকৃতির উজ্জ্বল কী', recommendedRadius: 8, dimension: '2d' },
+  { id: 'ticket_2d', label: 'টিকেট (2D)', desc: 'দুই পাশে খাঁজকাটা টিকেট স্টাইল', recommendedRadius: 6, dimension: '2d' },
+  { id: 'scalloped_2d', label: 'স্ক্যালপড (2D)', desc: 'খাঁজকাটা স্ট্যাম্প/কুকি প্রান্ত', recommendedRadius: 10, dimension: '2d' },
+  { id: 'badge_2d', label: 'ব্যাজ (2D)', desc: 'সুসজ্জিত ব্র্যাকেটেড ব্যাজ ফ্রেম', recommendedRadius: 8, dimension: '2d' },
+  { id: 'ribbon_2d', label: 'রিবন (2D)', desc: 'ফিতার মতো দুই প্রান্ত কাটা ব্যানার', recommendedRadius: 4, dimension: '2d' },
+  { id: 'stitch_2d', label: 'স্টিচ (2D)', desc: 'ভেতরে সেলাই-ড্যাশ বর্ডার স্টাইল', recommendedRadius: 10, dimension: '2d' },
+  { id: 'shield_2d', label: 'শিল্ড (2D)', desc: 'বর্ম আকৃতির ক্রেস্ট কী', recommendedRadius: 6, dimension: '2d' },
+  { id: 'chevron_2d', label: 'শেভরন (2D)', desc: 'তীর-চিহ্নিত ডানমুখী ব্যানার কী', recommendedRadius: 4, dimension: '2d' },
+  { id: 'side_stripe_2d', label: 'সাইড স্ট্রাইপ (2D)', desc: 'দুই পাশে উল্লম্ব কালার-স্ট্রাইপ ব্যান্ড', recommendedRadius: 8, dimension: '2d' },
+  { id: 'capsule_2d', label: 'ওভাল ক্যাপসুল (2D)', desc: 'মসৃণ ডিম্বাকৃতি ওভাল ক্যাপসুল', recommendedRadius: 24, dimension: '2d' },
+
+  // Existing & New 3D Shapes (matching Keyboard Key Shape Styles & 3D Glossy sheets)
+  { id: 'keycap_3d', label: '3D কীক্যাপ', desc: 'গভীর থ্রিডি হার্ডওয়্যার কীক্যাপ', recommendedRadius: 8, dimension: '3d' },
+  { id: 'soft_3d', label: 'সফট ৩ডি', desc: 'পেলব কুশন থ্রিডি ও সফট হাইলাইট', recommendedRadius: 10, dimension: '3d' },
+  { id: 'pixel_3d', label: 'পিক্সেল 3D', desc: 'ক্রিস্প ৮-বিট বেভেল পিক্সেল শ্যাডো', recommendedRadius: 0, dimension: '3d' },
+  { id: 'macaron_cushion', label: 'ম্যাকারন কুশন (3D)', desc: 'গ্লসি ডুয়াল-রিম নরম পিলো কী', recommendedRadius: 18, dimension: '3d' },
+  { id: 'wave_arch', label: 'ওয়েভ আর্চ (3D)', desc: 'উপরে গম্বুজ আর্চ ও নিচে সমতল বেস', recommendedRadius: 14, dimension: '3d' },
+  { id: 'glossy_3d', label: 'গ্লসি জেলি (3D)', desc: 'কাঁচের মতো উজ্জ্বল জেলি ডোম ও লিপ', recommendedRadius: 14, dimension: '3d' },
+  { id: 'bevel_3d', label: 'বেভেল প্রিজম (3D)', desc: 'চতুর্মুখী তির্যক ৩ডি বেভেল ফ্যাসেট', recommendedRadius: 6, dimension: '3d' },
+  { id: 'crystal_3d', label: 'ক্রিস্টাল রত্ন (3D)', desc: 'হীরার ফ্যাসেট কাটা প্রিজম কী', recommendedRadius: 4, dimension: '3d' },
+  { id: 'layered_3d', label: 'লেয়ার্ড ডেক (3D)', desc: 'দ্বিস্তর বিশিষ্ট গভীর ৩ডি কীক্যাপ', recommendedRadius: 10, dimension: '3d' },
+  { id: 'metallic_3d', label: 'মেটালিক স্টিল (3D)', desc: 'ব্রাশড সিলভার স্টিল ও ক্রোম প্রান্ত', recommendedRadius: 9, dimension: '3d' },
+  { id: 'glass_3d', label: 'গ্লাসমরফিজম (3D)', desc: 'ফ্রস্টেড স্বচ্ছ ৩ডি গ্লাস ও বরফ রিম', recommendedRadius: 12, dimension: '3d' },
+  { id: 'neon_3d', label: 'নিওন গ্লো (3D)', desc: 'রেডিয়ান্ট ৩ডি নিওন টিউব বর্ডার', recommendedRadius: 10, dimension: '3d' },
+  { id: 'textured_3d', label: 'কার্বন টেক্সচার (3D)', desc: 'কার্বন-ফাইবার প্যাটার্ন ৩ডি কীক্যাপ', recommendedRadius: 9, dimension: '3d' },
+  { id: 'cartoon_3d', label: 'কার্টুন পপ (3D)', desc: 'মজাদার গ্লসি পপ ও থিক কমিক লিপ', recommendedRadius: 12, dimension: '3d' },
+  { id: 'pillow_3d', label: 'পিলো কুশন (3D)', desc: 'ভেতরে বাঁকানো ফোলা পিলো ৩ডি কী', recommendedRadius: 8, dimension: '3d' },
+  { id: 'diamond_3d', label: 'ডায়মন্ড (3D)', desc: 'উঁচু গ্লসি ৩ডি হীরক আকৃতি', recommendedRadius: 2, dimension: '3d' },
+  { id: 'octagon_3d', label: 'অক্টাগন (3D)', desc: 'অষ্টভুজ ৩ডি বেভেল কীক্যাপ', recommendedRadius: 3, dimension: '3d' },
+  { id: 'hex_3d', label: 'হেক্সাগন (3D)', desc: 'ষড়ভুজ ৩ডি চকমকে প্রিজম কী', recommendedRadius: 3, dimension: '3d' },
+  { id: 'cloud_3d', label: 'ক্লাউড (3D)', desc: 'গ্লসি ফোলা ৩ডি মেঘ কী', recommendedRadius: 14, dimension: '3d' },
+  { id: 'flower_3d', label: 'ফ্লাওয়ার (3D)', desc: 'রঙিন ৩ডি পাপড়ি ফুলের কী', recommendedRadius: 14, dimension: '3d' },
+  { id: 'heart_3d', label: 'হার্ট (3D)', desc: 'উঁচু গ্লসি ৩ডি হৃদয় কী', recommendedRadius: 12, dimension: '3d' },
+  { id: 'star_3d', label: 'স্টার (3D)', desc: 'সোনালি ৩ডি তারকা কী', recommendedRadius: 8, dimension: '3d' },
+  { id: 'shield_3d', label: 'শিল্ড (3D)', desc: 'বর্ম ক্রেস্ট গ্লসি ৩ডি কী', recommendedRadius: 6, dimension: '3d' },
+  { id: 'ticket_3d', label: 'টিকেট (3D)', desc: 'খাঁজকাটা গ্লসি ৩ডি টিকেট কী', recommendedRadius: 6, dimension: '3d' },
+  { id: 'ribbon_3d', label: 'রিবন (3D)', desc: 'ভাজ-করা গ্লসি ৩ডি রিবন ব্যানার', recommendedRadius: 4, dimension: '3d' },
+  { id: 'crown_3d', label: 'ক্রাউন (3D)', desc: 'রাজকীয় মুকুট ৩ডি কী', recommendedRadius: 6, dimension: '3d' },
+  { id: 'droplet_3d', label: 'ড্রপলেট (3D)', desc: 'জলের ফোঁটা আকৃতির ৩ডি গ্লসি কী', recommendedRadius: 16, dimension: '3d' },
 ];
 
 export interface ResolvedKeyShapeStyles {
@@ -43,8 +97,261 @@ export interface ResolvedKeyShapeStyles {
   borderOverride?: string;
   boxShadowExtra?: string;
   backgroundOverlay?: string;
+  backgroundSizeExtra?: string;
+  backdropFilterExtra?: string;
   extraDepthPx?: number;
 }
+
+function buildPoly(pts: Array<[number, number]>): {
+  clipPath: string;
+  outlinePoints: string;
+} {
+  const clipPath = `polygon(${pts.map(([x, y]) => `${x}% ${y}%`).join(', ')})`;
+  const outlinePoints = pts
+    .map(([x, y]) => `${Math.max(1, Math.min(99, x))},${Math.max(1, Math.min(99, y))}`)
+    .join(' ');
+  return { clipPath, outlinePoints };
+}
+
+const POLY_DIAMOND: Array<[number, number]> = [
+  [50, 2],
+  [98, 50],
+  [50, 98],
+  [2, 50],
+];
+
+const POLY_TRAPEZOID: Array<[number, number]> = [
+  [14, 4],
+  [86, 4],
+  [99, 96],
+  [1, 96],
+];
+
+const POLY_PARALLELOGRAM: Array<[number, number]> = [
+  [14, 4],
+  [99, 4],
+  [86, 96],
+  [1, 96],
+];
+
+const POLY_ANGLED: Array<[number, number]> = [
+  [2, 22],
+  [18, 3],
+  [98, 3],
+  [98, 97],
+  [2, 97],
+];
+
+const POLY_WAVY: Array<[number, number]> = [
+  [6, 10],
+  [28, 3],
+  [50, 8],
+  [72, 3],
+  [94, 10],
+  [98, 50],
+  [94, 90],
+  [72, 97],
+  [50, 92],
+  [28, 97],
+  [6, 90],
+  [2, 50],
+];
+
+const POLY_FLOWER: Array<[number, number]> = [
+  [14, 18],
+  [28, 5],
+  [44, 14],
+  [56, 5],
+  [72, 14],
+  [86, 5],
+  [95, 22],
+  [90, 44],
+  [98, 60],
+  [92, 82],
+  [76, 95],
+  [58, 86],
+  [42, 95],
+  [24, 86],
+  [8, 92],
+  [3, 66],
+  [10, 44],
+  [4, 26],
+];
+
+const POLY_CLOUD: Array<[number, number]> = [
+  [18, 22],
+  [34, 6],
+  [54, 12],
+  [70, 5],
+  [86, 18],
+  [96, 36],
+  [94, 64],
+  [84, 86],
+  [66, 94],
+  [50, 88],
+  [34, 94],
+  [16, 86],
+  [4, 66],
+  [4, 38],
+];
+
+const POLY_HEART: Array<[number, number]> = [
+  [50, 24],
+  [64, 6],
+  [82, 5],
+  [95, 18],
+  [96, 40],
+  [84, 64],
+  [66, 84],
+  [50, 97],
+  [34, 84],
+  [16, 64],
+  [4, 40],
+  [5, 18],
+  [18, 5],
+  [36, 6],
+];
+
+const POLY_STAR: Array<[number, number]> = [
+  [50, 2],
+  [63, 33],
+  [97, 36],
+  [71, 59],
+  [79, 96],
+  [50, 76],
+  [21, 96],
+  [29, 59],
+  [3, 36],
+  [37, 33],
+];
+
+const POLY_TICKET: Array<[number, number]> = [
+  [4, 4],
+  [96, 4],
+  [96, 32],
+  [89, 44],
+  [89, 56],
+  [96, 68],
+  [96, 96],
+  [4, 96],
+  [4, 68],
+  [11, 56],
+  [11, 44],
+  [4, 32],
+];
+
+const POLY_SCALLOPED: Array<[number, number]> = [
+  [10, 8],
+  [22, 2],
+  [36, 8],
+  [50, 2],
+  [64, 8],
+  [78, 2],
+  [90, 8],
+  [97, 26],
+  [92, 42],
+  [98, 58],
+  [92, 76],
+  [90, 92],
+  [76, 97],
+  [62, 91],
+  [50, 98],
+  [38, 91],
+  [24, 97],
+  [10, 92],
+  [8, 76],
+  [2, 58],
+  [8, 42],
+  [3, 26],
+];
+
+const POLY_BADGE: Array<[number, number]> = [
+  [10, 12],
+  [28, 10],
+  [50, 3],
+  [72, 10],
+  [90, 12],
+  [97, 34],
+  [92, 50],
+  [97, 66],
+  [90, 88],
+  [72, 90],
+  [50, 97],
+  [28, 90],
+  [10, 88],
+  [3, 66],
+  [8, 50],
+  [3, 34],
+];
+
+const POLY_RIBBON: Array<[number, number]> = [
+  [2, 6],
+  [98, 6],
+  [87, 50],
+  [98, 94],
+  [2, 94],
+  [13, 50],
+];
+
+const POLY_SHIELD: Array<[number, number]> = [
+  [6, 10],
+  [50, 3],
+  [94, 10],
+  [94, 54],
+  [80, 78],
+  [50, 97],
+  [20, 78],
+  [6, 54],
+];
+
+const POLY_CHEVRON: Array<[number, number]> = [
+  [3, 8],
+  [82, 8],
+  [98, 50],
+  [82, 92],
+  [3, 92],
+  [16, 50],
+];
+
+const POLY_PILLOW: Array<[number, number]> = [
+  [6, 6],
+  [30, 12],
+  [50, 14],
+  [70, 12],
+  [94, 6],
+  [98, 50],
+  [94, 94],
+  [70, 88],
+  [50, 86],
+  [30, 88],
+  [6, 94],
+  [2, 50],
+];
+
+const POLY_CROWN: Array<[number, number]> = [
+  [4, 24],
+  [22, 48],
+  [36, 12],
+  [50, 42],
+  [64, 12],
+  [78, 48],
+  [96, 24],
+  [90, 92],
+  [10, 92],
+];
+
+const POLY_DROPLET: Array<[number, number]> = [
+  [50, 3],
+  [74, 26],
+  [92, 54],
+  [88, 78],
+  [70, 95],
+  [50, 98],
+  [30, 95],
+  [12, 78],
+  [8, 54],
+  [26, 26],
+];
 
 export function getKeyShapeStylePatch(
   shape: KeyShapeType | undefined,
@@ -57,12 +364,33 @@ export function getKeyShapeStylePatch(
   const r = keyStyle.cornerRadius ?? 8;
   const isSpecial = Boolean(key?.role && key.role !== 'char');
   const isSpace = key?.role === 'space';
-  const customBorderCol = keyStyle.borderColor || 'rgba(148,163,184,0.58)';
+  const customBorderCol = keyStyle.borderColor || accentColor || 'rgba(148,163,184,0.68)';
+
+  const resolvePoly = (pts: Array<[number, number]>, opts?: { is3d?: boolean; glossy?: boolean; strokeCol?: string; extraOverlay?: string }) => {
+    const built = buildPoly(pts);
+    return {
+      borderRadius: '4px',
+      clipPath: built.clipPath,
+      polygonOutlinePoints: built.outlinePoints,
+      polygonOutlineStroke:
+        keyStyle.borderWidth && keyStyle.borderWidth > 0
+          ? keyStyle.borderColor || accentColor
+          : opts?.strokeCol || customBorderCol,
+      borderOverride: 'none',
+      extraDepthPx: opts?.is3d ? (isPressed ? 1 : 4) : undefined,
+      backgroundOverlay: opts?.extraOverlay ?? (opts?.glossy
+        ? 'linear-gradient(180deg, rgba(255,255,255,0.44) 0%, rgba(255,255,255,0.08) 46%, rgba(0,0,0,0.16) 100%)'
+        : undefined),
+      boxShadowExtra: opts?.is3d
+        ? isPressed
+          ? 'inset 0 2px 6px rgba(0,0,0,0.35)'
+          : 'inset 0 2px 3px rgba(255,255,255,0.52), inset 0 -3px 5px rgba(15,23,42,0.28)'
+        : 'inset 0 1px 0 rgba(255,255,255,0.28)',
+    };
+  };
 
   switch (s) {
     case 'folder_tab': {
-      // Exact folder-tab chamfer silhouette from reference screenshot:
-      // Raised left tab along top edge stepping down onto right shoulder, plus 4-corner chamfers
       const poly = isSpace
         ? 'polygon(3% 0%, 44% 0%, 49% 14%, 97% 14%, 100% 24%, 100% 84%, 96% 100%, 4% 100%, 0% 84%, 0% 14%)'
         : 'polygon(10% 0%, 45% 0%, 56% 14%, 90% 14%, 100% 24%, 100% 86%, 89% 100%, 11% 100%, 0% 86%, 0% 12%)';
@@ -88,9 +416,11 @@ export function getKeyShapeStylePatch(
       };
 
     case 'pill_round':
+    case 'capsule_2d':
       return {
         borderRadius: '9999px',
-        boxShadowExtra: isSpecial ? 'inset 0 1px 0 rgba(255,255,255,0.28)' : undefined,
+        borderOverride: s === 'capsule_2d' ? `1.5px solid ${customBorderCol}` : undefined,
+        boxShadowExtra: isSpecial || s === 'capsule_2d' ? 'inset 0 1px 0 rgba(255,255,255,0.34)' : undefined,
       };
 
     case 'keycap_3d':
@@ -115,7 +445,7 @@ export function getKeyShapeStylePatch(
 
     case 'typewriter':
       return {
-        borderRadius: isSpace ? '9999px' : '9999px',
+        borderRadius: '9999px',
         borderOverride: `2px solid ${keyStyle.borderColor || 'rgba(226,232,240,0.72)'}`,
         boxShadowExtra:
           'inset 0 1.5px 0 rgba(255,255,255,0.45), 0 2px 0 rgba(15,23,42,0.45)',
@@ -151,14 +481,13 @@ export function getKeyShapeStylePatch(
       };
 
     case 'chamfer_gem':
-      return {
-        borderRadius: '2px',
-        clipPath:
-          'polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px)',
-        polygonOutlinePoints: '14,1 86,1 99,18 99,82 86,99 14,99 1,82 1,18',
-        polygonOutlineStroke: customBorderCol,
-        borderOverride: 'none',
-      };
+    case 'octagon_3d': {
+      const is3dOct = s === 'octagon_3d';
+      const pts: Array<[number, number]> = isSpace
+        ? [[6, 2], [94, 2], [99, 18], [99, 82], [94, 98], [6, 98], [1, 82], [1, 18]]
+        : [[15, 2], [85, 2], [99, 19], [99, 81], [85, 98], [15, 98], [1, 81], [1, 19]];
+      return resolvePoly(pts, { is3d: is3dOct, glossy: is3dOct });
+    }
 
     case 'floating_glass':
       return {
@@ -186,22 +515,18 @@ export function getKeyShapeStylePatch(
       };
     }
 
-    case 'hex_bevel': {
-      const poly = isSpace
-        ? 'polygon(4% 0%, 96% 0%, 100% 50%, 96% 100%, 4% 100%, 0% 50%)'
-        : 'polygon(12% 0%, 88% 0%, 100% 50%, 88% 100%, 12% 100%, 0% 50%)';
-      const svgPts = isSpace
-        ? '4,1 96,1 99,50 96,99 4,99 1,50'
-        : '12,1 88,1 99,50 88,99 12,99 1,50';
-      return {
-        borderRadius: '2px',
-        clipPath: poly,
-        polygonOutlinePoints: svgPts,
-        polygonOutlineStroke:
-          keyStyle.borderWidth && keyStyle.borderWidth > 0 ? keyStyle.borderColor || accentColor : `${accentColor}99`,
-        borderOverride: 'none',
-        boxShadowExtra: 'inset 0 1px 0 rgba(255,255,255,0.22)',
-      };
+    case 'hex_bevel':
+    case 'hex_3d': {
+      const is3dHex = s === 'hex_3d';
+      const pts: Array<[number, number]> = isSpace
+        ? [[4, 2], [96, 2], [99, 50], [96, 98], [4, 98], [1, 50]]
+        : [[13, 2], [87, 2], [99, 50], [87, 98], [13, 98], [1, 50]];
+      return resolvePoly(pts, {
+        is3d: is3dHex,
+        glossy: is3dHex,
+        strokeCol:
+          keyStyle.borderWidth && keyStyle.borderWidth > 0 ? keyStyle.borderColor || accentColor : `${accentColor}BB`,
+      });
     }
 
     case 'macaron_cushion':
@@ -241,6 +566,255 @@ export function getKeyShapeStylePatch(
           'inset 0 2px 0 rgba(255,255,255,0.34), inset 0 -1px 0 rgba(0,0,0,0.22)',
       };
     }
+
+    // ==================== NEW 2D KEY SHAPES ====================
+    case 'outline_2d':
+      return {
+        borderRadius: `${Math.max(8, r)}px`,
+        borderOverride: `2px solid ${keyStyle.borderColor || accentColor}`,
+        boxShadowExtra: `inset 0 0 0 1px rgba(255,255,255,0.22)`,
+      };
+
+    case 'dashed_2d':
+      return {
+        borderRadius: `${Math.max(8, r)}px`,
+        borderOverride: `2px dashed ${keyStyle.borderColor || accentColor}`,
+      };
+
+    case 'dotted_2d':
+      return {
+        borderRadius: `${Math.max(8, r)}px`,
+        borderOverride: `2px dotted ${keyStyle.borderColor || accentColor}`,
+        backgroundOverlay:
+          'radial-gradient(circle, rgba(255,255,255,0.26) 20%, transparent 22%)',
+        backgroundSizeExtra: '10px 10px',
+      };
+
+    case 'stripe_2d':
+      return {
+        borderRadius: `${Math.max(8, r)}px`,
+        borderOverride: `1.5px solid ${customBorderCol}`,
+        backgroundOverlay:
+          'repeating-linear-gradient(135deg, rgba(255,255,255,0.18) 0px, rgba(255,255,255,0.18) 6px, transparent 6px, transparent 12px)',
+      };
+
+    case 'double_border_2d':
+      return {
+        borderRadius: `${Math.max(8, r)}px`,
+        borderOverride: `2px solid ${keyStyle.borderColor || accentColor}`,
+        boxShadowExtra: `inset 0 0 0 2px rgba(255,255,255,0.48), inset 0 0 0 3.5px ${keyStyle.borderColor || accentColor}`,
+      };
+
+    case 'corner_cut_2d':
+      return {
+        borderRadius: `${Math.max(4, Math.min(10, r))}px`,
+        borderOverride: `1.5px solid ${keyStyle.borderColor || accentColor}`,
+        backgroundOverlay: `radial-gradient(circle at 0% 0%, ${accentColor}55 0%, ${accentColor}55 9px, transparent 10px), radial-gradient(circle at 100% 0%, ${accentColor}55 0%, ${accentColor}55 9px, transparent 10px), radial-gradient(circle at 0% 100%, ${accentColor}55 0%, ${accentColor}55 9px, transparent 10px), radial-gradient(circle at 100% 100%, ${accentColor}55 0%, ${accentColor}55 9px, transparent 10px)`,
+      };
+
+    case 'diamond_2d':
+      return resolvePoly(POLY_DIAMOND, { is3d: false });
+
+    case 'trapezoid_2d':
+      return resolvePoly(POLY_TRAPEZOID, { is3d: false });
+
+    case 'parallelogram_2d':
+      return resolvePoly(POLY_PARALLELOGRAM, { is3d: false });
+
+    case 'angled_2d':
+      return resolvePoly(POLY_ANGLED, { is3d: false });
+
+    case 'wavy_2d':
+      return resolvePoly(POLY_WAVY, { is3d: false });
+
+    case 'flower_2d':
+      return resolvePoly(POLY_FLOWER, { is3d: false });
+
+    case 'cloud_2d':
+      return resolvePoly(POLY_CLOUD, { is3d: false });
+
+    case 'heart_2d':
+      return resolvePoly(POLY_HEART, { is3d: false });
+
+    case 'star_2d':
+      return resolvePoly(POLY_STAR, { is3d: false });
+
+    case 'ticket_2d':
+      return resolvePoly(POLY_TICKET, { is3d: false });
+
+    case 'scalloped_2d':
+      return resolvePoly(POLY_SCALLOPED, { is3d: false });
+
+    case 'badge_2d':
+      return resolvePoly(POLY_BADGE, { is3d: false });
+
+    case 'ribbon_2d':
+      return resolvePoly(POLY_RIBBON, { is3d: false });
+
+    case 'stitch_2d':
+      return {
+        borderRadius: `${Math.max(8, r)}px`,
+        borderOverride: `1.5px solid ${customBorderCol}`,
+        boxShadowExtra: `inset 0 0 0 2px rgba(255,255,255,0.32)`,
+        backgroundOverlay: `repeating-linear-gradient(90deg, ${customBorderCol} 0 4px, transparent 4px 8px)`,
+        backgroundSizeExtra: '100% 1.5px',
+      };
+
+    case 'shield_2d':
+      return resolvePoly(POLY_SHIELD, { is3d: false });
+
+    case 'chevron_2d':
+      return resolvePoly(POLY_CHEVRON, { is3d: false });
+
+    case 'side_stripe_2d':
+      return {
+        borderRadius: `${Math.max(6, r)}px`,
+        borderOverride: `1.5px solid ${customBorderCol}`,
+        backgroundOverlay: `linear-gradient(90deg, ${accentColor}44 0%, ${accentColor}44 14%, transparent 14.5%, transparent 85.5%, ${accentColor}44 86%, ${accentColor}44 100%)`,
+      };
+
+    // ==================== NEW 3D KEY SHAPES ====================
+    case 'glossy_3d':
+      return {
+        borderRadius: `${Math.max(12, Math.min(22, r + 4))}px`,
+        extraDepthPx: isPressed ? 1 : 4,
+        borderOverride: `1.5px solid rgba(255,255,255,0.68)`,
+        backgroundOverlay:
+          'linear-gradient(180deg, rgba(255,255,255,0.52) 0%, rgba(255,255,255,0.14) 44%, rgba(255,255,255,0) 50%, rgba(0,0,0,0.14) 100%)',
+        boxShadowExtra: isPressed
+          ? 'inset 0 2px 5px rgba(0,0,0,0.32)'
+          : 'inset 0 2px 4px rgba(255,255,255,0.72), inset 0 -3px 5px rgba(15,23,42,0.22), 0 4px 8px rgba(15,23,42,0.24)',
+      };
+
+    case 'bevel_3d':
+      return {
+        borderRadius: `${Math.max(4, Math.min(10, r))}px`,
+        extraDepthPx: isPressed ? 1 : 4,
+        borderOverride: `1.5px solid rgba(255,255,255,0.42)`,
+        backgroundOverlay:
+          'linear-gradient(135deg, rgba(255,255,255,0.28) 0%, transparent 45%, rgba(0,0,0,0.2) 100%)',
+        boxShadowExtra: isPressed
+          ? 'inset 2px 2px 4px rgba(0,0,0,0.35)'
+          : 'inset 3px 3px 0 rgba(255,255,255,0.45), inset -3px -3px 0 rgba(15,23,42,0.28)',
+      };
+
+    case 'crystal_3d': {
+      const pts: Array<[number, number]> = isSpace
+        ? [[5, 2], [95, 2], [99, 24], [99, 76], [95, 98], [5, 98], [1, 76], [1, 24]]
+        : [[16, 2], [84, 2], [99, 24], [99, 76], [84, 98], [16, 98], [1, 76], [1, 24]];
+      return resolvePoly(pts, {
+        is3d: true,
+        strokeCol: 'rgba(255,255,255,0.78)',
+        extraOverlay:
+          'linear-gradient(135deg, rgba(255,255,255,0.52) 0%, rgba(255,255,255,0.08) 38%, rgba(56,189,248,0.18) 56%, rgba(255,255,255,0.35) 100%)',
+      });
+    }
+
+    case 'layered_3d':
+      return {
+        borderRadius: `${Math.max(8, r)}px`,
+        extraDepthPx: isPressed ? 1 : 5,
+        borderOverride: `1.5px solid rgba(255,255,255,0.48)`,
+        backgroundOverlay:
+          'linear-gradient(180deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0) 55%, rgba(0,0,0,0.12) 100%)',
+        boxShadowExtra: isPressed
+          ? 'inset 0 2px 4px rgba(0,0,0,0.3)'
+          : `0 3px 0 ${accentColor}BB, 0 6px 0 rgba(15,23,42,0.42), inset 0 1.5px 0 rgba(255,255,255,0.55)`,
+      };
+
+    case 'metallic_3d':
+      return {
+        borderRadius: `${Math.max(6, r)}px`,
+        extraDepthPx: isPressed ? 1 : 4,
+        borderOverride: '1.5px solid rgba(226,232,240,0.85)',
+        backgroundOverlay:
+          'linear-gradient(115deg, rgba(255,255,255,0.42) 0%, rgba(148,163,184,0.12) 28%, rgba(255,255,255,0.55) 50%, rgba(100,116,139,0.2) 72%, rgba(255,255,255,0.32) 100%)',
+        boxShadowExtra: isPressed
+          ? 'inset 0 2px 4px rgba(0,0,0,0.38)'
+          : 'inset 0 1.5px 2px rgba(255,255,255,0.85), inset 0 -2px 3px rgba(15,23,42,0.32), 0 3px 6px rgba(15,23,42,0.25)',
+      };
+
+    case 'glass_3d':
+      return {
+        borderRadius: `${Math.max(10, r + 2)}px`,
+        extraDepthPx: isPressed ? 1 : 4,
+        borderOverride: '1.5px solid rgba(255,255,255,0.68)',
+        backdropFilterExtra: 'blur(10px) saturate(145%)',
+        backgroundOverlay:
+          'linear-gradient(155deg, rgba(255,255,255,0.46) 0%, rgba(255,255,255,0.1) 48%, rgba(255,255,255,0.25) 100%)',
+        boxShadowExtra: isPressed
+          ? 'inset 0 2px 6px rgba(255,255,255,0.3)'
+          : 'inset 0 2px 4px rgba(255,255,255,0.65), inset 0 -2px 4px rgba(148,163,184,0.32), 0 6px 14px rgba(15,23,42,0.22)',
+      };
+
+    case 'neon_3d':
+      return {
+        borderRadius: `${Math.max(8, r)}px`,
+        extraDepthPx: isPressed ? 1 : 4,
+        borderOverride: `2px solid ${accentColor}`,
+        backgroundOverlay:
+          `linear-gradient(180deg, rgba(255,255,255,0.18) 0%, transparent 50%, rgba(0,0,0,0.18) 100%)`,
+        boxShadowExtra: isPressed
+          ? `0 0 8px ${accentColor}AA, inset 0 0 10px ${accentColor}66`
+          : `0 0 12px ${accentColor}AA, 0 3px 0 ${accentColor}99, inset 0 0 8px ${accentColor}44, inset 0 1.5px 0 rgba(255,255,255,0.45)`,
+      };
+
+    case 'textured_3d':
+      return {
+        borderRadius: `${Math.max(7, r)}px`,
+        extraDepthPx: isPressed ? 1 : 4,
+        borderOverride: '1.5px solid rgba(255,255,255,0.34)',
+        backgroundOverlay:
+          'repeating-linear-gradient(45deg, rgba(255,255,255,0.09) 0px, rgba(255,255,255,0.09) 2px, rgba(0,0,0,0.1) 2px, rgba(0,0,0,0.1) 4px), repeating-linear-gradient(-45deg, rgba(255,255,255,0.07) 0px, rgba(255,255,255,0.07) 2px, transparent 2px, transparent 4px)',
+        boxShadowExtra: isPressed
+          ? 'inset 0 2px 4px rgba(0,0,0,0.4)'
+          : 'inset 0 2px 2px rgba(255,255,255,0.38), inset 0 -2px 3px rgba(0,0,0,0.35)',
+      };
+
+    case 'cartoon_3d':
+      return {
+        borderRadius: `${Math.max(10, Math.min(18, r + 2))}px`,
+        extraDepthPx: isPressed ? 1 : 4,
+        borderOverride: `2px solid ${keyStyle.borderColor || '#0F172A'}`,
+        backgroundOverlay:
+          'linear-gradient(180deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 42%)',
+        boxShadowExtra: isPressed
+          ? 'inset 0 2px 0 rgba(255,255,255,0.5)'
+          : `0 3px 0 #0F172A, inset 0 2px 0 rgba(255,255,255,0.58)`,
+      };
+
+    case 'pillow_3d':
+      return resolvePoly(POLY_PILLOW, { is3d: true, glossy: true });
+
+    case 'diamond_3d':
+      return resolvePoly(POLY_DIAMOND, { is3d: true, glossy: true });
+
+    case 'cloud_3d':
+      return resolvePoly(POLY_CLOUD, { is3d: true, glossy: true });
+
+    case 'flower_3d':
+      return resolvePoly(POLY_FLOWER, { is3d: true, glossy: true });
+
+    case 'heart_3d':
+      return resolvePoly(POLY_HEART, { is3d: true, glossy: true });
+
+    case 'star_3d':
+      return resolvePoly(POLY_STAR, { is3d: true, glossy: true });
+
+    case 'shield_3d':
+      return resolvePoly(POLY_SHIELD, { is3d: true, glossy: true });
+
+    case 'ticket_3d':
+      return resolvePoly(POLY_TICKET, { is3d: true, glossy: true });
+
+    case 'ribbon_3d':
+      return resolvePoly(POLY_RIBBON, { is3d: true, glossy: true });
+
+    case 'crown_3d':
+      return resolvePoly(POLY_CROWN, { is3d: true, glossy: true });
+
+    case 'droplet_3d':
+      return resolvePoly(POLY_DROPLET, { is3d: true, glossy: true });
 
     case 'standard':
     default:
@@ -321,14 +895,40 @@ export function resolveEffectivePopupShape(
   ) {
     return popupEffect;
   }
-  if (keyShape === 'rectangle' || keyShape === 'pixel_3d' || keyShape === 'folder_tab' || keyShape === 'hex_bevel') {
+  if (
+    keyShape === 'rectangle' ||
+    keyShape === 'pixel_3d' ||
+    keyShape === 'folder_tab' ||
+    keyShape === 'hex_bevel' ||
+    keyShape === 'hex_3d' ||
+    keyShape === 'octagon_3d' ||
+    keyShape === 'trapezoid_2d' ||
+    keyShape === 'parallelogram_2d' ||
+    keyShape === 'angled_2d' ||
+    keyShape === 'bevel_3d' ||
+    keyShape === 'textured_3d'
+  ) {
     return 'cyber_hud';
   }
-  if (keyShape === 'pill_round' || keyShape === 'typewriter' || keyShape === 'macaron_cushion') {
+  if (
+    keyShape === 'pill_round' ||
+    keyShape === 'capsule_2d' ||
+    keyShape === 'typewriter' ||
+    keyShape === 'macaron_cushion' ||
+    keyShape === 'glossy_3d' ||
+    keyShape === 'pillow_3d' ||
+    keyShape === 'cloud_3d' ||
+    keyShape === 'heart_3d'
+  ) {
     return 'clay_3d';
   }
-  if (keyShape === 'floating_glass' || keyShape === 'crystal_notch') return 'aurora_glass';
-  if (keyShape === 'neon_frame') return 'neon_card';
+  if (keyShape === 'floating_glass' || keyShape === 'crystal_notch' || keyShape === 'glass_3d' || keyShape === 'crystal_3d') {
+    return 'aurora_glass';
+  }
+  if (keyShape === 'neon_frame' || keyShape === 'neon_3d') return 'neon_card';
+  if (keyShape === 'cartoon_3d') return 'comic_pop';
+  if (keyShape === 'crown_3d' || keyShape === 'star_3d' || keyShape === 'star_2d') return 'sparkle_crown';
+  if (keyShape === 'droplet_3d') return 'liquid_drop';
   if (keyShape === 'soft_3d' || keyShape === 'squircle_pro' || keyShape === 'wave_arch' || keyShape === 'leaf_petal') {
     return 'magnetic_bloom';
   }

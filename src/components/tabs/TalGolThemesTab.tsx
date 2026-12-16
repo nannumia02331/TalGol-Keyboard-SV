@@ -689,7 +689,7 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
         <button
           type="button"
           onClick={() => duplicateScheme(theme)}
-          className="px-2 sm:px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-[11px] sm:text-xs font-semibold text-slate-700 flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0"
+          className="px-2 sm:px-2 py-0.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-[11px] sm:text-xs font-semibold text-slate-700 flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0"
           title="Save editable copy"
         >
           <Copy className="w-3.5 h-3.5 shrink-0" />
@@ -699,7 +699,7 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
         <button
           type="button"
           onClick={() => setMoveDialogTheme(theme)}
-          className="px-2 sm:px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-[11px] sm:text-xs font-semibold text-slate-700 flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0"
+          className="px-2 sm:px-2 py-0.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-[11px] sm:text-xs font-semibold text-slate-700 flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0"
           title={`Move ${theme.name} to category`}
         >
           <ArrowRightLeft className="w-3.5 h-3.5 shrink-0" />
@@ -715,7 +715,7 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
               particleOverlay: 'none',
             });
           }}
-          className="px-2 sm:px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-[11px] sm:text-xs font-semibold text-slate-700 flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0"
+          className="px-2 sm:px-2 py-0.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-[11px] sm:text-xs font-semibold text-slate-700 flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0"
         >
           <Eye className="w-3.5 h-3.5 shrink-0" />
           Preview
@@ -727,7 +727,7 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
           <button
             type="button"
             onClick={() => deleteCustomTheme(theme.id)}
-            className="p-2 rounded-xl border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-200 transition-colors shrink-0"
+            className="p-1 rounded-xl border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-200 transition-colors shrink-0"
             title="Delete Custom Theme"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -737,7 +737,7 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
         <button
           type="button"
           onClick={() => applyTheme(theme)}
-          className={`px-2.5 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-semibold flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0 min-h-[38px] sm:min-h-[40px] transition-colors ${
+          className={`px-1.5 sm:px-2 py-0.5 rounded-xl text-[11px] sm:text-xs font-semibold flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0 min-h-[28px] sm:min-h-[28px] transition-colors ${
             isActive
               ? 'bg-teal-600 text-white'
               : 'bg-slate-900 hover:bg-slate-800 text-white'
@@ -770,7 +770,7 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
           <button
             type="button"
             onClick={() => onNavigateTab('theme_studio')}
-            className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 min-h-[42px]"
+            className="px-2 py-0.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 min-h-[28px]"
           >
             <Paintbrush className="w-3.5 h-3.5" />
             Theme Editor Studio
@@ -787,7 +787,7 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
                 key={cat.id}
                 type="button"
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 min-h-[40px] transition-all border ${
+                className={`px-2 py-0.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 min-h-[28px] transition-all border ${
                   active
                     ? 'bg-teal-600 border-teal-600 text-white shadow-sm'
                     : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 hover:text-slate-900'
@@ -844,7 +844,7 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
                         particleOverlay: 'none',
                       })
                     }
-                    className="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-800 flex items-center gap-1.5 min-h-[40px]"
+                    className="px-2 py-0.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-800 flex items-center gap-1.5 min-h-[28px]"
                   >
                     <Eye className="w-3.5 h-3.5" />
                     Preview
@@ -852,7 +852,7 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
                   <button
                     type="button"
                     onClick={() => applyTheme(selectedPreviewTheme)}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 min-h-[40px] transition-colors ${
+                    className={`px-2 py-0.5 rounded-xl text-xs font-bold flex items-center gap-1.5 min-h-[28px] transition-colors ${
                       isPreviewSameAsActive
                         ? 'bg-teal-600 text-white'
                         : 'bg-slate-900 hover:bg-slate-800 text-white'
@@ -884,7 +884,7 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
                   key={item.id}
                   type="button"
                   onClick={() => setSubFilter(item.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                  className={`px-2 py-0.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                     subFilter === item.id
                       ? 'bg-white text-slate-900 shadow-sm'
                       : 'text-slate-600 hover:text-slate-900'
@@ -899,7 +899,7 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
               <button
                 type="button"
                 onClick={handleExportTheme}
-                className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-800 flex items-center gap-1.5"
+                className="px-2 py-0.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-800 flex items-center gap-1.5"
               >
                 <Download className="w-3.5 h-3.5" />
                 Backup Theme
@@ -907,7 +907,7 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
               <button
                 type="button"
                 onClick={() => importThemeRef.current?.click()}
-                className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5"
+                className="px-2 py-0.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5"
               >
                 <Upload className="w-3.5 h-3.5" />
                 Import JSON / XML
@@ -984,7 +984,7 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
                             e.stopPropagation();
                             toggleFavorite(theme.id);
                           }}
-                          className={`p-2 rounded-xl border transition-colors shrink-0 ${
+                          className={`p-1 rounded-xl border transition-colors shrink-0 ${
                             theme.isFavorite
                               ? 'text-rose-500 bg-rose-50 border-rose-200'
                               : 'text-slate-400 border-slate-200 hover:text-rose-500'
@@ -1066,7 +1066,7 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
                               e.stopPropagation();
                               toggleFavorite(theme.id);
                             }}
-                            className={`p-2 rounded-xl border transition-colors shrink-0 ${
+                            className={`p-1 rounded-xl border transition-colors shrink-0 ${
                               theme.isFavorite
                                 ? 'text-rose-500 bg-rose-50 border-rose-200'
                                 : 'text-slate-400 border-slate-200 hover:text-rose-500'
@@ -1115,7 +1115,7 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
             <button
               type="button"
               onClick={() => onNavigateTab('effect')}
-              className="px-3 py-1.5 rounded-xl bg-white border border-emerald-200 hover:bg-emerald-50 text-xs font-semibold text-emerald-900"
+              className="px-2 py-0.5 rounded-xl bg-white border border-emerald-200 hover:bg-emerald-50 text-xs font-semibold text-emerald-900"
             >
               Effect Tab এ Top Shape দেখুন
             </button>
@@ -1183,7 +1183,7 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
                             e.stopPropagation();
                             toggleFavorite(theme.id);
                           }}
-                          className={`p-2 rounded-xl border transition-colors shrink-0 ${
+                          className={`p-1 rounded-xl border transition-colors shrink-0 ${
                             theme.isFavorite
                               ? 'text-rose-500 bg-rose-50 border-rose-200'
                               : 'text-slate-400 border-slate-200 hover:text-rose-500'
@@ -1222,7 +1222,7 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
               <button
                 type="button"
                 onClick={() => setSelectedCategory('pandora_classic')}
-                className="px-3 py-1.5 rounded-xl bg-white border border-violet-200 hover:bg-violet-50 text-xs font-semibold text-violet-900"
+                className="px-2 py-0.5 rounded-xl bg-white border border-violet-200 hover:bg-violet-50 text-xs font-semibold text-violet-900"
               >
                 + আরো থিম আনুন
               </button>
@@ -1284,7 +1284,7 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
                             e.stopPropagation();
                             toggleFavorite(theme.id);
                           }}
-                          className={`p-2 rounded-xl border transition-colors shrink-0 ${
+                          className={`p-1 rounded-xl border transition-colors shrink-0 ${
                             theme.isFavorite
                               ? 'text-rose-500 bg-rose-50 border-rose-200'
                               : 'text-slate-400 border-slate-200 hover:text-rose-500'
@@ -1317,21 +1317,21 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
               <button
                 type="button"
                 onClick={() => setSelectedCategory('pandora_classic')}
-                className="px-3.5 py-2 rounded-xl bg-teal-600 text-white text-xs font-semibold"
+                className="px-2 py-0.5 rounded-xl bg-teal-600 text-white text-xs font-semibold"
               >
                 Pandora classic
               </button>
               <button
                 type="button"
                 onClick={() => setSelectedCategory('nature')}
-                className="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold"
+                className="px-2 py-0.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold"
               >
                 Nature
               </button>
               <button
                 type="button"
                 onClick={() => setSelectedCategory('pandora_animated')}
-                className="px-3.5 py-2 rounded-xl bg-fuchsia-600 text-white text-xs font-semibold"
+                className="px-2 py-0.5 rounded-xl bg-fuchsia-600 text-white text-xs font-semibold"
               >
                 Pandora animated
               </button>
@@ -1366,7 +1366,7 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
                 type="button"
                 onClick={() => setMoveDialogTheme(null)}
                 aria-label="Close move category dialog"
-                className="p-2 rounded-xl border border-slate-200 bg-white text-slate-500 hover:text-slate-900"
+                className="p-1 rounded-xl border border-slate-200 bg-white text-slate-500 hover:text-slate-900"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1385,7 +1385,7 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
                       handleMoveThemeCategory(moveDialogTheme, catOption.id);
                       setMoveDialogTheme(null);
                     }}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-2xl border transition-all flex items-center justify-between gap-3 ${
+                    className={`w-full text-left px-2 py-1 rounded-xl border transition-all flex items-center justify-between gap-3 ${
                       isCurrent
                         ? 'bg-teal-50 border-teal-500 ring-1 ring-teal-500/25'
                         : 'bg-white border-slate-200 hover:border-teal-300 hover:bg-teal-50/40'

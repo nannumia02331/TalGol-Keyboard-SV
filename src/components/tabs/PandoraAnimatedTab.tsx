@@ -373,7 +373,7 @@ export const PandoraAnimatedTab: React.FC<PandoraAnimatedTabProps> = ({
           <button
             type="button"
             onClick={() => updateCfg({ enabled: !cfg.enabled })}
-            className={`px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 min-h-[42px] transition-colors ${
+            className={`px-2 py-1 rounded-xl text-xs font-semibold flex items-center gap-2 min-h-[28px] transition-colors ${
               cfg.enabled
                 ? 'bg-fuchsia-600 hover:bg-fuchsia-700 text-white'
                 : 'bg-slate-900 hover:bg-slate-800 text-white'
@@ -450,7 +450,7 @@ export const PandoraAnimatedTab: React.FC<PandoraAnimatedTabProps> = ({
           <button
             type="button"
             onClick={() => updateCfg({ reactiveBoost: !cfg.reactiveBoost })}
-            className={`px-3.5 py-2.5 rounded-xl border text-xs font-semibold flex items-center justify-between ${
+            className={`px-2 py-1 rounded-xl border text-xs font-semibold flex items-center justify-between ${
               cfg.reactiveBoost
                 ? 'border-fuchsia-600 bg-fuchsia-50 text-fuchsia-900'
                 : 'border-slate-200 bg-white text-slate-700'
@@ -466,7 +466,7 @@ export const PandoraAnimatedTab: React.FC<PandoraAnimatedTabProps> = ({
           <button
             type="button"
             onClick={() => updateCfg({ keyShimmerWave: !cfg.keyShimmerWave })}
-            className={`px-3.5 py-2.5 rounded-xl border text-xs font-semibold flex items-center justify-between ${
+            className={`px-2 py-1 rounded-xl border text-xs font-semibold flex items-center justify-between ${
               cfg.keyShimmerWave
                 ? 'border-fuchsia-600 bg-fuchsia-50 text-fuchsia-900'
                 : 'border-slate-200 bg-white text-slate-700'
@@ -479,7 +479,7 @@ export const PandoraAnimatedTab: React.FC<PandoraAnimatedTabProps> = ({
           <button
             type="button"
             onClick={() => updateCfg({ autoCycleEnabled: !cfg.autoCycleEnabled })}
-            className={`px-3.5 py-2.5 rounded-xl border text-xs font-semibold flex items-center justify-between ${
+            className={`px-2 py-1 rounded-xl border text-xs font-semibold flex items-center justify-between ${
               cfg.autoCycleEnabled
                 ? 'border-teal-600 bg-teal-50 text-teal-900'
                 : 'border-slate-200 bg-white text-slate-700'
@@ -552,7 +552,7 @@ export const PandoraAnimatedTab: React.FC<PandoraAnimatedTabProps> = ({
                   <button
                     type="button"
                     onClick={() => onPreviewPreset(preset)}
-                    className="px-3.5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5 min-h-[42px] shrink-0 transition-colors"
+                    className="px-2 py-1 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5 min-h-[28px] shrink-0 transition-colors"
                   >
                     <Play className="w-3.5 h-3.5" />
                     Preview
@@ -561,7 +561,7 @@ export const PandoraAnimatedTab: React.FC<PandoraAnimatedTabProps> = ({
                 <button
                   type="button"
                   onClick={() => applyAnimatedPreset(preset)}
-                  className={`flex-1 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 min-h-[42px] transition-colors ${
+                  className={`flex-1 py-1 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 min-h-[28px] transition-colors ${
                     isActive
                       ? 'bg-fuchsia-600 text-white'
                       : 'bg-slate-900 hover:bg-slate-800 text-white'
