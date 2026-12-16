@@ -11,10 +11,8 @@ import {
   PackageCheck,
   Palette,
   Plus,
-  RefreshCw,
   RotateCcw,
   Save,
-  Smartphone,
   Sparkles,
   Store,
   Trash2,
@@ -49,7 +47,6 @@ import {
   requestNativeSafExport,
   requestNativeSafImport,
   saveNativeBackupFile,
-  scanNativeInstalledKeyboardThemes,
 } from '../../utils/androidBridge';
 import { parseCustomCss } from '../../utils/cssParser';
 import {
@@ -62,8 +59,6 @@ import {
 import { getKeyImageObjectStyle, KEY_IMAGE_SCALE_OPTIONS } from '../../utils/keyImageScale';
 import { getKeyShapeStylePatch } from '../../utils/keyShapes';
 import {
-  buildThemeFromInstalledApp,
-  InstalledKeyboardThemeApp,
   parseExternalPlayStoreTheme,
   SAMPLE_THEME_PACKAGES,
   SampleThemePackageEntry,
@@ -196,8 +191,6 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
   const [copiedKeyStyle, setCopiedKeyStyle] = useState<Partial<KeyVisualStyle> | null>(null);
   const [playStorePackageInput, setPlayStorePackageInput] = useState('');
   const [autoAdaptPlayStore, setAutoAdaptPlayStore] = useState(true);
-  const [installedThemeApps, setInstalledThemeApps] = useState<InstalledKeyboardThemeApp[]>([]);
-  const [installedScanRan, setInstalledScanRan] = useState(false);
   const [showSamplePackages, setShowSamplePackages] = useState(false);
   const [nativePackageFiles, setNativePackageFiles] = useState<Array<{ name: string; path: string }>>([]);
   const [banner, setBanner] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -266,13 +259,9 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
     }
   }, []);
 
-  // Scan installed theme apps & TalGol/backup/package folder when running in Android APK
+  // List TalGol/backup/package files when running inside Android APK (no auto-scan of installed theme apps)
   useEffect(() => {
     if (isRunningInsideAndroidApk()) {
-      const scanned = scanNativeInstalledKeyboardThemes();
-      if (scanned.length > 0) {
-        setInstalledThemeApps(scanned);
-      }
       const files = listNativeBackupFiles('backup/package');
       if (files.length > 0) {
         setNativePackageFiles(files.map((f) => ({ name: f.name, path: f.path })));
@@ -710,46 +699,6 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
     setDraftName(bridged.name);
     setPlayStorePackageInput('');
     flash(`Bridged & activated Play Store package: ${pkg}`);
-  };
-
-  const handleScanInstalledThemeApps = () => {
-    setInstalledScanRan(true);
-    const scanned = scanNativeInstalledKeyboardThemes();
-    setInstalledThemeApps(scanned);
-    if (isRunningInsideAndroidApk()) {
-      const files = listNativeBackupFiles('backup/package');
-      setNativePackageFiles(files.map((f) => ({ name: f.name, path: f.path })));
-    }
-    if (scanned.length > 0) {
-      flash(`Found ${scanned.length} installed keyboard theme app(s) on device`);
-    } else {
-      flash(
-        isRunningInsideAndroidApk()
-          ? 'No third-party keyboard theme apps installed yet — use a sample package or enter package ID'
-          : 'Device scan runs inside TalGol Android APK; use Package ID, file upload, or TalGol/backup/package samples below'
-      );
-    }
-  };
-
-  const handleApplyInstalledApp = (app: InstalledKeyboardThemeApp) => {
-    const built = buildThemeFromInstalledApp(app, autoAdaptPlayStore);
-    onUpdateState((prev) => {
-      const existingIdx = prev.themes.findIndex(
-        (t) => t.externalPackageId === app.packageId || t.id === built.id
-      );
-      const nextThemes =
-        existingIdx >= 0
-          ? prev.themes.map((t, idx) => (idx === existingIdx ? built : t))
-          : [...prev.themes, built];
-      return {
-        ...prev,
-        themes: nextThemes,
-        activeThemeId: built.id,
-      };
-    });
-    setImportedThemeId(built.id);
-    setDraftName(built.name);
-    flash(`Applied installed app theme "${app.appName || app.packageId}"`);
   };
 
   const handleImportSamplePackage = (sample: SampleThemePackageEntry) => {
@@ -2555,14 +2504,6 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
             </button>
             <button
               type="button"
-              onClick={handleScanInstalledThemeApps}
-              className={GLOSS_BTN_VIOLET}
-            >
-              <Smartphone className="w-3.5 h-3.5" />
-              Scan Installed Apps
-            </button>
-            <button
-              type="button"
               onClick={() => playStoreFileRef.current?.click()}
               className={GLOSS_BTN_BLUE}
             >
@@ -2578,65 +2519,6 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
             />
           </div>
         </div>
-
-        {/* Installed Keyboard Theme Apps Support */}
-        {(installedThemeApps.length > 0 || installedScanRan) && (
-          <div className={`${GLASS_SUBCARD} p-2.5 space-y-2 border-indigo-200/80`}>
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                <Smartphone className="w-4 h-4 text-indigo-600" />
-                <span>Installed Keyboard Theme Apps ({installedThemeApps.length})</span>
-              </div>
-              <button
-                type="button"
-                onClick={handleScanInstalledThemeApps}
-                className="px-2.5 py-1 rounded-lg border border-indigo-200 bg-white text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50 inline-flex items-center gap-1"
-              >
-                <RefreshCw className="w-3 h-3" />
-                Rescan
-              </button>
-            </div>
-            {installedThemeApps.length === 0 ? (
-              <p className="text-[11px] text-slate-600">
-                Play Store থেকে ইনস্টল করা কীবোর্ড থিম অ্যাপগুলো ফোনের APK ভার্সনে অটো-ডিটেক্ট হবে অথবা উপরে প্যাকেজ আইডি / নিচের TalGol/backup/package স্যাম্পল থেকে ইম্পোর্ট করুন।
-              </p>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {installedThemeApps.map((app) => {
-                  const isActive = state.themes.some(
-                    (t) => t.id === state.activeThemeId && t.externalPackageId === app.packageId
-                  );
-                  return (
-                    <div
-                      key={app.packageId}
-                      className="rounded-xl border border-indigo-200 bg-white/90 p-2 flex items-center justify-between gap-2"
-                    >
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-slate-900 truncate">
-                          {app.appName || app.packageId}
-                        </div>
-                        <div className="text-[10px] font-mono-tabular text-slate-500 truncate">
-                          {app.packageId}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleApplyInstalledApp(app)}
-                        className={`px-2.5 py-1.5 rounded-xl text-[11px] font-semibold shrink-0 ${
-                          isActive
-                            ? 'bg-teal-600 text-white'
-                            : 'bg-indigo-600 hover:bg-indigo-700 text-white'
-                        }`}
-                      >
-                        {isActive ? 'Active' : 'Use Theme'}
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
 
         {/* Sample Packages in TalGol/backup/package (Initially Hidden) */}
         <div className={`${GLASS_SUBCARD} p-2.5 space-y-2 border-amber-200/80`}>

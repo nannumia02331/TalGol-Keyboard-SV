@@ -4,6 +4,7 @@ import {
   ArrowUpDown,
   Check,
   ChevronDown,
+  ChevronUp,
   ClipboardCopy,
   ClipboardList,
   ClipboardPaste,
@@ -255,6 +256,8 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
   const [applyDialogOpen, setApplyDialogOpen] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [previewApplied, setPreviewApplied] = useState(false);
+  const [showOpacityShadow, setShowOpacityShadow] = useState(false);
+  const [showPropertySlider, setShowPropertySlider] = useState(false);
 
   const bgUploadInputRef = useRef<HTMLInputElement | null>(null);
   const fontUploadInputRef = useRef<HTMLInputElement | null>(null);
@@ -605,6 +608,8 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
     setCopiedKeyStyle(null);
     setActiveSubTab('keys');
     setPreviewApplied(false);
+    setShowOpacityShadow(false);
+    setShowPropertySlider(false);
     setDemoAnimNonce((n) => n + 1);
     showStatus('Theme Generator reset to cosmic studio defaults.');
   };
@@ -1386,112 +1391,162 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
               </div>
             </div>
 
-            {/* 4 Color Opacity Sliders (Key Color, KS Color, Text Color, TS Color) */}
-            <div className="bg-[#121B47]/80 border border-indigo-400/25 rounded-2xl p-3 space-y-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
-                <Droplets className="w-3.5 h-3.5" />
-                Color Opacity Controls
-              </span>
-              <SliderStepperRow
-                id="gen-key-color-opacity"
-                label="Key Color Opacity"
-                value={keyOpacityPct}
-                min={0}
-                max={100}
-                unit="%"
-                icon={<Droplets className="w-3.5 h-3.5" />}
-                onChange={(pct) => {
-                  const nextBg = applyAlphaToColor(resolvedTargetKeyStyle.backgroundColor, pct, '#1D63FF');
-                  const nextFrom = resolvedTargetKeyStyle.gradientFrom
-                    ? applyAlphaToColor(resolvedTargetKeyStyle.gradientFrom, pct, '#1D63FF')
-                    : undefined;
-                  const nextTo = resolvedTargetKeyStyle.gradientTo
-                    ? applyAlphaToColor(resolvedTargetKeyStyle.gradientTo, pct, '#1E1B4B')
-                    : undefined;
-                  updateTargetKeyStyle({
-                    backgroundColor: nextBg,
-                    ...(nextFrom ? { gradientFrom: nextFrom } : {}),
-                    ...(nextTo ? { gradientTo: nextTo } : {}),
-                  });
-                }}
-              />
-              <SliderStepperRow
-                id="gen-ks-color-opacity"
-                label="KS Color Opacity"
-                value={ksOpacityPct}
-                min={0}
-                max={100}
-                unit="%"
-                icon={<Droplets className="w-3.5 h-3.5" />}
-                onChange={(pct) =>
-                  updateTargetKeyStyle({
-                    shadowColor: applyAlphaToColor(resolvedTargetKeyStyle.shadowColor, pct, '#1D63FF'),
-                  })
-                }
-              />
-              <SliderStepperRow
-                id="gen-text-color-opacity"
-                label="Text Color Opacity"
-                value={textOpacityPct}
-                min={0}
-                max={100}
-                unit="%"
-                icon={<Droplets className="w-3.5 h-3.5" />}
-                onChange={(pct) => {
-                  const nextTxt = applyAlphaToColor(resolvedTargetKeyStyle.textColor, pct, '#FFFFFF');
-                  if (selectionMode === 'all') {
-                    updateTheme((t) => ({
-                      ...t,
-                      specialKeyTextColor: nextTxt,
-                      keyStyle: { ...t.keyStyle, textColor: nextTxt },
-                    }));
-                  } else {
-                    updateTargetKeyStyle({ textColor: nextTxt });
-                  }
-                }}
-              />
-              <SliderStepperRow
-                id="gen-ts-color-opacity"
-                label="TS Color Opacity"
-                value={tsOpacityPct}
-                min={0}
-                max={100}
-                unit="%"
-                icon={<Droplets className="w-3.5 h-3.5" />}
-                onChange={(pct) =>
-                  updateTargetKeyStyle({
-                    textShadowColor: applyAlphaToColor(
-                      resolvedTargetKeyStyle.textShadowColor,
-                      pct,
-                      '#0F172A'
-                    ),
-                  })
-                }
-              />
-            </div>
+            {/* Collapsible Opacity & Shadow Section (initially hidden) */}
+            <div className="bg-[#121B47]/80 border border-indigo-400/25 rounded-2xl overflow-hidden">
+              <button
+                type="button"
+                aria-expanded={showOpacityShadow}
+                onClick={() => setShowOpacityShadow((v) => !v)}
+                className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-white/5 transition-colors"
+              >
+                <span className="text-[11px] font-bold uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
+                  <Droplets className="w-3.5 h-3.5" />
+                  Opacity &amp; Shadow
+                </span>
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-200 bg-[#1B2763] border border-indigo-400/35 px-2 py-0.5 rounded-lg">
+                  {showOpacityShadow ? 'Hide' : 'Show'}
+                  {showOpacityShadow ? (
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  )}
+                </span>
+              </button>
 
-            {/* Key Shadow Radius & Text Shadow Radius */}
-            <div className="bg-[#121B47]/80 border border-indigo-400/25 rounded-2xl p-3 space-y-2">
-              <SliderStepperRow
-                id="gen-key-shadow-radius"
-                label="Key Shadow Radius"
-                value={resolvedTargetKeyStyle.shadowRadius ?? 8}
-                min={0}
-                max={24}
-                unit="px"
-                icon={<Sparkles className="w-3.5 h-3.5" />}
-                onChange={(val) => updateTargetKeyStyle({ shadowRadius: val })}
-              />
-              <SliderStepperRow
-                id="gen-text-shadow-radius"
-                label="Text Shadow Radius"
-                value={resolvedTargetKeyStyle.textShadowRadius ?? 2}
-                min={0}
-                max={16}
-                unit="px"
-                icon={<Type className="w-3.5 h-3.5" />}
-                onChange={(val) => updateTargetKeyStyle({ textShadowRadius: val })}
-              />
+              {showOpacityShadow && (
+                <div className="px-3 pb-3 pt-1.5 border-t border-indigo-400/20 space-y-2">
+                  <SliderStepperRow
+                    id="gen-key-color-opacity"
+                    label="Key Color Opacity"
+                    value={keyOpacityPct}
+                    min={0}
+                    max={100}
+                    unit="%"
+                    icon={<Droplets className="w-3.5 h-3.5" />}
+                    onChange={(pct) => {
+                      const nextBg = applyAlphaToColor(
+                        resolvedTargetKeyStyle.backgroundColor,
+                        pct,
+                        '#1D63FF'
+                      );
+                      const nextFrom = resolvedTargetKeyStyle.gradientFrom
+                        ? applyAlphaToColor(
+                            resolvedTargetKeyStyle.gradientFrom,
+                            pct,
+                            '#1D63FF'
+                          )
+                        : undefined;
+                      const nextTo = resolvedTargetKeyStyle.gradientTo
+                        ? applyAlphaToColor(
+                            resolvedTargetKeyStyle.gradientTo,
+                            pct,
+                            '#1E1B4B'
+                          )
+                        : undefined;
+                      updateTargetKeyStyle({
+                        backgroundColor: nextBg,
+                        ...(nextFrom ? { gradientFrom: nextFrom } : {}),
+                        ...(nextTo ? { gradientTo: nextTo } : {}),
+                      });
+                    }}
+                  />
+                  <SliderStepperRow
+                    id="gen-ks-color-opacity"
+                    label="KS Color Opacity"
+                    value={ksOpacityPct}
+                    min={0}
+                    max={100}
+                    unit="%"
+                    icon={<Droplets className="w-3.5 h-3.5" />}
+                    onChange={(pct) =>
+                      updateTargetKeyStyle({
+                        shadowColor: applyAlphaToColor(
+                          resolvedTargetKeyStyle.shadowColor,
+                          pct,
+                          '#1D63FF'
+                        ),
+                      })
+                    }
+                  />
+                  <SliderStepperRow
+                    id="gen-text-color-opacity"
+                    label="Text Color Opacity"
+                    value={textOpacityPct}
+                    min={0}
+                    max={100}
+                    unit="%"
+                    icon={<Droplets className="w-3.5 h-3.5" />}
+                    onChange={(pct) => {
+                      const nextTxt = applyAlphaToColor(
+                        resolvedTargetKeyStyle.textColor,
+                        pct,
+                        '#FFFFFF'
+                      );
+                      if (selectionMode === 'all') {
+                        updateTheme((t) => ({
+                          ...t,
+                          specialKeyTextColor: nextTxt,
+                          keyStyle: { ...t.keyStyle, textColor: nextTxt },
+                        }));
+                      } else {
+                        updateTargetKeyStyle({ textColor: nextTxt });
+                      }
+                    }}
+                  />
+                  <SliderStepperRow
+                    id="gen-ts-color-opacity"
+                    label="TS Color Opacity"
+                    value={tsOpacityPct}
+                    min={0}
+                    max={100}
+                    unit="%"
+                    icon={<Droplets className="w-3.5 h-3.5" />}
+                    onChange={(pct) =>
+                      updateTargetKeyStyle({
+                        textShadowColor: applyAlphaToColor(
+                          resolvedTargetKeyStyle.textShadowColor,
+                          pct,
+                          '#0F172A'
+                        ),
+                      })
+                    }
+                  />
+                  <SliderStepperRow
+                    id="gen-key-overall-opacity"
+                    label="Key Opacity"
+                    value={Math.round((resolvedTargetKeyStyle.opacity ?? 1) * 100)}
+                    min={15}
+                    max={100}
+                    step={5}
+                    unit="%"
+                    icon={<Droplets className="w-3.5 h-3.5" />}
+                    onChange={(pct) =>
+                      updateTargetKeyStyle({ opacity: Number((pct / 100).toFixed(2)) })
+                    }
+                  />
+                  <div className="h-px bg-indigo-400/20 my-1" />
+                  <SliderStepperRow
+                    id="gen-key-shadow-radius"
+                    label="Key Shadow Radius"
+                    value={resolvedTargetKeyStyle.shadowRadius ?? 8}
+                    min={0}
+                    max={24}
+                    unit="px"
+                    icon={<Sparkles className="w-3.5 h-3.5" />}
+                    onChange={(val) => updateTargetKeyStyle({ shadowRadius: val })}
+                  />
+                  <SliderStepperRow
+                    id="gen-text-shadow-radius"
+                    label="Text Shadow Radius"
+                    value={resolvedTargetKeyStyle.textShadowRadius ?? 2}
+                    min={0}
+                    max={16}
+                    unit="px"
+                    icon={<Type className="w-3.5 h-3.5" />}
+                    onChange={(val) => updateTargetKeyStyle({ textShadowRadius: val })}
+                  />
+                </div>
+              )}
             </div>
 
             {/* Background Preview Strip Row */}
@@ -1516,381 +1571,20 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
               </div>
             </div>
 
-            {/* Divider */}
-            <div className="h-px bg-indigo-400/20 my-1" />
-
-            {/* Geometry, Gaps, Font Size, Width/Height/Margins & Corner Radius Sliders */}
-            <div className="space-y-2.5">
-              <SliderStepperRow
-                id="gen-horizontal-gap"
-                label="Horizontal Gap"
-                value={draft.horizontalGapPx}
-                min={0}
-                max={16}
-                unit="px"
-                icon={<MoveHorizontal className="w-4 h-4" />}
-                onChange={(val) => {
-                  setPreviewApplied(false);
-                  setDraft((prev) => ({ ...prev, horizontalGapPx: val }));
-                }}
-              />
-              <SliderStepperRow
-                id="gen-vertical-gap"
-                label="Vertical Gap"
-                value={draft.verticalGapPx}
-                min={0}
-                max={16}
-                unit="px"
-                icon={<ArrowUpDown className="w-4 h-4" />}
-                onChange={(val) => {
-                  setPreviewApplied(false);
-                  setDraft((prev) => ({ ...prev, verticalGapPx: val }));
-                }}
-              />
-              <SliderStepperRow
-                id="gen-font-size"
-                label="Font Size"
-                value={targetFontSize}
-                min={12}
-                max={24}
-                unit="sp"
-                icon={<span className="text-[11px] font-bold">Aa</span>}
-                onChange={(val) => {
-                  if (selectionMode === 'all') {
-                    setPreviewApplied(false);
-                    setDraft((prev) => ({
-                      ...prev,
-                      fontSizePx: val,
-                      theme: {
-                        ...prev.theme,
-                        keyStyle: { ...prev.theme.keyStyle, fontSize: val },
-                      },
-                    }));
-                  } else {
-                    updateTargetKeyStyle({ fontSize: val });
-                  }
-                }}
-              />
-              <SliderStepperRow
-                id="gen-key-width"
-                label="Key Width"
-                value={
-                  selectionMode === 'all' || !resolvedTargetKeyStyle.widthOverride
-                    ? draft.keyWidthScale
-                    : Math.max(
-                        60,
-                        Math.min(140, Math.round((resolvedTargetKeyStyle.widthOverride / 34) * 100))
-                      )
-                }
-                min={60}
-                max={140}
-                unit="%"
-                icon={<MoveHorizontal className="w-4 h-4" />}
-                onChange={(val) => {
-                  if (selectionMode === 'all') {
-                    setPreviewApplied(false);
-                    setDraft((prev) => ({ ...prev, keyWidthScale: val }));
-                  } else {
-                    updateTargetKeyStyle({
-                      widthOverride: val === 100 ? undefined : Math.round((val / 100) * 34),
-                    });
-                  }
-                }}
-              />
-              <SliderStepperRow
-                id="gen-key-height"
-                label="Key Height"
-                value={targetKeyHeightPct}
-                min={75}
-                max={140}
-                unit="%"
-                icon={<span className="text-xs font-serif font-bold">I</span>}
-                onChange={(val) => {
-                  if (selectionMode === 'all') {
-                    setPreviewApplied(false);
-                    setDraft((prev) => ({ ...prev, heightPercent: val }));
-                  } else {
-                    updateTargetKeyStyle({
-                      heightOverride: val === 100 ? undefined : Math.round((val / 100) * 48),
-                    });
-                  }
-                }}
-              />
-              <SliderStepperRow
-                id="gen-key-margin-left"
-                label="Key Margin Left"
-                value={targetMarginLeft}
-                min={0}
-                max={16}
-                unit="px"
-                icon={<MoveHorizontal className="w-3.5 h-3.5" />}
-                onChange={(val) => {
-                  if (selectionMode === 'all') {
-                    setPreviewApplied(false);
-                    setDraft((prev) => ({
-                      ...prev,
-                      keyMarginLeftPx: val,
-                      theme: {
-                        ...prev.theme,
-                        keyStyle: { ...prev.theme.keyStyle, marginLeftPx: val },
-                      },
-                    }));
-                  } else {
-                    updateTargetKeyStyle({ marginLeftPx: val });
-                  }
-                }}
-              />
-              <SliderStepperRow
-                id="gen-key-margin-right"
-                label="Key Margin Right"
-                value={targetMarginRight}
-                min={0}
-                max={16}
-                unit="px"
-                icon={<MoveHorizontal className="w-3.5 h-3.5" />}
-                onChange={(val) => {
-                  if (selectionMode === 'all') {
-                    setPreviewApplied(false);
-                    setDraft((prev) => ({
-                      ...prev,
-                      keyMarginRightPx: val,
-                      theme: {
-                        ...prev.theme,
-                        keyStyle: { ...prev.theme.keyStyle, marginRightPx: val },
-                      },
-                    }));
-                  } else {
-                    updateTargetKeyStyle({ marginRightPx: val });
-                  }
-                }}
-              />
-              <SliderStepperRow
-                id="gen-layout-margin-top"
-                label="Layout Margin Top"
-                value={draft.layoutMarginTopPx}
-                min={0}
-                max={36}
-                unit="px"
-                icon={<ArrowUpDown className="w-3.5 h-3.5" />}
-                onChange={(val) => {
-                  setPreviewApplied(false);
-                  setDraft((prev) => ({ ...prev, layoutMarginTopPx: val }));
-                }}
-              />
-              <SliderStepperRow
-                id="gen-layout-margin-bottom"
-                label="Layout Margin Bottom"
-                value={draft.layoutMarginBottomPx}
-                min={0}
-                max={36}
-                unit="px"
-                icon={<ArrowUpDown className="w-3.5 h-3.5" />}
-                onChange={(val) => {
-                  setPreviewApplied(false);
-                  setDraft((prev) => ({ ...prev, layoutMarginBottomPx: val }));
-                }}
-              />
-              <SliderStepperRow
-                id="gen-key-corner-radius"
-                label="Key Corner Radius"
-                value={targetCornerRadius}
-                min={0}
-                max={24}
-                unit="px"
-                icon={<CornerUpRight className="w-3.5 h-3.5" />}
-                onChange={(val) => updateTargetKeyStyle({ cornerRadius: val })}
-              />
-            </div>
-
-            {/* Modern Key Design Section (matching Theme Editor Studio) */}
-            <div className="bg-[#121B47]/85 border border-indigo-400/30 rounded-2xl p-3 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                  <Sliders className="w-3.5 h-3.5 text-sky-300" />
-                  Modern Key Design
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    updateTargetKeyStyle({ useGradient: !resolvedTargetKeyStyle.useGradient })
-                  }
-                  className={`px-3 py-1 rounded-xl text-xs font-bold border transition-colors ${
-                    resolvedTargetKeyStyle.useGradient
-                      ? 'bg-emerald-500/30 text-emerald-100 border-emerald-400/60'
-                      : 'bg-[#19245A] border-indigo-400/35 text-slate-200'
-                  }`}
-                >
-                  Key Gradient: {resolvedTargetKeyStyle.useGradient ? 'ON' : 'OFF'}
-                </button>
-              </div>
-
-              {resolvedTargetKeyStyle.useGradient && (
-                <div className="grid grid-cols-3 gap-2">
-                  <label>
-                    <span className="text-[11px] font-semibold text-slate-200 block mb-0.5">
-                      Gradient Start
-                    </span>
-                    <input
-                      type="color"
-                      value={normalizeHex(resolvedTargetKeyStyle.gradientFrom, '#38BDF8')}
-                      onChange={(e) =>
-                        updateTargetKeyStyle({
-                          gradientFrom: replaceColorRgbPreservingAlpha(
-                            resolvedTargetKeyStyle.gradientFrom,
-                            e.target.value,
-                            '#38BDF8'
-                          ),
-                        })
-                      }
-                      className="w-full h-8 rounded-xl border border-indigo-300/45 cursor-pointer bg-transparent"
-                    />
-                  </label>
-                  <label>
-                    <span className="text-[11px] font-semibold text-slate-200 block mb-0.5">
-                      Gradient End
-                    </span>
-                    <input
-                      type="color"
-                      value={normalizeHex(resolvedTargetKeyStyle.gradientTo, '#1E1B4B')}
-                      onChange={(e) =>
-                        updateTargetKeyStyle({
-                          gradientTo: replaceColorRgbPreservingAlpha(
-                            resolvedTargetKeyStyle.gradientTo,
-                            e.target.value,
-                            '#1E1B4B'
-                          ),
-                        })
-                      }
-                      className="w-full h-8 rounded-xl border border-indigo-300/45 cursor-pointer bg-transparent"
-                    />
-                  </label>
-                  <label>
-                    <span className="text-[11px] font-semibold text-slate-200 block mb-0.5">
-                      Angle ({resolvedTargetKeyStyle.gradientAngle ?? 165}°)
-                    </span>
-                    <input
-                      type="range"
-                      min={0}
-                      max={360}
-                      value={resolvedTargetKeyStyle.gradientAngle ?? 165}
-                      onChange={(e) =>
-                        updateTargetKeyStyle({ gradientAngle: Number(e.target.value) })
-                      }
-                      className="w-full accent-sky-400 mt-1 cursor-pointer"
-                    />
-                  </label>
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                <label>
-                  <span className="text-[11px] font-semibold text-slate-200 block mb-0.5">
-                    Glass Blur ({resolvedTargetKeyStyle.backdropBlurPx ?? 4}px)
-                  </span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={18}
-                    value={resolvedTargetKeyStyle.backdropBlurPx ?? 4}
-                    onChange={(e) =>
-                      updateTargetKeyStyle({ backdropBlurPx: Number(e.target.value) })
-                    }
-                    className="w-full accent-sky-400 cursor-pointer"
-                  />
-                </label>
-                <label>
-                  <span className="text-[11px] font-semibold text-slate-200 block mb-0.5">
-                    3D Keycap Depth ({resolvedTargetKeyStyle.keyDepth3dPx ?? 2}px)
-                  </span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={10}
-                    value={resolvedTargetKeyStyle.keyDepth3dPx ?? 2}
-                    onChange={(e) =>
-                      updateTargetKeyStyle({ keyDepth3dPx: Number(e.target.value) })
-                    }
-                    className="w-full accent-sky-400 cursor-pointer"
-                  />
-                </label>
-                <label>
-                  <span className="text-[11px] font-semibold text-slate-200 block mb-0.5">
-                    Key Opacity ({Math.round((resolvedTargetKeyStyle.opacity ?? 1) * 100)}%)
-                  </span>
-                  <input
-                    type="range"
-                    min={0.15}
-                    max={1}
-                    step={0.05}
-                    value={resolvedTargetKeyStyle.opacity ?? 1}
-                    onChange={(e) => updateTargetKeyStyle({ opacity: Number(e.target.value) })}
-                    className="w-full accent-sky-400 cursor-pointer"
-                  />
-                </label>
-                <label>
-                  <span className="text-[11px] font-semibold text-slate-200 block mb-0.5">
-                    3D Lip / Border Color
-                  </span>
-                  <input
-                    type="color"
-                    value={normalizeHex(resolvedTargetKeyStyle.borderColor, '#93C5FD')}
-                    onChange={(e) =>
-                      updateTargetKeyStyle({
-                        borderColor: e.target.value,
-                        keyDepthColor: e.target.value,
-                      })
-                    }
-                    className="w-full h-8 rounded-xl border border-indigo-300/45 cursor-pointer bg-transparent"
-                  />
-                </label>
-                <label>
-                  <span className="text-[11px] font-semibold text-slate-200 block mb-0.5">
-                    Border Width ({resolvedTargetKeyStyle.borderWidth ?? 1}px)
-                  </span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={4}
-                    value={resolvedTargetKeyStyle.borderWidth ?? 1}
-                    onChange={(e) =>
-                      updateTargetKeyStyle({ borderWidth: Number(e.target.value) })
-                    }
-                    className="w-full accent-sky-400 cursor-pointer"
-                  />
-                </label>
-                <label>
-                  <span className="text-[11px] font-semibold text-slate-200 block mb-0.5">
-                    Font Weight ({resolvedTargetKeyStyle.fontWeight ?? 700})
-                  </span>
-                  <input
-                    type="range"
-                    min={100}
-                    max={900}
-                    step={100}
-                    value={resolvedTargetKeyStyle.fontWeight ?? 700}
-                    onChange={(e) =>
-                      updateTargetKeyStyle({ fontWeight: Number(e.target.value) })
-                    }
-                    className="w-full accent-sky-400 cursor-pointer"
-                  />
-                </label>
-              </div>
-            </div>
-
-            {/* Glossy Look ON/OFF + Custom CSS Style */}
-            <div className="space-y-2.5">
+            {/* Same-Line Glossy Look ON/OFF + Key Gradient ON/OFF directly below Background */}
+            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => updateTargetKeyStyle({ glossy: !resolvedTargetKeyStyle.glossy })}
-                className={`w-full min-h-[42px] px-3.5 py-2 rounded-2xl border text-xs font-bold flex items-center justify-between transition-colors ${
+                className={`min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 transition-colors ${
                   resolvedTargetKeyStyle.glossy
                     ? 'bg-emerald-500/25 border-emerald-400/60 text-emerald-100'
                     : 'bg-[#152052] border-indigo-400/30 text-slate-200'
                 }`}
               >
-                <span>Glossy Look</span>
+                <span className="truncate">Glossy Look</span>
                 <span
-                  className={`px-2 py-0.5 rounded-lg text-[11px] font-extrabold ${
+                  className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold shrink-0 ${
                     resolvedTargetKeyStyle.glossy
                       ? 'bg-emerald-500 text-white'
                       : 'bg-slate-700 text-slate-300'
@@ -1900,19 +1594,395 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                 </span>
               </button>
 
-              <label className="block">
-                <span className="text-xs font-semibold text-slate-100 block mb-1">
-                  Custom CSS Style ({targetSummaryLabel})
+              <button
+                type="button"
+                onClick={() =>
+                  updateTargetKeyStyle({ useGradient: !resolvedTargetKeyStyle.useGradient })
+                }
+                className={`min-h-[40px] px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 transition-colors ${
+                  resolvedTargetKeyStyle.useGradient
+                    ? 'bg-sky-500/25 border-sky-400/60 text-sky-100'
+                    : 'bg-[#152052] border-indigo-400/30 text-slate-200'
+                }`}
+              >
+                <span className="truncate">Key Gradient</span>
+                <span
+                  className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold shrink-0 ${
+                    resolvedTargetKeyStyle.useGradient
+                      ? 'bg-sky-500 text-white'
+                      : 'bg-slate-700 text-slate-300'
+                  }`}
+                >
+                  {resolvedTargetKeyStyle.useGradient ? 'ON' : 'OFF'}
                 </span>
-                <textarea
-                  rows={2}
-                  value={resolvedTargetKeyStyle.customCss ?? ''}
-                  onChange={(e) => updateTargetKeyStyle({ customCss: e.target.value })}
-                  placeholder="border: 1px solid rgba(255,255,255,0.25); letter-spacing: 0.04em;"
-                  className="w-full rounded-2xl border border-indigo-400/40 bg-[#0D1538] px-3 py-2 text-xs font-mono-tabular text-sky-100 placeholder:text-slate-400 focus:outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-400/25"
+              </button>
+            </div>
+
+            {/* Gradient Start, Gradient End & Angle directly below Glossy Look / Key Gradient */}
+            <div className="grid grid-cols-3 gap-2 bg-[#121B47]/80 border border-indigo-400/25 rounded-2xl p-2.5">
+              <label className="block">
+                <span className="text-[11px] font-semibold text-slate-200 block mb-0.5 truncate">
+                  Gradient Start
+                </span>
+                <input
+                  type="color"
+                  aria-label="Gradient Start"
+                  value={normalizeHex(resolvedTargetKeyStyle.gradientFrom, '#38BDF8')}
+                  onChange={(e) =>
+                    updateTargetKeyStyle({
+                      useGradient: true,
+                      gradientFrom: replaceColorRgbPreservingAlpha(
+                        resolvedTargetKeyStyle.gradientFrom,
+                        e.target.value,
+                        '#38BDF8'
+                      ),
+                    })
+                  }
+                  className="w-full h-8 rounded-xl border border-indigo-300/45 cursor-pointer bg-transparent"
+                />
+              </label>
+
+              <label className="block">
+                <span className="text-[11px] font-semibold text-slate-200 block mb-0.5 truncate">
+                  Gradient End
+                </span>
+                <input
+                  type="color"
+                  aria-label="Gradient End"
+                  value={normalizeHex(resolvedTargetKeyStyle.gradientTo, '#1E1B4B')}
+                  onChange={(e) =>
+                    updateTargetKeyStyle({
+                      useGradient: true,
+                      gradientTo: replaceColorRgbPreservingAlpha(
+                        resolvedTargetKeyStyle.gradientTo,
+                        e.target.value,
+                        '#1E1B4B'
+                      ),
+                    })
+                  }
+                  className="w-full h-8 rounded-xl border border-indigo-300/45 cursor-pointer bg-transparent"
+                />
+              </label>
+
+              <label className="block">
+                <span className="text-[11px] font-semibold text-slate-200 block mb-0.5 truncate">
+                  Angle ({resolvedTargetKeyStyle.gradientAngle ?? 165}°)
+                </span>
+                <input
+                  type="range"
+                  aria-label="Gradient Angle"
+                  min={0}
+                  max={360}
+                  value={resolvedTargetKeyStyle.gradientAngle ?? 165}
+                  onChange={(e) =>
+                    updateTargetKeyStyle({
+                      useGradient: true,
+                      gradientAngle: Number(e.target.value),
+                    })
+                  }
+                  className="w-full accent-sky-400 mt-1.5 cursor-pointer"
                 />
               </label>
             </div>
+
+            {/* Collapsible Property Slider Section (Horizontal Gap through Border Width; initially hidden) */}
+            <div className="bg-[#121B47]/80 border border-indigo-400/25 rounded-2xl overflow-hidden">
+              <button
+                type="button"
+                aria-expanded={showPropertySlider}
+                onClick={() => setShowPropertySlider((v) => !v)}
+                className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-white/5 transition-colors"
+              >
+                <span className="text-[11px] font-bold uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
+                  <Sliders className="w-3.5 h-3.5" />
+                  Property Slider
+                </span>
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-200 bg-[#1B2763] border border-indigo-400/35 px-2 py-0.5 rounded-lg">
+                  {showPropertySlider ? 'Hide' : 'Show'}
+                  {showPropertySlider ? (
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  )}
+                </span>
+              </button>
+
+              {showPropertySlider && (
+                <div className="px-3 pb-3 pt-2 border-t border-indigo-400/20 space-y-2.5">
+                  <SliderStepperRow
+                    id="gen-horizontal-gap"
+                    label="Horizontal Gap"
+                    value={draft.horizontalGapPx}
+                    min={0}
+                    max={16}
+                    unit="px"
+                    icon={<MoveHorizontal className="w-4 h-4" />}
+                    onChange={(val) => {
+                      setPreviewApplied(false);
+                      setDraft((prev) => ({ ...prev, horizontalGapPx: val }));
+                    }}
+                  />
+                  <SliderStepperRow
+                    id="gen-vertical-gap"
+                    label="Vertical Gap"
+                    value={draft.verticalGapPx}
+                    min={0}
+                    max={16}
+                    unit="px"
+                    icon={<ArrowUpDown className="w-4 h-4" />}
+                    onChange={(val) => {
+                      setPreviewApplied(false);
+                      setDraft((prev) => ({ ...prev, verticalGapPx: val }));
+                    }}
+                  />
+                  <SliderStepperRow
+                    id="gen-font-size"
+                    label="Font Size"
+                    value={targetFontSize}
+                    min={12}
+                    max={24}
+                    unit="sp"
+                    icon={<span className="text-[11px] font-bold">Aa</span>}
+                    onChange={(val) => {
+                      if (selectionMode === 'all') {
+                        setPreviewApplied(false);
+                        setDraft((prev) => ({
+                          ...prev,
+                          fontSizePx: val,
+                          theme: {
+                            ...prev.theme,
+                            keyStyle: { ...prev.theme.keyStyle, fontSize: val },
+                          },
+                        }));
+                      } else {
+                        updateTargetKeyStyle({ fontSize: val });
+                      }
+                    }}
+                  />
+                  <SliderStepperRow
+                    id="gen-font-weight"
+                    label="Font Weight"
+                    value={resolvedTargetKeyStyle.fontWeight ?? 700}
+                    min={100}
+                    max={900}
+                    step={100}
+                    unit=""
+                    icon={<Type className="w-3.5 h-3.5" />}
+                    onChange={(val) => updateTargetKeyStyle({ fontWeight: val })}
+                  />
+                  <SliderStepperRow
+                    id="gen-key-width"
+                    label="Key Width"
+                    value={
+                      selectionMode === 'all' || !resolvedTargetKeyStyle.widthOverride
+                        ? draft.keyWidthScale
+                        : Math.max(
+                            60,
+                            Math.min(
+                              140,
+                              Math.round((resolvedTargetKeyStyle.widthOverride / 34) * 100)
+                            )
+                          )
+                    }
+                    min={60}
+                    max={140}
+                    unit="%"
+                    icon={<MoveHorizontal className="w-4 h-4" />}
+                    onChange={(val) => {
+                      if (selectionMode === 'all') {
+                        setPreviewApplied(false);
+                        setDraft((prev) => ({ ...prev, keyWidthScale: val }));
+                      } else {
+                        updateTargetKeyStyle({
+                          widthOverride: val === 100 ? undefined : Math.round((val / 100) * 34),
+                        });
+                      }
+                    }}
+                  />
+                  <SliderStepperRow
+                    id="gen-key-height"
+                    label="Key Height"
+                    value={targetKeyHeightPct}
+                    min={75}
+                    max={140}
+                    unit="%"
+                    icon={<span className="text-xs font-serif font-bold">I</span>}
+                    onChange={(val) => {
+                      if (selectionMode === 'all') {
+                        setPreviewApplied(false);
+                        setDraft((prev) => ({ ...prev, heightPercent: val }));
+                      } else {
+                        updateTargetKeyStyle({
+                          heightOverride: val === 100 ? undefined : Math.round((val / 100) * 48),
+                        });
+                      }
+                    }}
+                  />
+                  <SliderStepperRow
+                    id="gen-key-margin-left"
+                    label="Key Margin Left"
+                    value={targetMarginLeft}
+                    min={0}
+                    max={16}
+                    unit="px"
+                    icon={<MoveHorizontal className="w-3.5 h-3.5" />}
+                    onChange={(val) => {
+                      if (selectionMode === 'all') {
+                        setPreviewApplied(false);
+                        setDraft((prev) => ({
+                          ...prev,
+                          keyMarginLeftPx: val,
+                          theme: {
+                            ...prev.theme,
+                            keyStyle: { ...prev.theme.keyStyle, marginLeftPx: val },
+                          },
+                        }));
+                      } else {
+                        updateTargetKeyStyle({ marginLeftPx: val });
+                      }
+                    }}
+                  />
+                  <SliderStepperRow
+                    id="gen-key-margin-right"
+                    label="Key Margin Right"
+                    value={targetMarginRight}
+                    min={0}
+                    max={16}
+                    unit="px"
+                    icon={<MoveHorizontal className="w-3.5 h-3.5" />}
+                    onChange={(val) => {
+                      if (selectionMode === 'all') {
+                        setPreviewApplied(false);
+                        setDraft((prev) => ({
+                          ...prev,
+                          keyMarginRightPx: val,
+                          theme: {
+                            ...prev.theme,
+                            keyStyle: { ...prev.theme.keyStyle, marginRightPx: val },
+                          },
+                        }));
+                      } else {
+                        updateTargetKeyStyle({ marginRightPx: val });
+                      }
+                    }}
+                  />
+                  <SliderStepperRow
+                    id="gen-layout-margin-top"
+                    label="Layout Margin Top"
+                    value={draft.layoutMarginTopPx}
+                    min={0}
+                    max={36}
+                    unit="px"
+                    icon={<ArrowUpDown className="w-3.5 h-3.5" />}
+                    onChange={(val) => {
+                      setPreviewApplied(false);
+                      setDraft((prev) => ({ ...prev, layoutMarginTopPx: val }));
+                    }}
+                  />
+                  <SliderStepperRow
+                    id="gen-layout-margin-bottom"
+                    label="Layout Margin Bottom"
+                    value={draft.layoutMarginBottomPx}
+                    min={0}
+                    max={36}
+                    unit="px"
+                    icon={<ArrowUpDown className="w-3.5 h-3.5" />}
+                    onChange={(val) => {
+                      setPreviewApplied(false);
+                      setDraft((prev) => ({ ...prev, layoutMarginBottomPx: val }));
+                    }}
+                  />
+                  <SliderStepperRow
+                    id="gen-key-corner-radius"
+                    label="Key Corner Radius"
+                    value={targetCornerRadius}
+                    min={0}
+                    max={24}
+                    unit="px"
+                    icon={<CornerUpRight className="w-3.5 h-3.5" />}
+                    onChange={(val) => updateTargetKeyStyle({ cornerRadius: val })}
+                  />
+                  <SliderStepperRow
+                    id="gen-glass-blur"
+                    label="Glass Blur"
+                    value={resolvedTargetKeyStyle.backdropBlurPx ?? 4}
+                    min={0}
+                    max={18}
+                    unit="px"
+                    icon={<Sparkles className="w-3.5 h-3.5" />}
+                    onChange={(val) => updateTargetKeyStyle({ backdropBlurPx: val })}
+                  />
+                  <SliderStepperRow
+                    id="gen-3d-keycap-depth"
+                    label="3D Keycap Depth"
+                    value={resolvedTargetKeyStyle.keyDepth3dPx ?? 2}
+                    min={0}
+                    max={10}
+                    unit="px"
+                    icon={<Layers className="w-3.5 h-3.5" />}
+                    onChange={(val) => updateTargetKeyStyle({ keyDepth3dPx: val })}
+                  />
+
+                  {/* 3D Lip/Border Color */}
+                  <div className="grid grid-cols-[126px_22px_1fr_84px] sm:grid-cols-[148px_24px_1fr_92px] items-center gap-2">
+                    <label
+                      htmlFor="gen-3d-lip-border-color"
+                      className="text-xs sm:text-[13px] font-semibold text-slate-100 whitespace-nowrap truncate"
+                    >
+                      3D Lip/Border Color :
+                    </label>
+                    <span
+                      className="flex items-center justify-center text-sky-300"
+                      aria-hidden="true"
+                    >
+                      <Palette className="w-3.5 h-3.5" />
+                    </span>
+                    <input
+                      id="gen-3d-lip-border-color"
+                      type="color"
+                      value={normalizeHex(resolvedTargetKeyStyle.borderColor, '#93C5FD')}
+                      onChange={(e) =>
+                        updateTargetKeyStyle({
+                          borderColor: e.target.value,
+                          keyDepthColor: e.target.value,
+                        })
+                      }
+                      className="w-full h-8 rounded-xl border border-indigo-300/45 cursor-pointer bg-transparent"
+                    />
+                    <div className="flex items-center justify-center bg-[#11193D] border border-indigo-400/40 rounded-lg px-2 py-1 shadow-inner">
+                      <span className="text-[10px] sm:text-[11px] font-bold font-mono-tabular text-white truncate">
+                        {normalizeHex(resolvedTargetKeyStyle.borderColor, '#93C5FD')}
+                      </span>
+                    </div>
+                  </div>
+
+                  <SliderStepperRow
+                    id="gen-border-width"
+                    label="Border Width"
+                    value={resolvedTargetKeyStyle.borderWidth ?? 1}
+                    min={0}
+                    max={4}
+                    unit="px"
+                    icon={<Sliders className="w-3.5 h-3.5" />}
+                    onChange={(val) => updateTargetKeyStyle({ borderWidth: val })}
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Custom CSS Style */}
+            <label className="block">
+              <span className="text-xs font-semibold text-slate-100 block mb-1">
+                Custom CSS Style ({targetSummaryLabel})
+              </span>
+              <textarea
+                rows={2}
+                value={resolvedTargetKeyStyle.customCss ?? ''}
+                onChange={(e) => updateTargetKeyStyle({ customCss: e.target.value })}
+                placeholder="border: 1px solid rgba(255,255,255,0.25); letter-spacing: 0.04em;"
+                className="w-full rounded-2xl border border-indigo-400/40 bg-[#0D1538] px-3 py-2 text-xs font-mono-tabular text-sky-100 placeholder:text-slate-400 focus:outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-400/25"
+              />
+            </label>
 
             {/* Key Press Animation + Animated Preview Tile */}
             <div className="pt-1 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5">

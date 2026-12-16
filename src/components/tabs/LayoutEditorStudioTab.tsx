@@ -152,25 +152,25 @@ const STUDIO_INPUT_CLS = studioInput('sky');
 const STUDIO_COMPACT_INPUT_CLS = studioCompact('teal');
 
 const GLOSS_BTN_BLUE =
-  'min-h-[40px] px-3.5 py-1.5 rounded-2xl text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 shadow-[0_5px_14px_rgba(37,99,235,0.3),inset_0_1.5px_2px_rgba(255,255,255,0.65)] border border-blue-300/70 bg-gradient-to-b from-blue-400 via-blue-500 to-blue-700 hover:brightness-105 active:scale-[0.98] transition-all';
+  'min-h-[40px] px-3.5 py-1.5 rounded-2xl text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 border border-blue-600 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] transition-colors';
 
 const GLOSS_BTN_EMERALD =
-  'min-h-[40px] px-3.5 py-1.5 rounded-2xl text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 shadow-[0_5px_14px_rgba(5,150,105,0.28),inset_0_1.5px_2px_rgba(255,255,255,0.65)] border border-emerald-300/70 bg-gradient-to-b from-emerald-400 via-emerald-500 to-emerald-700 hover:brightness-105 active:scale-[0.98] transition-all';
+  'min-h-[40px] px-3.5 py-1.5 rounded-2xl text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 border border-emerald-600 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] transition-colors';
 
 const GLOSS_BTN_AMBER =
-  'min-h-[40px] px-3.5 py-1.5 rounded-2xl text-slate-950 font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 shadow-[0_5px_14px_rgba(217,119,6,0.26),inset_0_1.5px_2px_rgba(255,255,255,0.75)] border border-amber-200/80 bg-gradient-to-b from-amber-300 via-amber-400 to-amber-500 hover:brightness-105 active:scale-[0.98] transition-all';
+  'min-h-[40px] px-3.5 py-1.5 rounded-2xl text-slate-950 font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 border border-amber-500 bg-amber-400 hover:bg-amber-500 active:scale-[0.98] transition-colors';
 
 const GLOSS_BTN_ROSE =
-  'min-h-[40px] px-3 py-1.5 rounded-2xl text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 shadow-[0_5px_14px_rgba(225,29,72,0.26),inset_0_1.5px_2px_rgba(255,255,255,0.6)] border border-rose-300/70 bg-gradient-to-b from-rose-400 via-rose-500 to-rose-700 hover:brightness-105 active:scale-[0.98] transition-all';
+  'min-h-[40px] px-3.5 py-1.5 rounded-2xl text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 border border-rose-600 bg-rose-600 hover:bg-rose-700 active:scale-[0.98] transition-colors';
 
 const GLOSS_BTN_VIOLET =
-  'min-h-[40px] px-3.5 py-1.5 rounded-2xl text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 shadow-[0_5px_14px_rgba(124,58,237,0.28),inset_0_1.5px_2px_rgba(255,255,255,0.65)] border border-violet-300/70 bg-gradient-to-b from-violet-400 via-purple-500 to-violet-700 hover:brightness-105 active:scale-[0.98] transition-all';
+  'min-h-[40px] px-3.5 py-1.5 rounded-2xl text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 border border-violet-600 bg-violet-600 hover:bg-violet-700 active:scale-[0.98] transition-colors';
 
 const GLOSS_BTN_ORANGE =
-  'min-h-[40px] px-3.5 py-1.5 rounded-2xl text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 shadow-[0_5px_14px_rgba(234,88,12,0.28),inset_0_1.5px_2px_rgba(255,255,255,0.65)] border border-orange-300/70 bg-gradient-to-b from-orange-400 via-amber-500 to-orange-600 hover:brightness-105 active:scale-[0.98] transition-all';
+  'min-h-[40px] px-3.5 py-1.5 rounded-2xl text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 border border-orange-500 bg-orange-500 hover:bg-orange-600 active:scale-[0.98] transition-colors';
 
 const GLOSS_BTN_GLASS =
-  'min-h-[40px] px-3 py-1.5 rounded-2xl text-slate-800 font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 shadow-[0_3px_10px_rgba(15,23,42,0.07),inset_0_1.5px_2px_rgba(255,255,255,0.95)] border border-sky-200/80 bg-gradient-to-b from-white/95 to-sky-50/75 hover:bg-white active:scale-[0.98] transition-all';
+  'min-h-[40px] px-3 py-1.5 rounded-2xl text-slate-800 font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 border border-slate-300 bg-white hover:bg-slate-50 active:scale-[0.98] transition-colors';
 
 function sanitizeSlug(raw: string, fallback: string): string {
   const cleaned = raw
@@ -1565,7 +1565,10 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
           </div>
         )}
 
-        <div className="grid grid-cols-3 gap-2">
+        <div
+          data-testid="top-action-buttons-row"
+          className="grid grid-cols-6 gap-1 sm:gap-1.5"
+        >
           <button
             type="button"
             onClick={() => {
@@ -1573,61 +1576,62 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
               setNewCategoryId(activeLayoutTypeOption.id);
               setShowCreateModal(true);
             }}
-            className="min-h-[44px] px-3 py-2 rounded-2xl font-bold text-xs sm:text-sm text-slate-950 inline-flex items-center justify-center gap-1.5 bg-gradient-to-b from-amber-300 via-amber-400 to-amber-500 border border-amber-200/90 shadow-[0_4px_0_#b45309,0_8px_16px_rgba(217,119,6,0.24)] hover:brightness-105 active:translate-y-[2px] active:shadow-[0_2px_0_#b45309] transition-all whitespace-nowrap"
+            className="min-h-[36px] sm:min-h-[32px] px-0.5 sm:px-2 py-1 rounded-xl font-bold text-[9px] sm:text-xs tracking-tight sm:tracking-normal text-slate-950 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 bg-amber-400 hover:bg-amber-500 border border-amber-500 active:scale-[0.98] transition-colors whitespace-nowrap leading-none"
           >
-            <Plus className="w-4 h-4 shrink-0" />
+            <Plus className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
             <span>Create</span>
           </button>
 
           <button
             type="button"
             onClick={handleSafImport}
-            className="min-h-[44px] px-3 py-2 rounded-2xl font-bold text-xs sm:text-sm text-white inline-flex items-center justify-center gap-1.5 bg-gradient-to-b from-emerald-400 via-emerald-500 to-emerald-700 border border-emerald-300/80 shadow-[0_4px_0_#065f46,0_8px_16px_rgba(5,150,105,0.26)] hover:brightness-105 active:translate-y-[2px] active:shadow-[0_2px_0_#065f46] transition-all whitespace-nowrap"
+            className="min-h-[36px] sm:min-h-[32px] px-0.5 sm:px-2 py-1 rounded-xl font-bold text-[9px] sm:text-xs tracking-tight sm:tracking-normal text-white flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 bg-emerald-600 hover:bg-emerald-700 border border-emerald-700 active:scale-[0.98] transition-colors whitespace-nowrap leading-none"
           >
-            <Upload className="w-4 h-4 shrink-0" />
+            <Upload className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
             <span>Import</span>
           </button>
 
           <button
             type="button"
             onClick={handleSafBackup}
-            className="min-h-[44px] px-3 py-2 rounded-2xl font-bold text-xs sm:text-sm text-white inline-flex items-center justify-center gap-1.5 bg-gradient-to-b from-sky-400 via-blue-500 to-blue-700 border border-blue-300/80 shadow-[0_4px_0_#1e40af,0_8px_16px_rgba(37,99,235,0.26)] hover:brightness-105 active:translate-y-[2px] active:shadow-[0_2px_0_#1e40af] transition-all whitespace-nowrap"
+            className="min-h-[36px] sm:min-h-[32px] px-0.5 sm:px-2 py-1 rounded-xl font-bold text-[9px] sm:text-xs tracking-tight sm:tracking-normal text-white flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 bg-blue-600 hover:bg-blue-700 border border-blue-700 active:scale-[0.98] transition-colors whitespace-nowrap leading-none"
           >
-            <Download className="w-4 h-4 shrink-0" />
+            <Download className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
             <span>Backup</span>
           </button>
-        </div>
 
-        {/* Save, Save as & Set Default in the same line directly below Create/Import/Backup */}
-        <div className="grid grid-cols-3 gap-2">
           <button
             type="button"
             onClick={handleSaveOverwrite}
-            className={`min-h-[44px] px-2.5 sm:px-3.5 py-2 rounded-2xl font-extrabold text-xs sm:text-sm text-white inline-flex items-center justify-center gap-1.5 border border-emerald-200/80 transition-all whitespace-nowrap ${
+            className={`min-h-[36px] sm:min-h-[32px] px-0.5 sm:px-2 py-1 rounded-xl font-bold text-[9px] sm:text-xs tracking-tight sm:tracking-normal text-white flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 border transition-colors whitespace-nowrap leading-none active:scale-[0.98] ${
               saveFeedback
-                ? 'bg-gradient-to-b from-emerald-300 via-emerald-500 to-teal-700 shadow-[0_4px_0_#065f46,0_10px_20px_rgba(16,185,129,0.42)] scale-[1.02]'
-                : 'bg-gradient-to-b from-emerald-400 via-emerald-500 to-emerald-700 shadow-[0_4px_0_#065f46,0_8px_16px_rgba(5,150,105,0.28)] hover:brightness-105'
-            } active:translate-y-[2px] active:shadow-[0_2px_0_#065f46]`}
+                ? 'bg-emerald-500 border-emerald-600'
+                : 'bg-emerald-600 hover:bg-emerald-700 border-emerald-700'
+            }`}
           >
-            {saveFeedback ? <Check className="w-4 h-4 shrink-0" /> : <Save className="w-4 h-4 shrink-0" />}
+            {saveFeedback ? (
+              <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+            ) : (
+              <Save className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+            )}
             <span>Save</span>
           </button>
 
           <button
             type="button"
             onClick={handleOpenSaveAsModal}
-            className="min-h-[44px] px-2.5 sm:px-3.5 py-2 rounded-2xl font-extrabold text-xs sm:text-sm text-white inline-flex items-center justify-center gap-1.5 bg-gradient-to-b from-indigo-400 via-violet-500 to-purple-700 border border-indigo-200/80 shadow-[0_4px_0_#4338ca,0_8px_16px_rgba(99,102,241,0.28)] hover:brightness-105 active:translate-y-[2px] active:shadow-[0_2px_0_#4338ca] transition-all whitespace-nowrap"
+            className="min-h-[36px] sm:min-h-[32px] px-0.5 sm:px-2 py-1 rounded-xl font-bold text-[9px] sm:text-xs tracking-tight sm:tracking-normal text-white flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 bg-violet-600 hover:bg-violet-700 border border-violet-700 active:scale-[0.98] transition-colors whitespace-nowrap leading-none"
           >
-            <CopyPlus className="w-4 h-4 shrink-0" />
+            <CopyPlus className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
             <span>Save as</span>
           </button>
 
           <button
             type="button"
             onClick={handleOpenSetDefaultModal}
-            className="min-h-[44px] px-2.5 sm:px-3.5 py-2 rounded-2xl font-extrabold text-xs sm:text-sm text-slate-950 inline-flex items-center justify-center gap-1.5 bg-gradient-to-b from-amber-300 via-amber-400 to-orange-500 border border-amber-200/90 shadow-[0_4px_0_#9a3412,0_8px_16px_rgba(234,88,12,0.26)] hover:brightness-105 active:translate-y-[2px] active:shadow-[0_2px_0_#9a3412] transition-all whitespace-nowrap"
+            className="min-h-[36px] sm:min-h-[32px] px-0.5 sm:px-2 py-1 rounded-xl font-bold text-[9px] sm:text-xs tracking-tight sm:tracking-normal text-slate-950 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 bg-amber-400 hover:bg-amber-500 border border-amber-500 active:scale-[0.98] transition-colors whitespace-nowrap leading-none"
           >
-            <Star className="w-4 h-4 shrink-0 fill-amber-700 text-amber-800" />
+            <Star className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 fill-amber-700 text-amber-800" />
             <span>Set Default</span>
           </button>
         </div>
@@ -1652,7 +1656,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
             type="button"
             data-testid="edit-existing-layout-btn"
             onClick={() => setShowEditExistingModal(true)}
-            className="group relative overflow-hidden w-full sm:w-auto flex-1 min-h-[42px] px-3.5 py-2 rounded-2xl border-2 border-indigo-300/90 bg-gradient-to-r from-white via-sky-50/90 to-indigo-50/90 shadow-[inset_0_1px_2px_rgba(255,255,255,0.95),0_4px_12px_rgba(79,70,229,0.12)] hover:border-indigo-400 hover:brightness-[0.99] active:scale-[0.995] transition-all inline-flex items-center justify-between gap-2"
+            className="group relative overflow-hidden w-full sm:w-auto flex-1 min-h-[42px] px-3.5 py-2 rounded-2xl border-2 border-indigo-300 bg-white hover:bg-sky-50/70 active:scale-[0.995] transition-colors inline-flex items-center justify-between gap-2"
           >
             <span className="inline-flex items-center gap-2 whitespace-nowrap">
               <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-indigo-500 to-fuchsia-500 shrink-0 shadow-xs" />
@@ -1672,89 +1676,101 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
           </button>
         </div>
 
-        {/* Stylish Non-Editable Layout Name TextView & Language Selection */}
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
-          <div className="sm:col-span-7">
-            <span className="text-[11px] font-bold text-slate-700 block mb-0.5">
-              Layout Name
-            </span>
-            <div
-              data-testid="layout-name-textview"
-              className="min-h-[42px] px-3.5 py-2 rounded-2xl border-2 border-indigo-300/90 bg-gradient-to-r from-white via-sky-50/90 to-indigo-50/90 shadow-[inset_0_1px_2px_rgba(255,255,255,0.95),0_4px_12px_rgba(79,70,229,0.12)] flex items-center justify-between gap-2"
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-indigo-500 to-fuchsia-500 shrink-0 shadow-xs" />
-                <span className="text-xs sm:text-sm font-extrabold text-slate-900 truncate">
-                  {editingLayout.name}
+        {/* Stylish Non-Editable Layout Name TextView */}
+        <div>
+          <span className="text-[11px] font-bold text-slate-700 block mb-0.5">
+            Layout Name
+          </span>
+          <div
+            data-testid="layout-name-textview"
+            className="min-h-[40px] px-3.5 py-2 rounded-2xl border-2 border-indigo-300/90 bg-gradient-to-r from-white via-sky-50/90 to-indigo-50/90 shadow-[inset_0_1px_2px_rgba(255,255,255,0.95),0_4px_12px_rgba(79,70,229,0.12)] flex items-center justify-between gap-2"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-indigo-500 to-fuchsia-500 shrink-0 shadow-xs" />
+              <span className="text-xs sm:text-sm font-extrabold text-slate-900 truncate">
+                {editingLayout.name}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span
+                className={`text-[10px] font-extrabold px-2 py-0.5 rounded-lg border ${activeLayoutTypeOption.badgeClass}`}
+              >
+                {activeLayoutTypeOption.label}
+              </span>
+              {assignedDefaultTypes.length > 0 && (
+                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 inline-flex items-center gap-0.5">
+                  <Star className="w-2.5 h-2.5 fill-amber-500 text-amber-700" />
+                  Default
                 </span>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <span
-                  className={`text-[10px] font-extrabold px-2 py-0.5 rounded-lg border ${activeLayoutTypeOption.badgeClass}`}
-                >
-                  {activeLayoutTypeOption.label}
-                </span>
-                {assignedDefaultTypes.length > 0 && (
-                  <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 inline-flex items-center gap-0.5">
-                    <Star className="w-2.5 h-2.5 fill-amber-500 text-amber-700" />
-                    Default
-                  </span>
-                )}
-              </div>
+              )}
             </div>
           </div>
+        </div>
 
-          <div className="sm:col-span-5">
-            <span className="text-xs font-bold text-slate-700 block mb-1">Language</span>
-            <div className="grid grid-cols-2 gap-2">
+        {/* Compact Single-Line Language & Layout Mode */}
+        <div
+          data-testid="language-and-layout-mode-row"
+          className="grid grid-cols-2 gap-2 items-end"
+        >
+          <div className="min-w-0">
+            <span className="text-[11px] font-bold text-slate-700 block mb-0.5">
+              Language
+            </span>
+            <div className="grid grid-cols-2 gap-1">
               <button
                 type="button"
                 onClick={() => mutateLayout((l) => ({ ...l, languageTag: 'bn' }))}
-                className={
-                  editingLayout.languageTag === 'bn' ? GLOSS_BTN_BLUE : GLOSS_BTN_GLASS
-                }
+                className={`min-h-[32px] px-1.5 py-1 rounded-xl text-[11px] font-bold inline-flex items-center justify-center border whitespace-nowrap active:scale-[0.98] transition-colors ${
+                  editingLayout.languageTag === 'bn'
+                    ? 'text-white bg-blue-600 hover:bg-blue-700 border-blue-600'
+                    : 'text-slate-800 bg-white hover:bg-slate-50 border-slate-300'
+                }`}
               >
                 বাংলা
               </button>
               <button
                 type="button"
                 onClick={() => mutateLayout((l) => ({ ...l, languageTag: 'en' }))}
-                className={
-                  editingLayout.languageTag !== 'bn' ? GLOSS_BTN_BLUE : GLOSS_BTN_GLASS
-                }
+                className={`min-h-[32px] px-1.5 py-1 rounded-xl text-[11px] font-bold inline-flex items-center justify-center border whitespace-nowrap active:scale-[0.98] transition-colors ${
+                  editingLayout.languageTag !== 'bn'
+                    ? 'text-white bg-blue-600 hover:bg-blue-700 border-blue-600'
+                    : 'text-slate-800 bg-white hover:bg-slate-50 border-slate-300'
+                }`}
               >
                 English
               </button>
             </div>
           </div>
-        </div>
 
-        {/* Layout Mode (Placed ABOVE Layout Type) */}
-        <div>
-          <span className="text-[11px] font-bold text-slate-700 block mb-0.5">
-            Layout Mode
-          </span>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => mutateLayout((l) => ({ ...l, inputMode: 'normal' }))}
-              className={
-                (editingLayout.inputMode ?? 'normal') === 'normal'
-                  ? GLOSS_BTN_EMERALD
-                  : GLOSS_BTN_GLASS
-              }
-            >
-              Normal Layout
-            </button>
-            <button
-              type="button"
-              onClick={() => mutateLayout((l) => ({ ...l, inputMode: 'phonetic' }))}
-              className={
-                editingLayout.inputMode === 'phonetic' ? GLOSS_BTN_EMERALD : GLOSS_BTN_GLASS
-              }
-            >
-              Phonetic
-            </button>
+          <div className="min-w-0">
+            <span className="text-[11px] font-bold text-slate-700 block mb-0.5">
+              Layout Mode
+            </span>
+            <div className="grid grid-cols-2 gap-1">
+              <button
+                type="button"
+                title="Normal Layout"
+                onClick={() => mutateLayout((l) => ({ ...l, inputMode: 'normal' }))}
+                className={`min-h-[32px] px-1.5 py-1 rounded-xl text-[11px] font-bold inline-flex items-center justify-center border whitespace-nowrap active:scale-[0.98] transition-colors ${
+                  (editingLayout.inputMode ?? 'normal') === 'normal'
+                    ? 'text-white bg-emerald-600 hover:bg-emerald-700 border-emerald-600'
+                    : 'text-slate-800 bg-white hover:bg-slate-50 border-slate-300'
+                }`}
+              >
+                Normal
+              </button>
+              <button
+                type="button"
+                onClick={() => mutateLayout((l) => ({ ...l, inputMode: 'phonetic' }))}
+                className={`min-h-[32px] px-1.5 py-1 rounded-xl text-[11px] font-bold inline-flex items-center justify-center border whitespace-nowrap active:scale-[0.98] transition-colors ${
+                  editingLayout.inputMode === 'phonetic'
+                    ? 'text-white bg-emerald-600 hover:bg-emerald-700 border-emerald-600'
+                    : 'text-slate-800 bg-white hover:bg-slate-50 border-slate-300'
+                }`}
+              >
+                Phonetic
+              </button>
+            </div>
           </div>
         </div>
 
@@ -1773,10 +1789,10 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                   onClick={() => {
                     mutateLayout((l) => applyLayoutTypeToLayout(l, typeOpt.id));
                   }}
-                  className={`shrink-0 whitespace-nowrap min-h-[38px] px-3.5 py-1.5 rounded-2xl text-xs font-bold transition-all ${
+                  className={`shrink-0 whitespace-nowrap min-h-[38px] px-3.5 py-1.5 rounded-2xl text-xs font-bold transition-colors ${
                     selected
-                      ? `text-white bg-gradient-to-r ${typeOpt.accentGradient} border border-white/80 shadow-[0_5px_14px_rgba(37,99,235,0.28),inset_0_1.5px_2px_rgba(255,255,255,0.65)]`
-                      : 'text-slate-800 bg-white/85 hover:bg-white border border-sky-200/75 shadow-sm'
+                      ? `text-white bg-gradient-to-r ${typeOpt.accentGradient} border border-indigo-400`
+                      : 'text-slate-800 bg-white hover:bg-slate-50 border border-slate-300'
                   }`}
                 >
                   {typeOpt.label}
@@ -2453,13 +2469,13 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
             </h3>
 
             {/* Switch Button: Key View vs Key Property */}
-            <div className="inline-flex p-1 rounded-2xl bg-slate-200/75 border border-sky-200/80 shadow-inner">
+            <div className="inline-flex p-1 rounded-2xl bg-slate-200/75 border border-sky-200/80">
               <button
                 type="button"
                 onClick={() => setKeyEditorMode('view')}
-                className={`min-h-[38px] px-3.5 py-1 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
+                className={`min-h-[38px] px-3.5 py-1 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors ${
                   keyEditorMode === 'view'
-                    ? 'text-white bg-gradient-to-b from-blue-400 to-blue-700 shadow-md'
+                    ? 'text-white bg-blue-600'
                     : 'text-slate-700 hover:text-slate-900'
                 }`}
               >
@@ -2469,9 +2485,9 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
               <button
                 type="button"
                 onClick={() => setKeyEditorMode('property')}
-                className={`min-h-[38px] px-3.5 py-1 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
+                className={`min-h-[38px] px-3.5 py-1 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors ${
                   keyEditorMode === 'property'
-                    ? 'text-white bg-gradient-to-b from-indigo-400 to-indigo-700 shadow-md'
+                    ? 'text-white bg-indigo-600'
                     : 'text-slate-700 hover:text-slate-900'
                 }`}
               >
@@ -2674,294 +2690,466 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                         </div>
                       </div>
 
-                      {/* Base Outputs (Single / Double / Triple Press for Normal or Shift) */}
-                      <div className={`${GLASS_SUBCARD} p-2.5 space-y-2`}>
-                        <span className="text-xs font-extrabold text-slate-900 block">
-                          {charBehaviorMode === 'shift'
-                            ? 'Shift Base Press Outputs'
-                            : 'Normal Base Press Outputs'}
-                        </span>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                          <label className="block">
-                            <span className="text-[11px] font-semibold text-slate-600 block mb-0.5">
-                              Single Press
-                            </span>
-                            <input
-                              type="text"
-                              value={
-                                charBehaviorMode === 'shift'
-                                  ? selectedKey.shiftOutput
-                                  : selectedKey.singlePress
-                              }
-                              onChange={(e) =>
-                                mutateSelectedKey((k) =>
-                                  charBehaviorMode === 'shift'
-                                    ? { ...k, shiftOutput: e.target.value }
-                                    : { ...k, singlePress: e.target.value }
-                                )
-                              }
-                              className={studioInput('emerald')}
-                            />
-                          </label>
-                          <label className="block">
-                            <span className="text-[11px] font-semibold text-slate-600 block mb-0.5">
-                              Double Press
-                            </span>
-                            <input
-                              type="text"
-                              value={
-                                charBehaviorMode === 'shift'
-                                  ? selectedKey.shiftDoublePress ?? ''
-                                  : selectedKey.doublePress
-                              }
-                              onChange={(e) =>
-                                mutateSelectedKey((k) =>
-                                  charBehaviorMode === 'shift'
-                                    ? { ...k, shiftDoublePress: e.target.value }
-                                    : { ...k, doublePress: e.target.value }
-                                )
-                              }
-                              className={studioInput('violet')}
-                            />
-                          </label>
-                          <label className="block">
-                            <span className="text-[11px] font-semibold text-slate-600 block mb-0.5">
-                              Triple Press
-                            </span>
-                            <input
-                              type="text"
-                              value={
-                                charBehaviorMode === 'shift'
-                                  ? selectedKey.shiftTriplePress ?? ''
-                                  : selectedKey.triplePress
-                              }
-                              onChange={(e) =>
-                                mutateSelectedKey((k) =>
-                                  charBehaviorMode === 'shift'
-                                    ? { ...k, shiftTriplePress: e.target.value }
-                                    : { ...k, triplePress: e.target.value }
-                                )
-                              }
-                              className={studioInput('rose')}
-                            />
-                          </label>
-                        </div>
-                      </div>
-
-                      {/* 1. শব্দের শুরুতে Single / Double / Triple */}
-                      <div className={`${GLASS_SUBCARD} p-2.5 space-y-2`}>
-                        <span className="text-xs font-extrabold text-slate-900 block">
-                          Word Start
-                        </span>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                          <label className="block">
-                            <span className="text-[11px] font-semibold text-slate-600 block mb-0.5">
-                              Single Press
-                            </span>
-                            <input
-                              type="text"
-                              value={
-                                activeBehavior.wordStartSingle ??
-                                activeBehavior.atSentenceStart ??
-                                ''
-                              }
-                              onChange={(e) =>
-                                updateActiveBehavior({
-                                  wordStartSingle: e.target.value,
-                                  atSentenceStart: e.target.value,
-                                })
-                              }
-                              placeholder="যেমন: অ"
-                              className={studioCompact('sky')}
-                            />
-                          </label>
-                          <label className="block">
-                            <span className="text-[11px] font-semibold text-slate-600 block mb-0.5">
-                              Double Press
-                            </span>
-                            <input
-                              type="text"
-                              value={activeBehavior.wordStartDouble ?? ''}
-                              onChange={(e) =>
-                                updateActiveBehavior({ wordStartDouble: e.target.value })
-                              }
-                              placeholder="যেমন: আ"
-                              className={studioCompact('indigo')}
-                            />
-                          </label>
-                          <label className="block">
-                            <span className="text-[11px] font-semibold text-slate-600 block mb-0.5">
-                              Triple Press
-                            </span>
-                            <input
-                              type="text"
-                              value={activeBehavior.wordStartTriple ?? ''}
-                              onChange={(e) =>
-                                updateActiveBehavior({ wordStartTriple: e.target.value })
-                              }
-                              placeholder="যেমন: অ্যা"
-                              className={studioCompact('amber')}
-                            />
-                          </label>
-                        </div>
-                      </div>
-
-                      {/* 2. After Karcinho Single / Double / Triple */}
-                      <div className={`${GLASS_SUBCARD} p-2.5 space-y-2`}>
-                        <span className="text-xs font-extrabold text-slate-900 block">
-                          After Karcinho
-                        </span>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                          <label className="block">
-                            <span className="text-[11px] font-semibold text-slate-600 block mb-0.5">
-                              Single Press
-                            </span>
-                            <input
-                              type="text"
-                              value={
-                                activeBehavior.afterKarcinhoSingle ??
-                                activeBehavior.afterKarcinho ??
-                                ''
-                              }
-                              onChange={(e) =>
-                                updateActiveBehavior({
-                                  afterKarcinhoSingle: e.target.value,
-                                  afterKarcinho: e.target.value,
-                                })
-                              }
-                              className={studioCompact('teal')}
-                            />
-                          </label>
-                          <label className="block">
-                            <span className="text-[11px] font-semibold text-slate-600 block mb-0.5">
-                              Double Press
-                            </span>
-                            <input
-                              type="text"
-                              value={activeBehavior.afterKarcinhoDouble ?? ''}
-                              onChange={(e) =>
-                                updateActiveBehavior({ afterKarcinhoDouble: e.target.value })
-                              }
-                              className={studioCompact('fuchsia')}
-                            />
-                          </label>
-                          <label className="block">
-                            <span className="text-[11px] font-semibold text-slate-600 block mb-0.5">
-                              Triple Press
-                            </span>
-                            <input
-                              type="text"
-                              value={activeBehavior.afterKarcinhoTriple ?? ''}
-                              onChange={(e) =>
-                                updateActiveBehavior({ afterKarcinhoTriple: e.target.value })
-                              }
-                              className={studioCompact('orange')}
-                            />
-                          </label>
-                        </div>
-                      </div>
-
-                      {/* 3. After Consonant (S/D/T x Keep Prev vs Replace Prev) */}
-                      <div className={`${GLASS_SUBCARD} p-2.5 space-y-2`}>
-                        <span className="text-xs font-extrabold text-slate-900 block">
-                          After Consonant
-                        </span>
-                        {(['single', 'double', 'triple'] as const).map((tap) => {
-                          const cond = activeBehavior.afterConsonantCond?.[tap];
-                          const fallbackOut =
-                            tap === 'single'
-                              ? activeBehavior.afterConsonant
-                              : tap === 'double'
-                              ? activeBehavior.afterConsonantDouble
-                              : activeBehavior.afterConsonantTriple;
-                          return (
-                            <div
-                              key={tap}
-                              className="grid grid-cols-1 sm:grid-cols-[84px_1fr_1fr] gap-1.5 items-center bg-white/80 rounded-xl p-1.5 border border-sky-200/70"
-                            >
-                              <span className="text-xs font-bold capitalize text-sky-800 px-1">
-                                {tap} Press
+                      {/* Base Outputs (left) & Before Next Char + Long Press (right) side-by-side */}
+                      <div
+                        data-testid="base-outputs-and-before-next-row"
+                        className="grid grid-cols-2 gap-1.5 sm:gap-2.5 items-stretch"
+                      >
+                        {/* Left: Base Outputs (Single / Double / Triple Press for Normal or Shift) */}
+                        <div className={`${GLASS_SUBCARD} p-2 sm:p-2.5 flex flex-col justify-start gap-1.5 sm:gap-2 h-full min-w-0`}>
+                          <span className="text-[10px] sm:text-xs tracking-tight sm:tracking-normal font-extrabold text-slate-900 block leading-tight truncate">
+                            {charBehaviorMode === 'shift'
+                              ? 'Shift Base Press Outputs'
+                              : 'Normal Base Press Outputs'}
+                          </span>
+                          <div className="grid grid-cols-1 lg:grid-cols-3 gap-1.5">
+                            <label className="block min-w-0">
+                              <span className="text-[10px] tracking-tight font-semibold text-slate-600 block mb-0.5 leading-tight truncate">
+                                Single Press
                               </span>
                               <input
                                 type="text"
-                                value={cond?.output ?? fallbackOut ?? ''}
+                                value={
+                                  charBehaviorMode === 'shift'
+                                    ? selectedKey.shiftOutput
+                                    : selectedKey.singlePress
+                                }
                                 onChange={(e) =>
-                                  updateTripletField(
-                                    'afterConsonantCond',
-                                    tap,
-                                    'output',
-                                    e.target.value
+                                  mutateSelectedKey((k) =>
+                                    charBehaviorMode === 'shift'
+                                      ? { ...k, shiftOutput: e.target.value }
+                                      : { ...k, singlePress: e.target.value }
                                   )
                                 }
-                                placeholder="আগের বর্ণ ঠিক রেখে output (যেমন: া)"
-                                className={STUDIO_COMPACT_INPUT_CLS}
+                                className={studioCompact('emerald')}
                               />
-                              <input
-                                type="text"
-                                value={cond?.replacePrevOutput ?? ''}
-                                onChange={(e) =>
-                                  updateTripletField(
-                                    'afterConsonantCond',
-                                    tap,
-                                    'replacePrevOutput',
-                                    e.target.value
-                                  )
-                                }
-                                placeholder="আগের বর্ণসহ পরিবর্তন হয়ে output"
-                                className="w-full min-h-[36px] rounded-xl border-2 border-amber-300/85 bg-amber-50/50 px-2.5 py-1 text-xs focus:outline-none focus:border-amber-500"
-                              />
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      {/* 4. After Vowel (S/D/T x Keep Prev vs Replace Prev) */}
-                      <div className={`${GLASS_SUBCARD} p-2.5 space-y-2`}>
-                        <span className="text-xs font-extrabold text-slate-900 block">
-                          After Vowel
-                        </span>
-                        {(['single', 'double', 'triple'] as const).map((tap) => {
-                          const cond = activeBehavior.afterVowelCond?.[tap];
-                          const fallbackOut =
-                            tap === 'single'
-                              ? activeBehavior.afterVowel
-                              : tap === 'double'
-                              ? activeBehavior.afterVowelDouble
-                              : activeBehavior.afterVowelTriple;
-                          return (
-                            <div
-                              key={tap}
-                              className="grid grid-cols-1 sm:grid-cols-[84px_1fr_1fr] gap-1.5 items-center bg-white/80 rounded-xl p-1.5 border border-sky-200/70"
-                            >
-                              <span className="text-xs font-bold capitalize text-emerald-800 px-1">
-                                {tap} Press
+                            </label>
+                            <label className="block min-w-0">
+                              <span className="text-[10px] tracking-tight font-semibold text-slate-600 block mb-0.5 leading-tight truncate">
+                                Double Press
                               </span>
                               <input
                                 type="text"
-                                value={cond?.output ?? fallbackOut ?? ''}
-                                onChange={(e) =>
-                                  updateTripletField('afterVowelCond', tap, 'output', e.target.value)
+                                value={
+                                  charBehaviorMode === 'shift'
+                                    ? selectedKey.shiftDoublePress ?? ''
+                                    : selectedKey.doublePress
                                 }
-                                placeholder="আগের বর্ণ ঠিক রেখে output"
-                                className={STUDIO_COMPACT_INPUT_CLS}
-                              />
-                              <input
-                                type="text"
-                                value={cond?.replacePrevOutput ?? ''}
                                 onChange={(e) =>
-                                  updateTripletField(
-                                    'afterVowelCond',
-                                    tap,
-                                    'replacePrevOutput',
-                                    e.target.value
+                                  mutateSelectedKey((k) =>
+                                    charBehaviorMode === 'shift'
+                                      ? { ...k, shiftDoublePress: e.target.value }
+                                      : { ...k, doublePress: e.target.value }
                                   )
                                 }
-                                placeholder="আগের বর্ণসহ পরিবর্তন হয়ে output"
+                                className={studioCompact('violet')}
+                              />
+                            </label>
+                            <label className="block min-w-0">
+                              <span className="text-[10px] tracking-tight font-semibold text-slate-600 block mb-0.5 leading-tight truncate">
+                                Triple Press
+                              </span>
+                              <input
+                                type="text"
+                                value={
+                                  charBehaviorMode === 'shift'
+                                    ? selectedKey.shiftTriplePress ?? ''
+                                    : selectedKey.triplePress
+                                }
+                                onChange={(e) =>
+                                  mutateSelectedKey((k) =>
+                                    charBehaviorMode === 'shift'
+                                      ? { ...k, shiftTriplePress: e.target.value }
+                                      : { ...k, triplePress: e.target.value }
+                                  )
+                                }
+                                className={studioCompact('rose')}
+                              />
+                            </label>
+                          </div>
+                        </div>
+
+                        {/* Right: Before Next Char + Long Press Output & Action */}
+                        <div className={`${GLASS_SUBCARD} p-2 sm:p-2.5 flex flex-col justify-start gap-1.5 sm:gap-2 h-full min-w-0`}>
+                          <span
+                            title="Before Next Char & Long Press"
+                            className="text-[10px] sm:text-xs tracking-tight sm:tracking-normal font-extrabold text-slate-900 block leading-tight truncate"
+                          >
+                            Before Next Char &amp; Long Press
+                          </span>
+
+                          <div className="grid grid-cols-1 lg:grid-cols-3 gap-1.5">
+                            <label className="block min-w-0">
+                              <span
+                                title="Long Press (Keep Prev)"
+                                className="text-[10px] tracking-tight font-semibold text-slate-600 block mb-0.5 leading-tight truncate"
+                              >
+                                Long Press (Keep Prev)
+                              </span>
+                              <input
+                                type="text"
+                                value={
+                                  activeBehavior.longPressKeepOutput ??
+                                  selectedKey.longPressOutput ??
+                                  ''
+                                }
+                                onChange={(e) => {
+                                  const v = e.target.value;
+                                  updateActiveBehavior({ longPressKeepOutput: v });
+                                  if (charBehaviorMode === 'normal') {
+                                    mutateSelectedKey((k) => ({ ...k, longPressOutput: v }));
+                                  }
+                                }}
+                                placeholder="যেমন: ঁ বা @"
+                                className={STUDIO_COMPACT_INPUT_CLS}
+                              />
+                            </label>
+                            <label className="block min-w-0">
+                              <span
+                                title="Long Press (Replace Prev)"
+                                className="text-[10px] tracking-tight font-semibold text-slate-600 block mb-0.5 leading-tight truncate"
+                              >
+                                Long Press (Replace Prev)
+                              </span>
+                              <input
+                                type="text"
+                                value={
+                                  activeBehavior.longPressReplacePrevOutput ??
+                                  selectedKey.longPressReplacePrevOutput ??
+                                  ''
+                                }
+                                onChange={(e) => {
+                                  const v = e.target.value;
+                                  updateActiveBehavior({ longPressReplacePrevOutput: v });
+                                  if (charBehaviorMode === 'normal') {
+                                    mutateSelectedKey((k) => ({
+                                      ...k,
+                                      longPressReplacePrevOutput: v,
+                                    }));
+                                  }
+                                }}
+                                placeholder="যেমন: ক্র"
                                 className="w-full min-h-[36px] rounded-xl border-2 border-amber-300/85 bg-amber-50/50 px-2.5 py-1 text-xs focus:outline-none focus:border-amber-500"
                               />
+                            </label>
+                            <label className="block min-w-0">
+                              <span
+                                title="Long Press Action"
+                                className="text-[10px] tracking-tight font-semibold text-slate-600 block mb-0.5 leading-tight truncate"
+                              >
+                                Long Press Action
+                              </span>
+                              <select
+                                value={selectedKey.longPressAction}
+                                onChange={(e) =>
+                                  mutateSelectedKey((k) => ({
+                                    ...k,
+                                    longPressAction: e.target.value as LongPressAction,
+                                  }))
+                                }
+                                className={`${STUDIO_COMPACT_INPUT_CLS} font-semibold`}
+                              >
+                                {LONG_PRESS_ACTIONS.map((a) => (
+                                  <option key={a} value={a}>
+                                    {a}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                          </div>
+
+                          {beforeNextCharRules.length > 0 && (
+                            <div className="space-y-1.5">
+                              {beforeNextCharRules.map((rule, idx) => (
+                                <div key={idx} className="grid grid-cols-1 lg:grid-cols-[1fr_1fr_auto] gap-1.5 bg-white/85 p-1.5 rounded-xl">
+                                  <input
+                                    type="text"
+                                    value={rule.nextChars}
+                                    onChange={(e) => {
+                                      const next = [...beforeNextCharRules];
+                                      next[idx] = { ...next[idx], nextChars: e.target.value };
+                                      updateActiveBehavior({ beforeNextCharRules: next });
+                                    }}
+                                    placeholder="পরের টাইপ করা বর্ণ (যেমন: ষ)"
+                                    className={STUDIO_COMPACT_INPUT_CLS}
+                                  />
+                                  <input
+                                    type="text"
+                                    value={rule.output}
+                                    onChange={(e) => {
+                                      const next = [...beforeNextCharRules];
+                                      next[idx] = { ...next[idx], output: e.target.value };
+                                      updateActiveBehavior({ beforeNextCharRules: next });
+                                    }}
+                                    placeholder="সম্মিলিত আউটপুট (যেমন: ক্ষ)"
+                                    className={STUDIO_COMPACT_INPUT_CLS}
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      updateActiveBehavior({
+                                        beforeNextCharRules: beforeNextCharRules.filter((_, i) => i !== idx),
+                                      })
+                                    }
+                                    className="min-w-[32px] min-h-[32px] rounded-xl text-rose-600 hover:bg-rose-50 flex items-center justify-center"
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </button>
+                                </div>
+                              ))}
                             </div>
-                          );
-                        })}
+                          )}
+
+                          <div className="flex justify-end pt-0.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateActiveBehavior({
+                                  beforeNextCharRules: [
+                                    ...beforeNextCharRules,
+                                    { nextChars: '', output: '' },
+                                  ],
+                                })
+                              }
+                              className="min-h-[28px] sm:min-h-[30px] px-2.5 py-0.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] sm:text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap"
+                            >
+                              <Plus className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                              Next-Char Rule
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* 1 & 2. Word Start (left) & After Karcinho (right) side-by-side */}
+                      <div
+                        data-testid="word-start-after-karcinho-row"
+                        className="grid grid-cols-2 gap-1.5 sm:gap-2.5 items-stretch"
+                      >
+                        {/* 1. শব্দের শুরুতে Single / Double / Triple */}
+                        <div className={`${GLASS_SUBCARD} p-2 sm:p-2.5 space-y-1.5 sm:space-y-2 h-full min-w-0`}>
+                          <span className="text-[11px] sm:text-xs font-extrabold text-slate-900 block">
+                            Word Start
+                          </span>
+                          <div className="grid grid-cols-1 lg:grid-cols-3 gap-1.5">
+                            <label className="block min-w-0">
+                              <span className="text-[10px] sm:text-[11px] font-semibold text-slate-600 block mb-0.5 truncate">
+                                Single Press
+                              </span>
+                              <input
+                                type="text"
+                                value={
+                                  activeBehavior.wordStartSingle ??
+                                  activeBehavior.atSentenceStart ??
+                                  ''
+                                }
+                                onChange={(e) =>
+                                  updateActiveBehavior({
+                                    wordStartSingle: e.target.value,
+                                    atSentenceStart: e.target.value,
+                                  })
+                                }
+                                placeholder="যেমন: অ"
+                                className={studioCompact('sky')}
+                              />
+                            </label>
+                            <label className="block min-w-0">
+                              <span className="text-[10px] sm:text-[11px] font-semibold text-slate-600 block mb-0.5 truncate">
+                                Double Press
+                              </span>
+                              <input
+                                type="text"
+                                value={activeBehavior.wordStartDouble ?? ''}
+                                onChange={(e) =>
+                                  updateActiveBehavior({ wordStartDouble: e.target.value })
+                                }
+                                placeholder="যেমন: আ"
+                                className={studioCompact('indigo')}
+                              />
+                            </label>
+                            <label className="block min-w-0">
+                              <span className="text-[10px] sm:text-[11px] font-semibold text-slate-600 block mb-0.5 truncate">
+                                Triple Press
+                              </span>
+                              <input
+                                type="text"
+                                value={activeBehavior.wordStartTriple ?? ''}
+                                onChange={(e) =>
+                                  updateActiveBehavior({ wordStartTriple: e.target.value })
+                                }
+                                placeholder="যেমন: অ্যা"
+                                className={studioCompact('amber')}
+                              />
+                            </label>
+                          </div>
+                        </div>
+
+                        {/* 2. After Karcinho Single / Double / Triple */}
+                        <div className={`${GLASS_SUBCARD} p-2 sm:p-2.5 space-y-1.5 sm:space-y-2 h-full min-w-0`}>
+                          <span className="text-[11px] sm:text-xs font-extrabold text-slate-900 block">
+                            After Karcinho
+                          </span>
+                          <div className="grid grid-cols-1 lg:grid-cols-3 gap-1.5">
+                            <label className="block min-w-0">
+                              <span className="text-[10px] sm:text-[11px] font-semibold text-slate-600 block mb-0.5 truncate">
+                                Single Press
+                              </span>
+                              <input
+                                type="text"
+                                value={
+                                  activeBehavior.afterKarcinhoSingle ??
+                                  activeBehavior.afterKarcinho ??
+                                  ''
+                                }
+                                onChange={(e) =>
+                                  updateActiveBehavior({
+                                    afterKarcinhoSingle: e.target.value,
+                                    afterKarcinho: e.target.value,
+                                  })
+                                }
+                                className={studioCompact('teal')}
+                              />
+                            </label>
+                            <label className="block min-w-0">
+                              <span className="text-[10px] sm:text-[11px] font-semibold text-slate-600 block mb-0.5 truncate">
+                                Double Press
+                              </span>
+                              <input
+                                type="text"
+                                value={activeBehavior.afterKarcinhoDouble ?? ''}
+                                onChange={(e) =>
+                                  updateActiveBehavior({ afterKarcinhoDouble: e.target.value })
+                                }
+                                className={studioCompact('fuchsia')}
+                              />
+                            </label>
+                            <label className="block min-w-0">
+                              <span className="text-[10px] sm:text-[11px] font-semibold text-slate-600 block mb-0.5 truncate">
+                                Triple Press
+                              </span>
+                              <input
+                                type="text"
+                                value={activeBehavior.afterKarcinhoTriple ?? ''}
+                                onChange={(e) =>
+                                  updateActiveBehavior({ afterKarcinhoTriple: e.target.value })
+                                }
+                                className={studioCompact('orange')}
+                              />
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* 3 & 4. After Consonant (left) & After Vowel (right) side-by-side */}
+                      <div
+                        data-testid="after-consonant-after-vowel-row"
+                        className="grid grid-cols-2 gap-1.5 sm:gap-2.5 items-stretch"
+                      >
+                        {/* 3. After Consonant (S/D/T x Keep Prev vs Replace Prev) */}
+                        <div className={`${GLASS_SUBCARD} p-2 sm:p-2.5 space-y-1.5 sm:space-y-2 h-full min-w-0`}>
+                          <span className="text-[11px] sm:text-xs font-extrabold text-slate-900 block">
+                            After Consonant
+                          </span>
+                          {(['single', 'double', 'triple'] as const).map((tap) => {
+                            const cond = activeBehavior.afterConsonantCond?.[tap];
+                            const fallbackOut =
+                              tap === 'single'
+                                ? activeBehavior.afterConsonant
+                                : tap === 'double'
+                                ? activeBehavior.afterConsonantDouble
+                                : activeBehavior.afterConsonantTriple;
+                            return (
+                              <div
+                                key={tap}
+                                className="grid grid-cols-1 lg:grid-cols-[78px_1fr_1fr] gap-1 sm:gap-1.5 items-center bg-white/80 rounded-xl p-1.5 border border-sky-200/70"
+                              >
+                                <span className="text-[10px] sm:text-[11px] font-bold capitalize text-sky-800 px-0.5 whitespace-nowrap">
+                                  {tap} Press
+                                </span>
+                                <input
+                                  type="text"
+                                  value={cond?.output ?? fallbackOut ?? ''}
+                                  onChange={(e) =>
+                                    updateTripletField(
+                                      'afterConsonantCond',
+                                      tap,
+                                      'output',
+                                      e.target.value
+                                    )
+                                  }
+                                  title="আগের বর্ণ ঠিক রেখে output (যেমন: া)"
+                                  placeholder="আগের বর্ণ রেখে (যেমন: া)"
+                                  className={STUDIO_COMPACT_INPUT_CLS}
+                                />
+                                <input
+                                  type="text"
+                                  value={cond?.replacePrevOutput ?? ''}
+                                  onChange={(e) =>
+                                    updateTripletField(
+                                      'afterConsonantCond',
+                                      tap,
+                                      'replacePrevOutput',
+                                      e.target.value
+                                    )
+                                  }
+                                  title="আগের বর্ণসহ পরিবর্তন হয়ে output"
+                                  placeholder="আগের বর্ণসহ পরিবর্তন"
+                                  className="w-full min-h-[36px] rounded-xl border-2 border-amber-300/85 bg-amber-50/50 px-2.5 py-1 text-xs focus:outline-none focus:border-amber-500"
+                                />
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        {/* 4. After Vowel (S/D/T x Keep Prev vs Replace Prev) */}
+                        <div className={`${GLASS_SUBCARD} p-2 sm:p-2.5 space-y-1.5 sm:space-y-2 h-full min-w-0`}>
+                          <span className="text-[11px] sm:text-xs font-extrabold text-slate-900 block">
+                            After Vowel
+                          </span>
+                          {(['single', 'double', 'triple'] as const).map((tap) => {
+                            const cond = activeBehavior.afterVowelCond?.[tap];
+                            const fallbackOut =
+                              tap === 'single'
+                                ? activeBehavior.afterVowel
+                                : tap === 'double'
+                                ? activeBehavior.afterVowelDouble
+                                : activeBehavior.afterVowelTriple;
+                            return (
+                              <div
+                                key={tap}
+                                className="grid grid-cols-1 lg:grid-cols-[78px_1fr_1fr] gap-1 sm:gap-1.5 items-center bg-white/80 rounded-xl p-1.5 border border-sky-200/70"
+                              >
+                                <span className="text-[10px] sm:text-[11px] font-bold capitalize text-emerald-800 px-0.5 whitespace-nowrap">
+                                  {tap} Press
+                                </span>
+                                <input
+                                  type="text"
+                                  value={cond?.output ?? fallbackOut ?? ''}
+                                  onChange={(e) =>
+                                    updateTripletField('afterVowelCond', tap, 'output', e.target.value)
+                                  }
+                                  title="আগের বর্ণ ঠিক রেখে output"
+                                  placeholder="আগের বর্ণ রেখে output"
+                                  className={STUDIO_COMPACT_INPUT_CLS}
+                                />
+                                <input
+                                  type="text"
+                                  value={cond?.replacePrevOutput ?? ''}
+                                  onChange={(e) =>
+                                    updateTripletField(
+                                      'afterVowelCond',
+                                      tap,
+                                      'replacePrevOutput',
+                                      e.target.value
+                                    )
+                                  }
+                                  title="আগের বর্ণসহ পরিবর্তন হয়ে output"
+                                  placeholder="আগের বর্ণসহ পরিবর্তন"
+                                  className="w-full min-h-[36px] rounded-xl border-2 border-amber-300/85 bg-amber-50/50 px-2.5 py-1 text-xs focus:outline-none focus:border-amber-500"
+                                />
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
 
                       {/* 5. After Specific Char / String (S/D/T x Keep Prev vs Replace Prev) */}
@@ -3093,139 +3281,6 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                           </div>
                         )}
                       </div>
-
-                      {/* 6. Before Next Char + Space + Long Press Output & Action */}
-                      <div className={`${GLASS_SUBCARD} p-2.5 space-y-2`}>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-extrabold text-slate-900">
-                            Before Next Char & Long Press
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateActiveBehavior({
-                                beforeNextCharRules: [
-                                  ...beforeNextCharRules,
-                                  { nextChars: '', output: '' },
-                                ],
-                              })
-                            }
-                            className="min-h-[32px] px-2.5 py-1 rounded-xl bg-indigo-600 text-white text-xs font-bold inline-flex items-center gap-1"
-                          >
-                            <Plus className="w-3.5 h-3.5" />
-                            Next-Char Rule
-                          </button>
-                        </div>
-
-                        {beforeNextCharRules.map((rule, idx) => (
-                          <div key={idx} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-1.5 bg-white/85 p-1.5 rounded-xl">
-                            <input
-                              type="text"
-                              value={rule.nextChars}
-                              onChange={(e) => {
-                                const next = [...beforeNextCharRules];
-                                next[idx] = { ...next[idx], nextChars: e.target.value };
-                                updateActiveBehavior({ beforeNextCharRules: next });
-                              }}
-                              placeholder="পরের টাইপ করা বর্ণ (যেমন: ষ)"
-                              className={STUDIO_COMPACT_INPUT_CLS}
-                            />
-                            <input
-                              type="text"
-                              value={rule.output}
-                              onChange={(e) => {
-                                const next = [...beforeNextCharRules];
-                                next[idx] = { ...next[idx], output: e.target.value };
-                                updateActiveBehavior({ beforeNextCharRules: next });
-                              }}
-                              placeholder="সম্মিলিত আউটপুট (যেমন: ক্ষ)"
-                              className={STUDIO_COMPACT_INPUT_CLS}
-                            />
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateActiveBehavior({
-                                  beforeNextCharRules: beforeNextCharRules.filter((_, i) => i !== idx),
-                                })
-                              }
-                              className="min-w-[36px] min-h-[36px] rounded-xl text-rose-600 hover:bg-rose-50 flex items-center justify-center"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        ))}
-
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-0.5">
-                          <label className="block">
-                            <span className="text-[11px] font-semibold text-slate-600 block mb-0.5">
-                              Long Press (Keep Prev)
-                            </span>
-                            <input
-                              type="text"
-                              value={
-                                activeBehavior.longPressKeepOutput ??
-                                selectedKey.longPressOutput ??
-                                ''
-                              }
-                              onChange={(e) => {
-                                const v = e.target.value;
-                                updateActiveBehavior({ longPressKeepOutput: v });
-                                if (charBehaviorMode === 'normal') {
-                                  mutateSelectedKey((k) => ({ ...k, longPressOutput: v }));
-                                }
-                              }}
-                              placeholder="যেমন: ঁ বা @"
-                              className={STUDIO_COMPACT_INPUT_CLS}
-                            />
-                          </label>
-                          <label className="block">
-                            <span className="text-[11px] font-semibold text-slate-600 block mb-0.5">
-                              Long Press (Replace Prev)
-                            </span>
-                            <input
-                              type="text"
-                              value={
-                                activeBehavior.longPressReplacePrevOutput ??
-                                selectedKey.longPressReplacePrevOutput ??
-                                ''
-                              }
-                              onChange={(e) => {
-                                const v = e.target.value;
-                                updateActiveBehavior({ longPressReplacePrevOutput: v });
-                                if (charBehaviorMode === 'normal') {
-                                  mutateSelectedKey((k) => ({
-                                    ...k,
-                                    longPressReplacePrevOutput: v,
-                                  }));
-                                }
-                              }}
-                              placeholder="যেমন: ক্র"
-                              className="w-full min-h-[36px] rounded-xl border-2 border-amber-300/85 bg-amber-50/50 px-2.5 py-1 text-xs focus:outline-none focus:border-amber-500"
-                            />
-                          </label>
-                          <label className="block">
-                            <span className="text-[11px] font-semibold text-slate-600 block mb-0.5">
-                              Long Press Action
-                            </span>
-                            <select
-                              value={selectedKey.longPressAction}
-                              onChange={(e) =>
-                                mutateSelectedKey((k) => ({
-                                  ...k,
-                                  longPressAction: e.target.value as LongPressAction,
-                                }))
-                              }
-                              className={`${STUDIO_COMPACT_INPUT_CLS} font-semibold`}
-                            >
-                              {LONG_PRESS_ACTIONS.map((a) => (
-                                <option key={a} value={a}>
-                                  {a}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                        </div>
-                      </div>
                     </div>
                   ) : (
                     /* ================== FUNCTION KEY LABEL & ACTION ================== */
@@ -3340,10 +3395,10 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                                         : SVG_ICON_STYLE_PRESETS[0].id;
                                     handleApplyIconFormatAndStyle(fmt.id, firstId);
                                   }}
-                                  className={`shrink-0 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                                  className={`shrink-0 min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
                                     selectedIconFormat === fmt.id
-                                      ? 'text-white bg-gradient-to-b from-blue-400 to-blue-700 shadow'
-                                      : 'bg-white/85 text-slate-800 border border-white'
+                                      ? 'text-white bg-blue-600 border border-blue-700'
+                                      : 'bg-white text-slate-800 border border-slate-300 hover:bg-slate-50'
                                   }`}
                                 >
                                   {fmt.label}
@@ -3862,7 +3917,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                 type="button"
                 aria-label="Close Create Layout"
                 onClick={() => setShowCreateModal(false)}
-                className="w-9 h-9 rounded-full bg-rose-400 hover:bg-rose-500 text-white border-2 border-indigo-950 shadow-[0_3px_0_#1e1b4b] active:translate-y-[2px] active:shadow-none flex items-center justify-center transition-all"
+                className="w-9 h-9 rounded-full bg-rose-500 hover:bg-rose-600 text-white border border-rose-600 active:scale-95 flex items-center justify-center transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -3927,14 +3982,14 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
               <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}
-                className="min-h-[42px] px-4 py-2 rounded-2xl font-extrabold text-xs sm:text-sm text-indigo-950 bg-white border-2 border-indigo-950 shadow-[0_4px_0_#1e1b4b] hover:bg-slate-100 active:translate-y-[2px] active:shadow-none transition-all"
+                className="min-h-[42px] px-4 py-2 rounded-2xl font-extrabold text-xs sm:text-sm text-indigo-950 bg-white border border-slate-300 hover:bg-slate-100 active:scale-[0.98] transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleCreateLayout}
-                className="min-h-[44px] px-5 py-2 rounded-2xl font-black text-xs sm:text-sm text-white bg-gradient-to-b from-emerald-400 via-emerald-500 to-teal-600 border-2 border-indigo-950 shadow-[0_5px_0_#1e1b4b] hover:brightness-105 active:translate-y-[2px] active:shadow-none transition-all inline-flex items-center gap-1.5"
+                className="min-h-[44px] px-5 py-2 rounded-2xl font-black text-xs sm:text-sm text-white bg-emerald-600 hover:bg-emerald-700 border border-emerald-700 active:scale-[0.98] transition-colors inline-flex items-center gap-1.5"
               >
                 <Check className="w-4 h-4 shrink-0" />
                 <span>Create &amp; Open Layout</span>
@@ -4064,14 +4119,14 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
               <button
                 type="button"
                 onClick={() => setPendingDeleteLayout(null)}
-                className="min-h-[40px] px-4 py-2 rounded-2xl font-extrabold text-xs sm:text-sm text-slate-800 bg-white border-2 border-slate-800 shadow-[0_3px_0_#1e293b] hover:bg-slate-100 active:translate-y-[2px] active:shadow-none transition-all"
+                className="min-h-[40px] px-4 py-2 rounded-2xl font-extrabold text-xs sm:text-sm text-slate-800 bg-white border border-slate-300 hover:bg-slate-100 active:scale-[0.98] transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleConfirmDeleteLayout}
-                className="min-h-[40px] px-4 py-2 rounded-2xl font-black text-xs sm:text-sm text-white bg-gradient-to-b from-rose-400 via-rose-500 to-rose-700 border-2 border-rose-950 shadow-[0_4px_0_#4c0519] hover:brightness-105 active:translate-y-[2px] active:shadow-none transition-all"
+                className="min-h-[40px] px-4 py-2 rounded-2xl font-black text-xs sm:text-sm text-white bg-rose-600 hover:bg-rose-700 border border-rose-700 active:scale-[0.98] transition-colors"
               >
                 Delete
               </button>
@@ -4157,7 +4212,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
               <button
                 type="button"
                 onClick={handleConfirmSaveAs}
-                className="min-h-[42px] px-5 py-2 rounded-2xl font-extrabold text-xs sm:text-sm text-white bg-gradient-to-b from-blue-400 via-blue-500 to-indigo-700 border border-blue-300/80 shadow-[0_4px_0_#1e3a8a,0_8px_16px_rgba(37,99,235,0.28)] hover:brightness-105 active:translate-y-[2px] active:shadow-[0_2px_0_#1e3a8a] transition-all"
+                className="min-h-[42px] px-5 py-2 rounded-2xl font-extrabold text-xs sm:text-sm text-white bg-blue-600 hover:bg-blue-700 border border-blue-700 active:scale-[0.98] transition-colors"
               >
                 Confirm
               </button>
@@ -4184,7 +4239,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                 type="button"
                 aria-label="Close Set Default"
                 onClick={() => setShowSetDefaultModal(false)}
-                className="w-9 h-9 rounded-full bg-rose-400 hover:bg-rose-500 text-white border-2 border-indigo-950 shadow-[0_3px_0_#1e1b4b] active:translate-y-[2px] active:shadow-none flex items-center justify-center transition-all"
+                className="w-9 h-9 rounded-full bg-rose-500 hover:bg-rose-600 text-white border border-rose-600 active:scale-95 flex items-center justify-center transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -4210,14 +4265,14 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
               <button
                 type="button"
                 onClick={() => setShowSetDefaultModal(false)}
-                className="min-h-[42px] px-4 py-2 rounded-2xl font-extrabold text-xs sm:text-sm text-indigo-950 bg-white border-2 border-indigo-950 shadow-[0_4px_0_#1e1b4b] hover:bg-slate-100 active:translate-y-[2px] active:shadow-none transition-all"
+                className="min-h-[42px] px-4 py-2 rounded-2xl font-extrabold text-xs sm:text-sm text-indigo-950 bg-white border border-slate-300 hover:bg-slate-100 active:scale-[0.98] transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleConfirmSetDefault}
-                className="min-h-[44px] px-5 py-2 rounded-2xl font-black text-xs sm:text-sm text-white bg-gradient-to-b from-emerald-400 via-emerald-500 to-teal-600 border-2 border-indigo-950 shadow-[0_5px_0_#1e1b4b] hover:brightness-105 active:translate-y-[2px] active:shadow-none transition-all inline-flex items-center gap-1.5"
+                className="min-h-[44px] px-5 py-2 rounded-2xl font-black text-xs sm:text-sm text-white bg-emerald-600 hover:bg-emerald-700 border border-emerald-700 active:scale-[0.98] transition-colors inline-flex items-center gap-1.5"
               >
                 <Check className="w-4 h-4 shrink-0" />
                 <span>Confirm</span>
@@ -4248,7 +4303,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
               <button
                 type="button"
                 onClick={handleAddCharacterKey}
-                className="min-h-[84px] p-4 rounded-2xl bg-gradient-to-b from-blue-400 via-blue-500 to-blue-700 text-white border border-blue-200/80 shadow-lg flex flex-col items-center justify-center gap-2 hover:brightness-105 active:scale-[0.98] transition-all"
+                className="min-h-[84px] p-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white border border-blue-700 flex flex-col items-center justify-center gap-2 active:scale-[0.98] transition-colors"
               >
                 <Type className="w-7 h-7" />
                 <span className="text-sm font-extrabold">Character Key</span>
@@ -4256,7 +4311,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
               <button
                 type="button"
                 onClick={handleAddEmptyFunctionKey}
-                className="min-h-[84px] p-4 rounded-2xl bg-gradient-to-b from-emerald-400 via-emerald-500 to-emerald-700 text-white border border-emerald-200/80 shadow-lg flex flex-col items-center justify-center gap-2 hover:brightness-105 active:scale-[0.98] transition-all"
+                className="min-h-[84px] p-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-700 flex flex-col items-center justify-center gap-2 active:scale-[0.98] transition-colors"
               >
                 <Settings2 className="w-7 h-7" />
                 <span className="text-sm font-extrabold">Function Key</span>
@@ -4282,7 +4337,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
               <button
                 type="button"
                 onClick={() => handleStepKey(-1)}
-                className="min-h-[30px] px-2.5 py-0.5 rounded-lg bg-gradient-to-b from-indigo-500 to-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1 shadow-xs hover:brightness-105 active:scale-[0.97] transition-all"
+                className="min-h-[30px] px-2.5 py-0.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1 active:scale-[0.97] transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
                 <span>Previous Key</span>
@@ -4300,7 +4355,7 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
               <button
                 type="button"
                 onClick={() => handleStepKey(1)}
-                className="min-h-[30px] px-2.5 py-0.5 rounded-lg bg-gradient-to-b from-sky-500 to-blue-700 text-white text-xs font-bold inline-flex items-center gap-1 shadow-xs hover:brightness-105 active:scale-[0.97] transition-all"
+                className="min-h-[30px] px-2.5 py-0.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1 active:scale-[0.97] transition-colors"
               >
                 <span>Next Key</span>
                 <ArrowRight className="w-3.5 h-3.5 shrink-0" />
