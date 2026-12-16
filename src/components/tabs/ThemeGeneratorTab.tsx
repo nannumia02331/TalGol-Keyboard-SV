@@ -4,12 +4,18 @@ import {
   ArrowUpDown,
   Check,
   ChevronDown,
+  ClipboardCopy,
   ClipboardList,
+  ClipboardPaste,
+  CornerUpRight,
   Delete,
+  Droplets,
+  Film,
   Globe,
   Grid,
   Image as ImageIcon,
   Keyboard as KeyboardIcon,
+  Layers,
   Mic,
   MoveHorizontal,
   Palette,
@@ -18,52 +24,68 @@ import {
   RotateCcw,
   Save,
   Settings,
+  Sliders,
   Smile,
   Sparkles,
   Star,
   Type,
   Upload,
+  Wand2,
   Wrench,
 } from 'lucide-react';
 import {
+  BackgroundMediaType,
   BuiltInSoundProfile,
   KeyboardKey,
   KeyboardTheme,
   KeyboardTopShape,
+  KeyShapeType,
+  KeyVisualStyle,
+  LiveWallpaperPreset,
   SuggestionIconStyle,
   TalGolState,
   ToolbarOutlineStyle,
 } from '../../types/keyboard';
+import { parseCustomCss } from '../../utils/cssParser';
 import {
   BUILT_IN_KEY_FONT_OPTIONS,
   parseFontUploadFiles,
   registerAndInjectCustomFonts,
   resolveKeyFontFamily,
 } from '../../utils/fontManager';
-import { getKeyShapeStylePatch } from '../../utils/keyShapes';
+import { getKeyShapeStylePatch, KEY_SHAPE_OPTIONS } from '../../utils/keyShapes';
 import { BUILTIN_SOUND_PROFILES, playBuiltInSound } from '../../utils/soundEngine';
 import { fileToDataUrl } from '../../utils/storage';
 import {
-  applyFontSizeToTheme,
+  applyAlphaToColor,
+  applyGeneratorTargetKeyStylePatch,
   applyIconStyleToTheme,
-  applyKeyColorToTheme,
-  applyShapePresetToTheme,
-  applyTextColorToTheme,
+  buildHarmonizedKeyPatch,
+  clearAllGeneratorPerKeyOverrides,
   commitGeneratorDraftApply,
   commitGeneratorDraftSaveAs,
   createDefaultGeneratorDraft,
+  extractColorAndAlpha,
   GENERATOR_ANIMATION_OPTIONS,
   GENERATOR_BG_PRESETS,
   GENERATOR_KEY_COLORS,
+  GENERATOR_KS_COLORS,
+  GENERATOR_LOTTIE_PRESETS,
   GENERATOR_TEXT_COLORS,
+  GENERATOR_TS_COLORS,
+  GeneratorKeySelectionMode,
   GeneratorShapeMode,
   normalizeHex,
+  replaceColorRgbPreservingAlpha,
+  resetSelectedGeneratorKeys,
+  resolveGeneratorTargetKeyStyle,
   ThemeGeneratorDraft,
 } from '../../utils/themeGenerator';
 import { KeyPressBurstOverlay } from '../KeyPressBurstOverlay';
 import { ThemeBackgroundLayer } from '../ThemeBackgroundLayer';
 import { ThemeApplyDialog, ThemeSaveAsDialog } from '../ThemeLayoutSelectionDialogs';
 import { CompactKeyboardPreviewModal } from './CompactKeyboardPreviewModal';
+import { KeyShapeThumbnail } from './KeyShapeAndPopupSection';
 
 interface ThemeGeneratorTabProps {
   state: TalGolState;
@@ -111,12 +133,32 @@ const ICON_STYLE_CHOICES: Array<{ id: SuggestionIconStyle; label: string }> = [
   { id: 'classic', label: 'Classic' },
 ];
 
+const BACKGROUND_MEDIA_MODES: Array<{ id: BackgroundMediaType; label: string }> = [
+  { id: 'gradient', label: 'Gradient' },
+  { id: 'solid', label: 'Solid' },
+  { id: 'image', label: 'Photo' },
+  { id: 'gif', label: 'GIF' },
+  { id: 'video', label: 'Video' },
+  { id: 'animation', label: 'Animation' },
+  { id: 'lottie', label: 'Lottie File' },
+  { id: 'live_wallpaper', label: 'Live Wallpaper' },
+];
+
+const LIVE_WALLPAPER_CHOICES: Array<{ id: LiveWallpaperPreset; label: string }> = [
+  { id: 'aurora_waves', label: 'Aurora Waves' },
+  { id: 'floating_bokeh', label: 'Floating Bokeh' },
+  { id: 'matrix_rain', label: 'Bangla Matrix Rain' },
+  { id: 'starfield', label: 'Starfield Drift' },
+  { id: 'ripple_grid', label: 'Ripple Dot Grid' },
+];
+
 function SliderStepperRow({
   id,
   label,
   value,
   min,
   max,
+  step = 1,
   unit,
   icon,
   onChange,
@@ -126,18 +168,19 @@ function SliderStepperRow({
   value: number;
   min: number;
   max: number;
+  step?: number;
   unit: string;
   icon: React.ReactNode;
   onChange: (nextVal: number) => void;
 }) {
   const clamp = (n: number) => Math.max(min, Math.min(max, n));
-  const pct = ((value - min) / (max - min)) * 100;
+  const pct = max > min ? ((value - min) / (max - min)) * 100 : 0;
 
   return (
-    <div className="grid grid-cols-[126px_22px_1fr_84px] sm:grid-cols-[142px_24px_1fr_92px] items-center gap-2">
+    <div className="grid grid-cols-[126px_22px_1fr_84px] sm:grid-cols-[148px_24px_1fr_92px] items-center gap-2">
       <label
         htmlFor={id}
-        className="text-xs sm:text-[13px] font-semibold text-slate-100 whitespace-nowrap"
+        className="text-xs sm:text-[13px] font-semibold text-slate-100 whitespace-nowrap truncate"
       >
         {label} :
       </label>
@@ -152,6 +195,7 @@ function SliderStepperRow({
           type="range"
           min={min}
           max={max}
+          step={step}
           value={value}
           onChange={(e) => onChange(clamp(Number(e.target.value)))}
           style={{
@@ -169,7 +213,7 @@ function SliderStepperRow({
         <div className="flex flex-col leading-none ml-1">
           <button
             type="button"
-            onClick={() => onChange(clamp(value + 1))}
+            onClick={() => onChange(clamp(value + step))}
             aria-label={`Increase ${label}`}
             className="text-[9px] text-slate-300 hover:text-sky-300 px-0.5 leading-none"
           >
@@ -177,7 +221,7 @@ function SliderStepperRow({
           </button>
           <button
             type="button"
-            onClick={() => onChange(clamp(value - 1))}
+            onClick={() => onChange(clamp(value - step))}
             aria-label={`Decrease ${label}`}
             className="text-[9px] text-slate-300 hover:text-sky-300 px-0.5 leading-none"
           >
@@ -198,6 +242,10 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
 }) => {
   const [draft, setDraft] = useState<ThemeGeneratorDraft>(() => createDefaultGeneratorDraft());
   const [activeSubTab, setActiveSubTab] = useState<GeneratorSubTab>('keys');
+  const [selectionMode, setSelectionMode] = useState<GeneratorKeySelectionMode>('all');
+  const [selectedKeyIds, setSelectedKeyIds] = useState<string[]>([]);
+  const [copiedKeyStyle, setCopiedKeyStyle] = useState<Partial<KeyVisualStyle> | null>(null);
+
   const [tappedKeyId, setTappedKeyId] = useState<string | null>(null);
   const [burstNonce, setBurstNonce] = useState(0);
   const [demoAnimNonce, setDemoAnimNonce] = useState(0);
@@ -226,6 +274,27 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
     );
   }, [state.layouts, activePreviewLayoutId, state.settings.defaultLayouts.main]);
 
+  const allLayoutKeys = useMemo(
+    () => activeLayout.rows.flatMap((r) => r.keys),
+    [activeLayout]
+  );
+
+  const effectiveSelectedKeyIds = useMemo(() => {
+    if (selectedKeyIds.length > 0) return selectedKeyIds;
+    const firstKey = allLayoutKeys[0]?.id;
+    return firstKey ? [firstKey] : [];
+  }, [selectedKeyIds, allLayoutKeys]);
+
+  const resolvedTargetKeyStyle = useMemo(
+    () =>
+      resolveGeneratorTargetKeyStyle(
+        draft.theme,
+        selectionMode,
+        effectiveSelectedKeyIds
+      ),
+    [draft.theme, selectionMode, effectiveSelectedKeyIds]
+  );
+
   const activeAnimOption = useMemo(() => {
     return (
       GENERATOR_ANIMATION_OPTIONS.find((opt) => opt.id === draft.animationId) ||
@@ -246,21 +315,147 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
     }));
   };
 
-  const handleSelectShape = (shapeMode: GeneratorShapeMode) => {
+  const updateTargetKeyStyle = (patch: Partial<KeyVisualStyle>) => {
+    updateTheme((t) =>
+      applyGeneratorTargetKeyStylePatch(
+        t,
+        selectionMode,
+        effectiveSelectedKeyIds,
+        allLayoutKeys,
+        patch
+      )
+    );
+  };
+
+  const handleSelectShapeOption = (shape: KeyShapeType, recommendedRadius: number) => {
+    const mappedMode: GeneratorShapeMode =
+      shape === 'rectangle' || shape === 'pixel_3d'
+        ? 'square'
+        : shape === 'wave_arch' || shape === 'squircle_pro'
+        ? 'arch'
+        : 'rounded';
     setPreviewApplied(false);
     setDraft((prev) => ({
       ...prev,
-      shapeMode,
-      theme: applyShapePresetToTheme(prev.theme, shapeMode),
+      shapeMode: mappedMode,
+      theme: {
+        ...prev.theme,
+        keyShape: shape,
+        keyStyle: {
+          ...prev.theme.keyStyle,
+          cornerRadius: recommendedRadius,
+        },
+      },
     }));
   };
 
-  const handleSelectKeyColor = (hex: string) => {
-    updateTheme((t) => applyKeyColorToTheme(t, hex));
+  const handleSelectKeyColor = (rawHex: string) => {
+    const { specialKeyBgColor, ...keyPatch } = buildHarmonizedKeyPatch(
+      rawHex,
+      resolvedTargetKeyStyle.backgroundColor,
+      resolvedTargetKeyStyle.shadowColor
+    );
+    if (selectionMode === 'all') {
+      updateTheme((t) => ({
+        ...t,
+        specialKeyBgColor,
+        keyStyle: {
+          ...t.keyStyle,
+          ...keyPatch,
+        },
+      }));
+      return;
+    }
+    updateTargetKeyStyle(keyPatch);
   };
 
-  const handleSelectTextColor = (hex: string) => {
-    updateTheme((t) => applyTextColorToTheme(t, hex));
+  const handleSelectTextColor = (rawHex: string) => {
+    const nextTextColor = replaceColorRgbPreservingAlpha(
+      resolvedTargetKeyStyle.textColor,
+      rawHex,
+      '#FFFFFF'
+    );
+    if (selectionMode === 'all') {
+      updateTheme((t) => ({
+        ...t,
+        specialKeyTextColor: nextTextColor,
+        keyStyle: {
+          ...t.keyStyle,
+          textColor: nextTextColor,
+        },
+      }));
+      return;
+    }
+    updateTargetKeyStyle({ textColor: nextTextColor });
+  };
+
+  const handleSelectKsColor = (rawHex: string) => {
+    const nextShadowColor = replaceColorRgbPreservingAlpha(
+      resolvedTargetKeyStyle.shadowColor,
+      rawHex,
+      '#1D63FF'
+    );
+    updateTargetKeyStyle({ shadowColor: nextShadowColor });
+  };
+
+  const handleSelectTsColor = (rawHex: string) => {
+    const nextTextShadowColor = replaceColorRgbPreservingAlpha(
+      resolvedTargetKeyStyle.textShadowColor,
+      rawHex,
+      '#0F172A'
+    );
+    updateTargetKeyStyle({ textShadowColor: nextTextShadowColor });
+  };
+
+  const handleSelectionModeChange = (mode: GeneratorKeySelectionMode) => {
+    setSelectionMode(mode);
+    if ((mode === 'single' || mode === 'multi') && selectedKeyIds.length === 0) {
+      const firstId = allLayoutKeys[0]?.id;
+      if (firstId) setSelectedKeyIds([firstId]);
+    }
+  };
+
+  const handleCopyKeyStyle = () => {
+    const primaryId = effectiveSelectedKeyIds[0];
+    const primaryKey = allLayoutKeys.find((k) => k.id === primaryId);
+    const copied: Partial<KeyVisualStyle> = {
+      ...(selectionMode === 'single' || selectionMode === 'multi'
+        ? draft.theme.perKeyStyles?.[primaryId] ?? resolvedTargetKeyStyle
+        : resolvedTargetKeyStyle),
+    };
+    setCopiedKeyStyle(copied);
+    showStatus(
+      selectionMode === 'all'
+        ? 'Copied global key style.'
+        : `Copied key style from "${primaryKey?.label || 'Key'}".`
+    );
+  };
+
+  const handlePasteKeyStyle = () => {
+    if (!copiedKeyStyle) {
+      showStatus('Click "Copy Key Style" on a key first.');
+      return;
+    }
+    updateTargetKeyStyle(copiedKeyStyle);
+    showStatus(
+      selectionMode === 'all'
+        ? 'Pasted style to all keys.'
+        : selectionMode === 'special'
+        ? 'Pasted style to special keys.'
+        : `Pasted style to ${effectiveSelectedKeyIds.length} selected key(s).`
+    );
+  };
+
+  const handleResetSelectedKey = () => {
+    if (selectionMode === 'all') {
+      updateTheme((t) => clearAllGeneratorPerKeyOverrides(t));
+      showStatus('Cleared all per-key overrides.');
+      return;
+    }
+    updateTheme((t) =>
+      resetSelectedGeneratorKeys(t, selectionMode, effectiveSelectedKeyIds, allLayoutKeys)
+    );
+    showStatus('Reset selected key(s) back to global style.');
   };
 
   const handleSelectAnimation = (animId: string) => {
@@ -278,6 +473,18 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
   };
 
   const triggerPreviewKeyTap = (key: KeyboardKey) => {
+    if (selectionMode === 'single') {
+      setSelectedKeyIds([key.id]);
+    } else if (selectionMode === 'multi') {
+      setSelectedKeyIds((prev) =>
+        prev.includes(key.id)
+          ? prev.length > 1
+            ? prev.filter((id) => id !== key.id)
+            : prev
+          : [...prev, key.id]
+      );
+    }
+
     setTappedKeyId(key.id);
     setBurstNonce((n) => n + 1);
     if (state.sound.enabled) {
@@ -312,21 +519,54 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    const lowerName = file.name.toLowerCase();
     try {
+      if (
+        lowerName.endsWith('.json') ||
+        file.type === 'application/json'
+      ) {
+        const text = await file.text();
+        JSON.parse(text);
+        updateTheme((t) => ({
+          ...t,
+          defaultBackground: {
+            ...t.defaultBackground,
+            type: 'lottie',
+            lottieJson: text,
+            lottieName: file.name,
+            overlayOpacity: t.defaultBackground.overlayOpacity ?? 0.25,
+          },
+        }));
+        showStatus(`Lottie animation "${file.name}" loaded.`);
+        return;
+      }
+
       const dataUrl = await fileToDataUrl(file);
-      const isGif = file.type === 'image/gif' || file.name.toLowerCase().endsWith('.gif');
+      const isVideo =
+        file.type.startsWith('video/') ||
+        lowerName.endsWith('.mp4') ||
+        lowerName.endsWith('.webm') ||
+        lowerName.endsWith('.mov');
+      const isGif = file.type === 'image/gif' || lowerName.endsWith('.gif');
+
       updateTheme((t) => ({
         ...t,
         defaultBackground: {
           ...t.defaultBackground,
-          type: isGif ? 'gif' : 'image',
+          type: isVideo ? 'video' : isGif ? 'gif' : 'image',
           mediaUrl: dataUrl,
           overlayOpacity: t.defaultBackground.overlayOpacity ?? 0.25,
         },
       }));
-      showStatus(`Background image "${file.name}" loaded.`);
+      showStatus(
+        isVideo
+          ? `Background video "${file.name}" loaded.`
+          : isGif
+          ? `Animated GIF "${file.name}" loaded.`
+          : `Background photo "${file.name}" loaded.`
+      );
     } catch {
-      showStatus('Could not load background image.');
+      showStatus('Could not load background media file.');
     }
   };
 
@@ -347,15 +587,11 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
         customFonts: [...(prev.customFonts ?? []), ...imported],
       }));
       const primary = imported[0];
-      updateTheme((t) => ({
-        ...t,
-        keyStyle: {
-          ...t.keyStyle,
-          customFontId: primary.id,
-          customFontName: primary.name,
-          fontFamily: undefined,
-        },
-      }));
+      updateTargetKeyStyle({
+        customFontId: primary.id,
+        customFontName: primary.name,
+        fontFamily: undefined,
+      });
       showStatus(`Font "${primary.name}" loaded and applied to preview.`);
     } catch {
       showStatus('Failed to load custom font.');
@@ -364,6 +600,9 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
 
   const handleReset = () => {
     setDraft(createDefaultGeneratorDraft());
+    setSelectionMode('all');
+    setSelectedKeyIds([]);
+    setCopiedKeyStyle(null);
     setActiveSubTab('keys');
     setPreviewApplied(false);
     setDemoAnimNonce((n) => n + 1);
@@ -404,9 +643,44 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
     );
   };
 
-  const currentKeyColor = normalizeHex(draft.theme.keyStyle.backgroundColor, '#1D63FF');
-  const currentTextColor = normalizeHex(draft.theme.keyStyle.textColor, '#FFFFFF');
-  const previewRowHeightPx = Math.max(28, Math.round((draft.heightPercent / 100) * 38));
+  // Extracted RGBA color + opacity metrics for current target (All Keys / Special / Single / Multi)
+  const keyColorParsed = extractColorAndAlpha(resolvedTargetKeyStyle.backgroundColor, '#1D63FF');
+  const textColorParsed = extractColorAndAlpha(resolvedTargetKeyStyle.textColor, '#FFFFFF');
+  const ksColorParsed = extractColorAndAlpha(resolvedTargetKeyStyle.shadowColor, '#1D63FF');
+  const tsColorParsed = extractColorAndAlpha(resolvedTargetKeyStyle.textShadowColor, '#0F172A');
+
+  const keyOpacityPct = Math.round(keyColorParsed.alpha01 * 100);
+  const textOpacityPct = Math.round(textColorParsed.alpha01 * 100);
+  const ksOpacityPct = Math.round(ksColorParsed.alpha01 * 100);
+  const tsOpacityPct = Math.round(tsColorParsed.alpha01 * 100);
+
+  const customPerKeyCount = Object.keys(draft.theme.perKeyStyles ?? {}).length;
+  const activeKeyShape: KeyShapeType = draft.theme.keyShape ?? 'standard';
+  const targetCornerRadius = resolvedTargetKeyStyle.cornerRadius ?? 9;
+  const targetFontSize =
+    selectionMode === 'all' ? draft.fontSizePx : resolvedTargetKeyStyle.fontSize ?? draft.fontSizePx;
+  const targetMarginLeft =
+    selectionMode === 'all'
+      ? draft.keyMarginLeftPx
+      : resolvedTargetKeyStyle.marginLeftPx ?? draft.keyMarginLeftPx;
+  const targetMarginRight =
+    selectionMode === 'all'
+      ? draft.keyMarginRightPx
+      : resolvedTargetKeyStyle.marginRightPx ?? draft.keyMarginRightPx;
+  const targetKeyHeightPct =
+    selectionMode === 'all' || !resolvedTargetKeyStyle.heightOverride
+      ? draft.heightPercent
+      : Math.max(75, Math.min(140, Math.round((resolvedTargetKeyStyle.heightOverride / 48) * 100)));
+
+  const targetSummaryLabel = useMemo(() => {
+    if (selectionMode === 'all') return 'All Keys';
+    if (selectionMode === 'special') return 'Special Keys';
+    if (selectionMode === 'single') {
+      const k = allLayoutKeys.find((item) => item.id === effectiveSelectedKeyIds[0]);
+      return `Single: "${k?.label || 'Key'}"`;
+    }
+    return `Multi: ${effectiveSelectedKeyIds.length} Key(s)`;
+  }, [selectionMode, allLayoutKeys, effectiveSelectedKeyIds]);
 
   const bgPreviewStyle: React.CSSProperties = useMemo(() => {
     const bg = draft.theme.defaultBackground;
@@ -510,8 +784,8 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
           <div
             className="absolute top-2 right-3 z-30 px-2.5 py-0.5 rounded-lg text-xs font-extrabold shadow-lg border border-white/40 pointer-events-none"
             style={{
-              backgroundColor: currentKeyColor,
-              color: currentTextColor,
+              backgroundColor: keyColorParsed.hex,
+              color: textColorParsed.hex,
             }}
           >
             {lastTypedChar}
@@ -598,8 +872,13 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
 
         {/* Interactive Keyboard Keys Grid */}
         <div
-          className="relative z-10 p-2 flex flex-col"
-          style={{ gap: `${draft.verticalGapPx}px` }}
+          className="relative z-10 px-2 flex flex-col mx-auto transition-all"
+          style={{
+            width: `${Math.max(60, Math.min(100, draft.keyWidthScale))}%`,
+            gap: `${draft.verticalGapPx}px`,
+            paddingTop: `${Math.max(4, draft.layoutMarginTopPx)}px`,
+            paddingBottom: `${Math.max(4, draft.layoutMarginBottomPx)}px`,
+          }}
         >
           {activeLayout.rows.map((row) => (
             <div
@@ -612,37 +891,83 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                 const isEnter = key.role === 'enter';
                 const isSpace = key.role === 'space';
                 const isPressed = tappedKeyId === key.id;
+
+                const perKeyOverride = draft.theme.perKeyStyles?.[key.id];
+                const mergedStyle: KeyVisualStyle = {
+                  ...draft.theme.keyStyle,
+                  ...(perKeyOverride ?? {}),
+                };
+
+                const isSelectedTarget =
+                  (selectionMode === 'single' || selectionMode === 'multi') &&
+                  effectiveSelectedKeyIds.includes(key.id);
+
                 const shapePatch = getKeyShapeStylePatch(
                   draft.theme.keyShape,
-                  draft.theme.keyStyle,
+                  mergedStyle,
                   draft.theme.accentColor,
                   key,
                   isPressed
                 );
 
-                const bg = isEnter
-                  ? draft.theme.accentColor
-                  : isSpecial
-                  ? draft.theme.specialKeyBgColor
-                  : draft.theme.keyStyle.backgroundColor;
+                const hasOverrideBg = Boolean(perKeyOverride?.backgroundColor);
+                const bg =
+                  isEnter && !hasOverrideBg
+                    ? draft.theme.accentColor
+                    : isSpecial && !hasOverrideBg
+                    ? draft.theme.specialKeyBgColor
+                    : mergedStyle.backgroundColor;
 
-                const backgroundCss = isSpace
-                  ? `linear-gradient(90deg, #14B8A6 0%, ${currentKeyColor} 55%, #4F46E5 100%)`
-                  : isEnter
-                  ? `linear-gradient(180deg, #22C55E 0%, #16A34A 100%)`
-                  : !isSpecial && draft.theme.keyStyle.useGradient
-                  ? `linear-gradient(${draft.theme.keyStyle.gradientAngle ?? 165}deg, ${
-                      draft.theme.keyStyle.gradientFrom || bg
-                    }, ${draft.theme.keyStyle.gradientTo || bg})`
-                  : undefined;
+                const hasOverrideText = Boolean(perKeyOverride?.textColor);
+                const fg =
+                  isEnter && !hasOverrideText
+                    ? '#FFFFFF'
+                    : isSpecial && !hasOverrideText
+                    ? draft.theme.specialKeyTextColor
+                    : mergedStyle.textColor;
 
-                const fg = isEnter
-                  ? '#FFFFFF'
-                  : isSpecial
-                  ? draft.theme.specialKeyTextColor
-                  : currentTextColor;
+                const backgroundCss =
+                  isSpace && !hasOverrideBg
+                    ? `linear-gradient(90deg, #14B8A6 0%, ${mergedStyle.backgroundColor} 55%, #4F46E5 100%)`
+                    : isEnter && !hasOverrideBg
+                    ? `linear-gradient(180deg, #22C55E 0%, #16A34A 100%)`
+                    : (!isSpecial || hasOverrideBg) && mergedStyle.useGradient
+                    ? `linear-gradient(${mergedStyle.gradientAngle ?? 165}deg, ${
+                        mergedStyle.gradientFrom || bg
+                      }, ${mergedStyle.gradientTo || bg})`
+                    : mergedStyle.glossy
+                    ? 'linear-gradient(180deg, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0) 52%, rgba(0,0,0,0.12) 100%)'
+                    : undefined;
 
-                const depth = shapePatch.extraDepthPx ?? draft.theme.keyStyle.keyDepth3dPx ?? 2;
+                const depth = shapePatch.extraDepthPx ?? mergedStyle.keyDepth3dPx ?? 2;
+                const keyShadowRadius = mergedStyle.shadowRadius ?? 8;
+                const keyShadowColor = mergedStyle.shadowColor || 'rgba(15, 23, 42, 0.35)';
+                const keyTextShadowRadius = mergedStyle.textShadowRadius ?? 0;
+                const keyTextShadowColor = mergedStyle.textShadowColor || 'rgba(15, 23, 42, 0.45)';
+
+                const keyHeightPx = mergedStyle.heightOverride
+                  ? Math.max(26, Math.round((mergedStyle.heightOverride / 48) * 38))
+                  : Math.max(28, Math.round((draft.heightPercent / 100) * 38));
+
+                const keyLeftMargin = mergedStyle.marginLeftPx ?? draft.keyMarginLeftPx;
+                const keyRightMargin = mergedStyle.marginRightPx ?? draft.keyMarginRightPx;
+                const customCssObj = parseCustomCss(mergedStyle.customCss || '');
+
+                const boxShadowList = [
+                  `0 3px ${keyShadowRadius}px ${keyShadowColor}`,
+                ];
+                if (depth > 0) {
+                  boxShadowList.unshift(`0 ${depth}px 0 ${mergedStyle.keyDepthColor || '#0F172A'}`);
+                }
+                if (mergedStyle.glossy) {
+                  boxShadowList.push('inset 0 1px 0 rgba(255,255,255,0.42)');
+                }
+                if (shapePatch.boxShadowExtra) {
+                  boxShadowList.push(shapePatch.boxShadowExtra);
+                }
+
+                const keyFontFam = resolveKeyFontFamily(mergedStyle, state.customFonts ?? []) || resolvedFontFamily;
+                const effectiveKeyFontPx = mergedStyle.fontSize || draft.fontSizePx;
 
                 return (
                   <button
@@ -650,31 +975,50 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                     type="button"
                     onClick={() => triggerPreviewKeyTap(key)}
                     style={{
-                      flex: `${key.width ?? 1} 1 0%`,
-                      height: `${previewRowHeightPx}px`,
-                      backgroundColor: backgroundCss ? undefined : bg,
+                      flex: mergedStyle.widthOverride
+                        ? `0 0 ${mergedStyle.widthOverride}px`
+                        : `${key.width ?? 1} 1 0%`,
+                      height: `${keyHeightPx}px`,
+                      marginLeft: keyLeftMargin > 0 ? `${keyLeftMargin}px` : undefined,
+                      marginRight: keyRightMargin > 0 ? `${keyRightMargin}px` : undefined,
+                      backgroundColor: bg,
                       backgroundImage: backgroundCss,
                       color: fg,
-                      fontFamily: resolvedFontFamily,
-                      fontSize: `${isSpace ? Math.max(12, draft.fontSizePx - 1) : draft.fontSizePx}px`,
-                      fontWeight: draft.theme.keyStyle.fontWeight ?? 700,
+                      opacity: mergedStyle.opacity ?? 1,
+                      backdropFilter: mergedStyle.backdropBlurPx
+                        ? `blur(${mergedStyle.backdropBlurPx}px)`
+                        : undefined,
+                      fontFamily: keyFontFam,
+                      fontSize: `${isSpace ? Math.max(12, effectiveKeyFontPx - 1) : effectiveKeyFontPx}px`,
+                      fontWeight: mergedStyle.fontWeight ?? 700,
                       borderRadius: shapePatch.borderRadius,
                       clipPath: shapePatch.clipPath,
                       border:
                         shapePatch.borderOverride ||
-                        `${draft.theme.keyStyle.borderWidth ?? 1}px solid ${
-                          draft.theme.keyStyle.borderColor || 'rgba(147, 197, 253, 0.55)'
+                        `${mergedStyle.borderWidth ?? 1}px solid ${
+                          mergedStyle.borderColor || 'rgba(147, 197, 253, 0.55)'
                         }`,
-                      boxShadow: depth
-                        ? `0 ${depth}px 0 ${
-                            draft.theme.keyStyle.keyDepthColor || '#0F172A'
-                          }, 0 4px 10px rgba(15, 23, 42, 0.35)`
-                        : '0 2px 6px rgba(15, 23, 42, 0.35)',
+                      boxShadow: boxShadowList.join(', '),
+                      textShadow:
+                        keyTextShadowRadius > 0
+                          ? `0 1px ${keyTextShadowRadius}px ${keyTextShadowColor}`
+                          : undefined,
+                      ...customCssObj,
                     }}
                     className={`relative flex items-center justify-center px-0.5 leading-none transition-transform overflow-visible select-none ${
                       isPressed ? activeAnimOption.cssAnimClass : ''
+                    } ${
+                      isSelectedTarget
+                        ? 'ring-2 ring-amber-300 ring-offset-1 ring-offset-[#0B1230] z-20'
+                        : ''
                     }`}
                   >
+                    {perKeyOverride && (
+                      <span
+                        className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-amber-300 shadow z-20 pointer-events-none"
+                        title="Custom per-key style"
+                      />
+                    )}
                     {key.role === 'lang' ? (
                       <Globe className="w-4 h-4" />
                     ) : key.role === 'backspace' ? (
@@ -692,7 +1036,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                       <KeyPressBurstOverlay
                         effect={draft.pressEffect}
                         nonce={burstNonce}
-                        accentColor={currentKeyColor}
+                        accentColor={keyColorParsed.hex}
                         glow01={0.8}
                         sizeScale={1}
                         particleCount={6}
@@ -740,36 +1084,139 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
       <div className="px-3 sm:px-5 py-3.5 space-y-3.5">
         {activeSubTab === 'keys' && (
           <div className="space-y-3">
-            {/* Key Shape Row */}
-            <div className="flex items-center gap-2 sm:gap-3">
-              <span className="text-[11px] sm:text-[13px] font-semibold text-slate-100 w-20 sm:w-28 shrink-0 whitespace-nowrap">
-                Key Shape :
-              </span>
-              <div className="flex-1 grid grid-cols-3 gap-1.5 sm:gap-2">
+            {/* Per-Key Color & Design Horizontal Scroll Bar directly above Key Shape */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2 text-[11px]">
+                <span className="font-bold text-sky-200">
+                  Per-Key Color &amp; Design ·{' '}
+                  <span className="text-amber-300">{targetSummaryLabel}</span>
+                </span>
+                {(selectionMode === 'single' || selectionMode === 'multi') && (
+                  <span className="text-slate-300">Tap keys above to select</span>
+                )}
+              </div>
+
+              <div
+                data-testid="per-key-toolbar"
+                className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar"
+              >
                 {(
                   [
-                    { id: 'rounded', label: 'Rounded', glyphCls: 'rounded-[5px]' },
-                    { id: 'square', label: 'Square', glyphCls: 'rounded-[2px]' },
-                    { id: 'arch', label: 'Arch', glyphCls: 'rounded-t-full rounded-b-[2px]' },
-                  ] as const
-                ).map((shape) => {
-                  const active = draft.shapeMode === shape.id;
+                    { id: 'single', label: 'Single Key' },
+                    { id: 'multi', label: 'Multi-Select' },
+                    { id: 'special', label: 'Special Keys' },
+                    { id: 'all', label: 'All Keys' },
+                  ] as Array<{ id: GeneratorKeySelectionMode; label: string }>
+                ).map((modeBtn) => {
+                  const active = selectionMode === modeBtn.id;
                   return (
                     <button
-                      key={shape.id}
+                      key={modeBtn.id}
                       type="button"
-                      onClick={() => handleSelectShape(shape.id)}
-                      className={`min-h-[38px] sm:min-h-[40px] px-1.5 sm:px-2 py-1 rounded-xl flex items-center justify-center gap-1 sm:gap-1.5 text-[11px] sm:text-xs font-bold border transition-all whitespace-nowrap ${
+                      onClick={() => handleSelectionModeChange(modeBtn.id)}
+                      className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border whitespace-nowrap shrink-0 transition-all ${
                         active
-                          ? 'bg-gradient-to-b from-sky-500/40 to-blue-600/40 border-sky-400 text-white shadow-[0_0_12px_rgba(56,189,248,0.4)]'
-                          : 'bg-[#19245A]/80 border-indigo-400/25 text-slate-200 hover:bg-[#223072]'
+                          ? 'bg-gradient-to-b from-sky-400 to-blue-600 text-white border-sky-200 shadow-[0_3px_10px_rgba(56,189,248,0.4)]'
+                          : 'bg-[#19245A] text-slate-200 border-indigo-400/30 hover:bg-[#223072]'
                       }`}
                     >
-                      <span
-                        className={`w-3.5 h-3 sm:w-4 sm:h-3.5 bg-white inline-block shrink-0 ${shape.glyphCls}`}
-                        aria-hidden="true"
-                      />
-                      <span>{shape.label}</span>
+                      {modeBtn.label}
+                    </button>
+                  );
+                })}
+
+                <span className="w-px h-5 bg-indigo-400/30 mx-0.5 shrink-0" aria-hidden="true" />
+
+                <button
+                  type="button"
+                  onClick={handleCopyKeyStyle}
+                  className="px-2.5 py-1.5 rounded-xl bg-[#19245A] hover:bg-[#24347D] border border-indigo-300/35 text-xs font-bold text-slate-100 inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
+                >
+                  <ClipboardCopy className="w-3.5 h-3.5 text-sky-300" />
+                  Copy Key Style
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handlePasteKeyStyle}
+                  className={`px-2.5 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${
+                    copiedKeyStyle
+                      ? 'bg-emerald-500/25 hover:bg-emerald-500/40 border-emerald-400/60 text-emerald-100'
+                      : 'bg-[#151F4F] border-indigo-400/20 text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <ClipboardPaste className="w-3.5 h-3.5" />
+                  Paste to Selected
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleResetSelectedKey}
+                  className="px-2.5 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/45 text-xs font-bold text-rose-100 inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Reset Key
+                </button>
+
+                {customPerKeyCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      updateTheme((t) => clearAllGeneratorPerKeyOverrides(t));
+                      showStatus(`Cleared ${customPerKeyCount} per-key override(s).`);
+                    }}
+                    className="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-xs font-bold text-amber-200 inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
+                  >
+                    <Layers className="w-3.5 h-3.5" />
+                    Clear ({customPerKeyCount})
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Key Shape Gallery Matching Theme Editor Studio */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] sm:text-[13px] font-semibold text-slate-100 whitespace-nowrap">
+                  Key Shape :
+                </span>
+                <span className="text-[11px] font-bold text-emerald-300">
+                  {KEY_SHAPE_OPTIONS.find((k) => k.id === activeKeyShape)?.label ?? 'সাধারণ'}
+                </span>
+              </div>
+
+              <div
+                data-testid="key-shape-gallery"
+                className="flex items-stretch gap-2 overflow-x-auto pb-1.5 no-scrollbar"
+              >
+                {KEY_SHAPE_OPTIONS.map((opt) => {
+                  const active = activeKeyShape === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => handleSelectShapeOption(opt.id, opt.recommendedRadius)}
+                      className={`w-[104px] shrink-0 rounded-2xl p-1.5 flex flex-col items-center transition-all ${
+                        active
+                          ? 'border-2 border-emerald-400 bg-emerald-500/20 shadow-[0_0_12px_rgba(16,185,129,0.4)]'
+                          : 'border border-indigo-400/30 bg-[#152052]/90 hover:border-sky-300/60 hover:bg-[#1D2B6A]'
+                      }`}
+                    >
+                      <KeyShapeThumbnail shape={opt.id} selected={active} heightClass="h-14" />
+                      <div className="mt-1.5 flex items-center justify-center gap-1 w-full">
+                        {active && (
+                          <span className="w-3.5 h-3.5 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0">
+                            <Check className="w-2.5 h-2.5 stroke-[3]" />
+                          </span>
+                        )}
+                        <span
+                          className={`text-[10px] font-bold truncate ${
+                            active ? 'text-emerald-200' : 'text-slate-100'
+                          }`}
+                        >
+                          {opt.label}
+                        </span>
+                      </div>
                     </button>
                   );
                 })}
@@ -783,7 +1230,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
               </span>
               <div className="flex-1 grid grid-cols-7 gap-1.5">
                 {GENERATOR_KEY_COLORS.map((swatch) => {
-                  const selected = currentKeyColor === swatch.hex;
+                  const selected = keyColorParsed.hex === swatch.hex;
                   return (
                     <button
                       key={swatch.hex}
@@ -811,7 +1258,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                   <input
                     type="color"
                     aria-label="Custom key color"
-                    value={currentKeyColor}
+                    value={keyColorParsed.hex}
                     onChange={(e) => handleSelectKeyColor(e.target.value)}
                     className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
                   />
@@ -826,7 +1273,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
               </span>
               <div className="flex-1 grid grid-cols-7 gap-1.5">
                 {GENERATOR_TEXT_COLORS.map((swatch) => {
-                  const selected = currentTextColor === swatch.hex;
+                  const selected = textColorParsed.hex === swatch.hex;
                   return (
                     <button
                       key={swatch.hex}
@@ -851,12 +1298,200 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                   <input
                     type="color"
                     aria-label="Custom text color"
-                    value={currentTextColor}
+                    value={textColorParsed.hex}
                     onChange={(e) => handleSelectTextColor(e.target.value)}
                     className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
                   />
                 </label>
               </div>
+            </div>
+
+            {/* KS Color: (Key Shadow Color) */}
+            <div className="flex items-center gap-2 sm:gap-3">
+              <span className="text-[11px] sm:text-[13px] font-semibold text-slate-100 w-20 sm:w-28 shrink-0 whitespace-nowrap">
+                KS Color:
+              </span>
+              <div className="flex-1 grid grid-cols-7 gap-1.5">
+                {GENERATOR_KS_COLORS.map((swatch) => {
+                  const selected = ksColorParsed.hex === swatch.hex;
+                  return (
+                    <button
+                      key={swatch.hex}
+                      type="button"
+                      onClick={() => handleSelectKsColor(swatch.hex)}
+                      aria-label={`KS color ${swatch.label}`}
+                      style={{ backgroundColor: swatch.hex }}
+                      className={`w-full h-7 sm:h-8 rounded-lg transition-transform hover:scale-105 ${
+                        selected
+                          ? 'ring-2 ring-amber-300 ring-offset-2 ring-offset-[#10183E]'
+                          : 'border border-white/25'
+                      }`}
+                    />
+                  );
+                })}
+
+                <label
+                  title="Custom KS color"
+                  className="relative w-full h-7 sm:h-8 rounded-lg bg-[#1A245B] border border-indigo-300/45 flex items-center justify-center cursor-pointer hover:bg-[#24327B] transition-colors"
+                >
+                  <Plus className="w-4 h-4 text-white pointer-events-none" />
+                  <input
+                    type="color"
+                    aria-label="Custom KS color"
+                    value={ksColorParsed.hex}
+                    onChange={(e) => handleSelectKsColor(e.target.value)}
+                    className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                  />
+                </label>
+              </div>
+            </div>
+
+            {/* TS Color: (Text Shadow Color) */}
+            <div className="flex items-center gap-2 sm:gap-3">
+              <span className="text-[11px] sm:text-[13px] font-semibold text-slate-100 w-20 sm:w-28 shrink-0 whitespace-nowrap">
+                TS Color:
+              </span>
+              <div className="flex-1 grid grid-cols-7 gap-1.5">
+                {GENERATOR_TS_COLORS.map((swatch) => {
+                  const selected = tsColorParsed.hex === swatch.hex;
+                  return (
+                    <button
+                      key={swatch.hex}
+                      type="button"
+                      onClick={() => handleSelectTsColor(swatch.hex)}
+                      aria-label={`TS color ${swatch.label}`}
+                      style={{ backgroundColor: swatch.hex }}
+                      className={`w-full h-7 sm:h-8 rounded-lg transition-transform hover:scale-105 ${
+                        selected
+                          ? 'ring-2 ring-cyan-300 ring-offset-2 ring-offset-[#10183E]'
+                          : 'border border-white/25'
+                      }`}
+                    />
+                  );
+                })}
+
+                <label
+                  title="Custom TS color"
+                  className="relative w-full h-7 sm:h-8 rounded-lg bg-[#1A245B] border border-indigo-300/45 flex items-center justify-center cursor-pointer hover:bg-[#24327B] transition-colors"
+                >
+                  <Plus className="w-4 h-4 text-white pointer-events-none" />
+                  <input
+                    type="color"
+                    aria-label="Custom TS color"
+                    value={tsColorParsed.hex}
+                    onChange={(e) => handleSelectTsColor(e.target.value)}
+                    className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                  />
+                </label>
+              </div>
+            </div>
+
+            {/* 4 Color Opacity Sliders (Key Color, KS Color, Text Color, TS Color) */}
+            <div className="bg-[#121B47]/80 border border-indigo-400/25 rounded-2xl p-3 space-y-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
+                <Droplets className="w-3.5 h-3.5" />
+                Color Opacity Controls
+              </span>
+              <SliderStepperRow
+                id="gen-key-color-opacity"
+                label="Key Color Opacity"
+                value={keyOpacityPct}
+                min={0}
+                max={100}
+                unit="%"
+                icon={<Droplets className="w-3.5 h-3.5" />}
+                onChange={(pct) => {
+                  const nextBg = applyAlphaToColor(resolvedTargetKeyStyle.backgroundColor, pct, '#1D63FF');
+                  const nextFrom = resolvedTargetKeyStyle.gradientFrom
+                    ? applyAlphaToColor(resolvedTargetKeyStyle.gradientFrom, pct, '#1D63FF')
+                    : undefined;
+                  const nextTo = resolvedTargetKeyStyle.gradientTo
+                    ? applyAlphaToColor(resolvedTargetKeyStyle.gradientTo, pct, '#1E1B4B')
+                    : undefined;
+                  updateTargetKeyStyle({
+                    backgroundColor: nextBg,
+                    ...(nextFrom ? { gradientFrom: nextFrom } : {}),
+                    ...(nextTo ? { gradientTo: nextTo } : {}),
+                  });
+                }}
+              />
+              <SliderStepperRow
+                id="gen-ks-color-opacity"
+                label="KS Color Opacity"
+                value={ksOpacityPct}
+                min={0}
+                max={100}
+                unit="%"
+                icon={<Droplets className="w-3.5 h-3.5" />}
+                onChange={(pct) =>
+                  updateTargetKeyStyle({
+                    shadowColor: applyAlphaToColor(resolvedTargetKeyStyle.shadowColor, pct, '#1D63FF'),
+                  })
+                }
+              />
+              <SliderStepperRow
+                id="gen-text-color-opacity"
+                label="Text Color Opacity"
+                value={textOpacityPct}
+                min={0}
+                max={100}
+                unit="%"
+                icon={<Droplets className="w-3.5 h-3.5" />}
+                onChange={(pct) => {
+                  const nextTxt = applyAlphaToColor(resolvedTargetKeyStyle.textColor, pct, '#FFFFFF');
+                  if (selectionMode === 'all') {
+                    updateTheme((t) => ({
+                      ...t,
+                      specialKeyTextColor: nextTxt,
+                      keyStyle: { ...t.keyStyle, textColor: nextTxt },
+                    }));
+                  } else {
+                    updateTargetKeyStyle({ textColor: nextTxt });
+                  }
+                }}
+              />
+              <SliderStepperRow
+                id="gen-ts-color-opacity"
+                label="TS Color Opacity"
+                value={tsOpacityPct}
+                min={0}
+                max={100}
+                unit="%"
+                icon={<Droplets className="w-3.5 h-3.5" />}
+                onChange={(pct) =>
+                  updateTargetKeyStyle({
+                    textShadowColor: applyAlphaToColor(
+                      resolvedTargetKeyStyle.textShadowColor,
+                      pct,
+                      '#0F172A'
+                    ),
+                  })
+                }
+              />
+            </div>
+
+            {/* Key Shadow Radius & Text Shadow Radius */}
+            <div className="bg-[#121B47]/80 border border-indigo-400/25 rounded-2xl p-3 space-y-2">
+              <SliderStepperRow
+                id="gen-key-shadow-radius"
+                label="Key Shadow Radius"
+                value={resolvedTargetKeyStyle.shadowRadius ?? 8}
+                min={0}
+                max={24}
+                unit="px"
+                icon={<Sparkles className="w-3.5 h-3.5" />}
+                onChange={(val) => updateTargetKeyStyle({ shadowRadius: val })}
+              />
+              <SliderStepperRow
+                id="gen-text-shadow-radius"
+                label="Text Shadow Radius"
+                value={resolvedTargetKeyStyle.textShadowRadius ?? 2}
+                min={0}
+                max={16}
+                unit="px"
+                icon={<Type className="w-3.5 h-3.5" />}
+                onChange={(val) => updateTargetKeyStyle({ textShadowRadius: val })}
+              />
             </div>
 
             {/* Background Preview Strip Row */}
@@ -884,21 +1519,8 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
             {/* Divider */}
             <div className="h-px bg-indigo-400/20 my-1" />
 
-            {/* 4 Sliders with Stepper Readouts */}
+            {/* Geometry, Gaps, Font Size, Width/Height/Margins & Corner Radius Sliders */}
             <div className="space-y-2.5">
-              <SliderStepperRow
-                id="gen-key-height"
-                label="Key Height"
-                value={draft.heightPercent}
-                min={75}
-                max={140}
-                unit="%"
-                icon={<span className="text-xs font-serif font-bold">I</span>}
-                onChange={(val) => {
-                  setPreviewApplied(false);
-                  setDraft((prev) => ({ ...prev, heightPercent: val }));
-                }}
-              />
               <SliderStepperRow
                 id="gen-horizontal-gap"
                 label="Horizontal Gap"
@@ -928,20 +1550,368 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
               <SliderStepperRow
                 id="gen-font-size"
                 label="Font Size"
-                value={draft.fontSizePx}
+                value={targetFontSize}
                 min={12}
                 max={24}
                 unit="sp"
                 icon={<span className="text-[11px] font-bold">Aa</span>}
                 onChange={(val) => {
-                  setPreviewApplied(false);
-                  setDraft((prev) => ({
-                    ...prev,
-                    fontSizePx: val,
-                    theme: applyFontSizeToTheme(prev.theme, val),
-                  }));
+                  if (selectionMode === 'all') {
+                    setPreviewApplied(false);
+                    setDraft((prev) => ({
+                      ...prev,
+                      fontSizePx: val,
+                      theme: {
+                        ...prev.theme,
+                        keyStyle: { ...prev.theme.keyStyle, fontSize: val },
+                      },
+                    }));
+                  } else {
+                    updateTargetKeyStyle({ fontSize: val });
+                  }
                 }}
               />
+              <SliderStepperRow
+                id="gen-key-width"
+                label="Key Width"
+                value={
+                  selectionMode === 'all' || !resolvedTargetKeyStyle.widthOverride
+                    ? draft.keyWidthScale
+                    : Math.max(
+                        60,
+                        Math.min(140, Math.round((resolvedTargetKeyStyle.widthOverride / 34) * 100))
+                      )
+                }
+                min={60}
+                max={140}
+                unit="%"
+                icon={<MoveHorizontal className="w-4 h-4" />}
+                onChange={(val) => {
+                  if (selectionMode === 'all') {
+                    setPreviewApplied(false);
+                    setDraft((prev) => ({ ...prev, keyWidthScale: val }));
+                  } else {
+                    updateTargetKeyStyle({
+                      widthOverride: val === 100 ? undefined : Math.round((val / 100) * 34),
+                    });
+                  }
+                }}
+              />
+              <SliderStepperRow
+                id="gen-key-height"
+                label="Key Height"
+                value={targetKeyHeightPct}
+                min={75}
+                max={140}
+                unit="%"
+                icon={<span className="text-xs font-serif font-bold">I</span>}
+                onChange={(val) => {
+                  if (selectionMode === 'all') {
+                    setPreviewApplied(false);
+                    setDraft((prev) => ({ ...prev, heightPercent: val }));
+                  } else {
+                    updateTargetKeyStyle({
+                      heightOverride: val === 100 ? undefined : Math.round((val / 100) * 48),
+                    });
+                  }
+                }}
+              />
+              <SliderStepperRow
+                id="gen-key-margin-left"
+                label="Key Margin Left"
+                value={targetMarginLeft}
+                min={0}
+                max={16}
+                unit="px"
+                icon={<MoveHorizontal className="w-3.5 h-3.5" />}
+                onChange={(val) => {
+                  if (selectionMode === 'all') {
+                    setPreviewApplied(false);
+                    setDraft((prev) => ({
+                      ...prev,
+                      keyMarginLeftPx: val,
+                      theme: {
+                        ...prev.theme,
+                        keyStyle: { ...prev.theme.keyStyle, marginLeftPx: val },
+                      },
+                    }));
+                  } else {
+                    updateTargetKeyStyle({ marginLeftPx: val });
+                  }
+                }}
+              />
+              <SliderStepperRow
+                id="gen-key-margin-right"
+                label="Key Margin Right"
+                value={targetMarginRight}
+                min={0}
+                max={16}
+                unit="px"
+                icon={<MoveHorizontal className="w-3.5 h-3.5" />}
+                onChange={(val) => {
+                  if (selectionMode === 'all') {
+                    setPreviewApplied(false);
+                    setDraft((prev) => ({
+                      ...prev,
+                      keyMarginRightPx: val,
+                      theme: {
+                        ...prev.theme,
+                        keyStyle: { ...prev.theme.keyStyle, marginRightPx: val },
+                      },
+                    }));
+                  } else {
+                    updateTargetKeyStyle({ marginRightPx: val });
+                  }
+                }}
+              />
+              <SliderStepperRow
+                id="gen-layout-margin-top"
+                label="Layout Margin Top"
+                value={draft.layoutMarginTopPx}
+                min={0}
+                max={36}
+                unit="px"
+                icon={<ArrowUpDown className="w-3.5 h-3.5" />}
+                onChange={(val) => {
+                  setPreviewApplied(false);
+                  setDraft((prev) => ({ ...prev, layoutMarginTopPx: val }));
+                }}
+              />
+              <SliderStepperRow
+                id="gen-layout-margin-bottom"
+                label="Layout Margin Bottom"
+                value={draft.layoutMarginBottomPx}
+                min={0}
+                max={36}
+                unit="px"
+                icon={<ArrowUpDown className="w-3.5 h-3.5" />}
+                onChange={(val) => {
+                  setPreviewApplied(false);
+                  setDraft((prev) => ({ ...prev, layoutMarginBottomPx: val }));
+                }}
+              />
+              <SliderStepperRow
+                id="gen-key-corner-radius"
+                label="Key Corner Radius"
+                value={targetCornerRadius}
+                min={0}
+                max={24}
+                unit="px"
+                icon={<CornerUpRight className="w-3.5 h-3.5" />}
+                onChange={(val) => updateTargetKeyStyle({ cornerRadius: val })}
+              />
+            </div>
+
+            {/* Modern Key Design Section (matching Theme Editor Studio) */}
+            <div className="bg-[#121B47]/85 border border-indigo-400/30 rounded-2xl p-3 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                  <Sliders className="w-3.5 h-3.5 text-sky-300" />
+                  Modern Key Design
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateTargetKeyStyle({ useGradient: !resolvedTargetKeyStyle.useGradient })
+                  }
+                  className={`px-3 py-1 rounded-xl text-xs font-bold border transition-colors ${
+                    resolvedTargetKeyStyle.useGradient
+                      ? 'bg-emerald-500/30 text-emerald-100 border-emerald-400/60'
+                      : 'bg-[#19245A] border-indigo-400/35 text-slate-200'
+                  }`}
+                >
+                  Key Gradient: {resolvedTargetKeyStyle.useGradient ? 'ON' : 'OFF'}
+                </button>
+              </div>
+
+              {resolvedTargetKeyStyle.useGradient && (
+                <div className="grid grid-cols-3 gap-2">
+                  <label>
+                    <span className="text-[11px] font-semibold text-slate-200 block mb-0.5">
+                      Gradient Start
+                    </span>
+                    <input
+                      type="color"
+                      value={normalizeHex(resolvedTargetKeyStyle.gradientFrom, '#38BDF8')}
+                      onChange={(e) =>
+                        updateTargetKeyStyle({
+                          gradientFrom: replaceColorRgbPreservingAlpha(
+                            resolvedTargetKeyStyle.gradientFrom,
+                            e.target.value,
+                            '#38BDF8'
+                          ),
+                        })
+                      }
+                      className="w-full h-8 rounded-xl border border-indigo-300/45 cursor-pointer bg-transparent"
+                    />
+                  </label>
+                  <label>
+                    <span className="text-[11px] font-semibold text-slate-200 block mb-0.5">
+                      Gradient End
+                    </span>
+                    <input
+                      type="color"
+                      value={normalizeHex(resolvedTargetKeyStyle.gradientTo, '#1E1B4B')}
+                      onChange={(e) =>
+                        updateTargetKeyStyle({
+                          gradientTo: replaceColorRgbPreservingAlpha(
+                            resolvedTargetKeyStyle.gradientTo,
+                            e.target.value,
+                            '#1E1B4B'
+                          ),
+                        })
+                      }
+                      className="w-full h-8 rounded-xl border border-indigo-300/45 cursor-pointer bg-transparent"
+                    />
+                  </label>
+                  <label>
+                    <span className="text-[11px] font-semibold text-slate-200 block mb-0.5">
+                      Angle ({resolvedTargetKeyStyle.gradientAngle ?? 165}°)
+                    </span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={360}
+                      value={resolvedTargetKeyStyle.gradientAngle ?? 165}
+                      onChange={(e) =>
+                        updateTargetKeyStyle({ gradientAngle: Number(e.target.value) })
+                      }
+                      className="w-full accent-sky-400 mt-1 cursor-pointer"
+                    />
+                  </label>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                <label>
+                  <span className="text-[11px] font-semibold text-slate-200 block mb-0.5">
+                    Glass Blur ({resolvedTargetKeyStyle.backdropBlurPx ?? 4}px)
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={18}
+                    value={resolvedTargetKeyStyle.backdropBlurPx ?? 4}
+                    onChange={(e) =>
+                      updateTargetKeyStyle({ backdropBlurPx: Number(e.target.value) })
+                    }
+                    className="w-full accent-sky-400 cursor-pointer"
+                  />
+                </label>
+                <label>
+                  <span className="text-[11px] font-semibold text-slate-200 block mb-0.5">
+                    3D Keycap Depth ({resolvedTargetKeyStyle.keyDepth3dPx ?? 2}px)
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={10}
+                    value={resolvedTargetKeyStyle.keyDepth3dPx ?? 2}
+                    onChange={(e) =>
+                      updateTargetKeyStyle({ keyDepth3dPx: Number(e.target.value) })
+                    }
+                    className="w-full accent-sky-400 cursor-pointer"
+                  />
+                </label>
+                <label>
+                  <span className="text-[11px] font-semibold text-slate-200 block mb-0.5">
+                    Key Opacity ({Math.round((resolvedTargetKeyStyle.opacity ?? 1) * 100)}%)
+                  </span>
+                  <input
+                    type="range"
+                    min={0.15}
+                    max={1}
+                    step={0.05}
+                    value={resolvedTargetKeyStyle.opacity ?? 1}
+                    onChange={(e) => updateTargetKeyStyle({ opacity: Number(e.target.value) })}
+                    className="w-full accent-sky-400 cursor-pointer"
+                  />
+                </label>
+                <label>
+                  <span className="text-[11px] font-semibold text-slate-200 block mb-0.5">
+                    3D Lip / Border Color
+                  </span>
+                  <input
+                    type="color"
+                    value={normalizeHex(resolvedTargetKeyStyle.borderColor, '#93C5FD')}
+                    onChange={(e) =>
+                      updateTargetKeyStyle({
+                        borderColor: e.target.value,
+                        keyDepthColor: e.target.value,
+                      })
+                    }
+                    className="w-full h-8 rounded-xl border border-indigo-300/45 cursor-pointer bg-transparent"
+                  />
+                </label>
+                <label>
+                  <span className="text-[11px] font-semibold text-slate-200 block mb-0.5">
+                    Border Width ({resolvedTargetKeyStyle.borderWidth ?? 1}px)
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={4}
+                    value={resolvedTargetKeyStyle.borderWidth ?? 1}
+                    onChange={(e) =>
+                      updateTargetKeyStyle({ borderWidth: Number(e.target.value) })
+                    }
+                    className="w-full accent-sky-400 cursor-pointer"
+                  />
+                </label>
+                <label>
+                  <span className="text-[11px] font-semibold text-slate-200 block mb-0.5">
+                    Font Weight ({resolvedTargetKeyStyle.fontWeight ?? 700})
+                  </span>
+                  <input
+                    type="range"
+                    min={100}
+                    max={900}
+                    step={100}
+                    value={resolvedTargetKeyStyle.fontWeight ?? 700}
+                    onChange={(e) =>
+                      updateTargetKeyStyle({ fontWeight: Number(e.target.value) })
+                    }
+                    className="w-full accent-sky-400 cursor-pointer"
+                  />
+                </label>
+              </div>
+            </div>
+
+            {/* Glossy Look ON/OFF + Custom CSS Style */}
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                onClick={() => updateTargetKeyStyle({ glossy: !resolvedTargetKeyStyle.glossy })}
+                className={`w-full min-h-[42px] px-3.5 py-2 rounded-2xl border text-xs font-bold flex items-center justify-between transition-colors ${
+                  resolvedTargetKeyStyle.glossy
+                    ? 'bg-emerald-500/25 border-emerald-400/60 text-emerald-100'
+                    : 'bg-[#152052] border-indigo-400/30 text-slate-200'
+                }`}
+              >
+                <span>Glossy Look</span>
+                <span
+                  className={`px-2 py-0.5 rounded-lg text-[11px] font-extrabold ${
+                    resolvedTargetKeyStyle.glossy
+                      ? 'bg-emerald-500 text-white'
+                      : 'bg-slate-700 text-slate-300'
+                  }`}
+                >
+                  {resolvedTargetKeyStyle.glossy ? 'ON' : 'OFF'}
+                </span>
+              </button>
+
+              <label className="block">
+                <span className="text-xs font-semibold text-slate-100 block mb-1">
+                  Custom CSS Style ({targetSummaryLabel})
+                </span>
+                <textarea
+                  rows={2}
+                  value={resolvedTargetKeyStyle.customCss ?? ''}
+                  onChange={(e) => updateTargetKeyStyle({ customCss: e.target.value })}
+                  placeholder="border: 1px solid rgba(255,255,255,0.25); letter-spacing: 0.04em;"
+                  className="w-full rounded-2xl border border-indigo-400/40 bg-[#0D1538] px-3 py-2 text-xs font-mono-tabular text-sky-100 placeholder:text-slate-400 focus:outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-400/25"
+                />
+              </label>
             </div>
 
             {/* Key Press Animation + Animated Preview Tile */}
@@ -984,14 +1954,9 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                 <span
                   key={demoAnimNonce}
                   style={{
-                    backgroundColor: currentKeyColor,
-                    color: currentTextColor,
-                    borderRadius:
-                      draft.shapeMode === 'square'
-                        ? '4px'
-                        : draft.shapeMode === 'arch'
-                        ? '14px 14px 4px 4px'
-                        : '10px',
+                    backgroundColor: keyColorParsed.hex,
+                    color: textColorParsed.hex,
+                    borderRadius: `${targetCornerRadius}px`,
                     fontFamily: resolvedFontFamily,
                   }}
                   className={`relative w-10 h-9 flex items-center justify-center text-base font-extrabold border border-sky-200/75 shadow-[0_3px_10px_rgba(37,99,235,0.6)] ${activeAnimOption.cssAnimClass}`}
@@ -1001,7 +1966,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                     <KeyPressBurstOverlay
                       effect={draft.pressEffect}
                       nonce={demoAnimNonce}
-                      accentColor={currentKeyColor}
+                      accentColor={keyColorParsed.hex}
                       glow01={0.85}
                       sizeScale={1}
                       particleCount={6}
@@ -1017,12 +1982,12 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
           <div className="space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs sm:text-sm font-bold text-white">
-                Background Style & Cosmic Presets
+                Background Style &amp; Cosmic Presets
               </span>
               <input
                 ref={bgUploadInputRef}
                 type="file"
-                accept="image/*"
+                accept="image/*,video/*,.json,application/json"
                 onChange={handleBackgroundFileUpload}
                 className="hidden"
               />
@@ -1032,10 +1997,227 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                 className="min-h-[36px] px-3 py-1.5 rounded-xl bg-sky-500/25 hover:bg-sky-500/40 border border-sky-400/50 text-xs font-bold text-white inline-flex items-center gap-1.5 transition-colors"
               >
                 <Upload className="w-3.5 h-3.5" />
-                Upload Photo / GIF
+                Upload Photo / GIF / Video / Lottie
               </button>
             </div>
 
+            {/* Background Media Type Selector Pills */}
+            <div className="flex flex-wrap gap-1.5">
+              {BACKGROUND_MEDIA_MODES.map((mode) => {
+                const active = draft.theme.defaultBackground.type === mode.id;
+                return (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    onClick={() =>
+                      updateTheme((t) => ({
+                        ...t,
+                        defaultBackground: {
+                          ...t.defaultBackground,
+                          type: mode.id,
+                          lottieJson:
+                            mode.id === 'lottie' && !t.defaultBackground.lottieJson
+                              ? GENERATOR_LOTTIE_PRESETS[0].json
+                              : t.defaultBackground.lottieJson,
+                          lottieName:
+                            mode.id === 'lottie' && !t.defaultBackground.lottieName
+                              ? GENERATOR_LOTTIE_PRESETS[0].label
+                              : t.defaultBackground.lottieName,
+                          livePreset:
+                            mode.id === 'live_wallpaper' && !t.defaultBackground.livePreset
+                              ? 'aurora_waves'
+                              : t.defaultBackground.livePreset,
+                          animationStyle:
+                            mode.id === 'animation' && !t.defaultBackground.animationStyle
+                              ? 'aurora'
+                              : t.defaultBackground.animationStyle,
+                        },
+                      }))
+                    }
+                    className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all ${
+                      active
+                        ? 'bg-gradient-to-b from-sky-400 to-blue-600 text-white border-sky-200 shadow-sm'
+                        : 'bg-[#152052] text-slate-200 border-indigo-400/30 hover:bg-[#1E2B6B]'
+                    }`}
+                  >
+                    {mode.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Mode-Specific Controls */}
+            {draft.theme.defaultBackground.type === 'live_wallpaper' && (
+              <div className="bg-[#121B47]/80 p-3 rounded-2xl border border-indigo-400/25 space-y-2">
+                <span className="text-xs font-bold text-sky-200 flex items-center gap-1.5">
+                  <Wand2 className="w-3.5 h-3.5" />
+                  Live Wallpaper Presets
+                </span>
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+                  {LIVE_WALLPAPER_CHOICES.map((preset) => {
+                    const active =
+                      (draft.theme.defaultBackground.livePreset ?? 'aurora_waves') === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() =>
+                          updateTheme((t) => ({
+                            ...t,
+                            defaultBackground: {
+                              ...t.defaultBackground,
+                              type: 'live_wallpaper',
+                              livePreset: preset.id,
+                            },
+                          }))
+                        }
+                        className={`px-2.5 py-2 rounded-xl text-xs font-bold border transition-all ${
+                          active
+                            ? 'bg-sky-500/35 border-sky-300 text-white'
+                            : 'bg-[#19245A] border-indigo-400/25 text-slate-200 hover:bg-[#223072]'
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {draft.theme.defaultBackground.type === 'lottie' && (
+              <div className="bg-[#121B47]/80 p-3 rounded-2xl border border-indigo-400/25 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-sky-200">
+                    Lottie Vector Animation (
+                    {draft.theme.defaultBackground.lottieName || 'Cosmic Orbs'})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => bgUploadInputRef.current?.click()}
+                    className="px-2.5 py-1 rounded-xl bg-violet-500/30 hover:bg-violet-500/45 border border-violet-300/50 text-xs font-bold text-white inline-flex items-center gap-1"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    Choose .JSON Lottie File
+                  </button>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {GENERATOR_LOTTIE_PRESETS.map((lp) => {
+                    const active = draft.theme.defaultBackground.lottieName === lp.label;
+                    return (
+                      <button
+                        key={lp.id}
+                        type="button"
+                        onClick={() =>
+                          updateTheme((t) => ({
+                            ...t,
+                            defaultBackground: {
+                              ...t.defaultBackground,
+                              type: 'lottie',
+                              lottieJson: lp.json,
+                              lottieName: lp.label,
+                            },
+                          }))
+                        }
+                        className={`px-2.5 py-2 rounded-xl text-xs font-bold border transition-all ${
+                          active
+                            ? 'bg-violet-500/35 border-violet-300 text-white'
+                            : 'bg-[#19245A] border-indigo-400/25 text-slate-200 hover:bg-[#223072]'
+                        }`}
+                      >
+                        {lp.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {(draft.theme.defaultBackground.type === 'video' ||
+              draft.theme.defaultBackground.type === 'image' ||
+              draft.theme.defaultBackground.type === 'gif') && (
+              <div className="bg-[#121B47]/80 p-3 rounded-2xl border border-indigo-400/25 flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2 text-xs text-slate-100">
+                  <Film className="w-4 h-4 text-sky-300 shrink-0" />
+                  <span>
+                    {draft.theme.defaultBackground.mediaUrl
+                      ? `${draft.theme.defaultBackground.type.toUpperCase()} background active`
+                      : `No ${draft.theme.defaultBackground.type.toUpperCase()} selected yet`}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => bgUploadInputRef.current?.click()}
+                    className="px-3 py-1.5 rounded-xl bg-sky-500/30 hover:bg-sky-500/45 border border-sky-300/50 text-xs font-bold text-white"
+                  >
+                    Browse File
+                  </button>
+                  <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-200">
+                    <span>Dim</span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={80}
+                      value={Math.round((draft.theme.defaultBackground.overlayOpacity ?? 0.25) * 100)}
+                      onChange={(e) =>
+                        updateTheme((t) => ({
+                          ...t,
+                          defaultBackground: {
+                            ...t.defaultBackground,
+                            overlayOpacity: Number(e.target.value) / 100,
+                          },
+                        }))
+                      }
+                      className="w-20 accent-sky-400 cursor-pointer"
+                    />
+                  </label>
+                </div>
+              </div>
+            )}
+
+            {draft.theme.defaultBackground.type === 'animation' && (
+              <div className="bg-[#121B47]/80 p-3 rounded-2xl border border-indigo-400/25 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-sky-200">Motion Animation Mode</span>
+                <div className="flex items-center gap-1.5">
+                  {(
+                    [
+                      { id: 'aurora', label: 'Aurora' },
+                      { id: 'pulse', label: 'Pulse' },
+                      { id: 'shimmer', label: 'Shimmer' },
+                    ] as const
+                  ).map((anim) => {
+                    const active =
+                      (draft.theme.defaultBackground.animationStyle ?? 'aurora') === anim.id;
+                    return (
+                      <button
+                        key={anim.id}
+                        type="button"
+                        onClick={() =>
+                          updateTheme((t) => ({
+                            ...t,
+                            defaultBackground: {
+                              ...t.defaultBackground,
+                              type: 'animation',
+                              animationStyle: anim.id,
+                            },
+                          }))
+                        }
+                        className={`px-3 py-1 rounded-xl text-xs font-bold border ${
+                          active
+                            ? 'bg-sky-500/35 border-sky-300 text-white'
+                            : 'bg-[#19245A] border-indigo-400/25 text-slate-200'
+                        }`}
+                      >
+                        {anim.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Cosmic Gradient & Color Presets */}
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
               {GENERATOR_BG_PRESETS.map((preset) => {
                 const isSelected =
@@ -1075,17 +2257,25 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-[#121B47]/80 p-3 rounded-2xl border border-indigo-400/25">
               <label className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-100">
-                <span>Gradient Start</span>
+                <span>
+                  {draft.theme.defaultBackground.type === 'solid' ? 'Solid Color' : 'Gradient Start'}
+                </span>
                 <input
                   type="color"
-                  value={normalizeHex(draft.theme.defaultBackground.gradientFrom, '#06B6D4')}
+                  value={normalizeHex(
+                    draft.theme.defaultBackground.type === 'solid'
+                      ? draft.theme.defaultBackground.solidColor
+                      : draft.theme.defaultBackground.gradientFrom,
+                    '#06B6D4'
+                  )}
                   onChange={(e) =>
                     updateTheme((t) => ({
                       ...t,
                       defaultBackground: {
                         ...t.defaultBackground,
-                        type: 'gradient',
-                        gradientFrom: e.target.value,
+                        ...(t.defaultBackground.type === 'solid'
+                          ? { solidColor: e.target.value }
+                          : { gradientFrom: e.target.value }),
                       },
                     }))
                   }
@@ -1103,7 +2293,6 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                       ...t,
                       defaultBackground: {
                         ...t.defaultBackground,
-                        type: 'gradient',
                         gradientTo: e.target.value,
                       },
                     }))
@@ -1249,7 +2438,7 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs sm:text-sm font-bold text-white">
-                Keyboard Typography & Custom Fonts
+                Keyboard Typography &amp; Custom Fonts ({targetSummaryLabel})
               </span>
               <input
                 ref={fontUploadInputRef}
@@ -1273,34 +2462,26 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                 <span>Key Font Family</span>
                 <select
                   value={
-                    draft.theme.keyStyle.customFontId
-                      ? `custom:${draft.theme.keyStyle.customFontId}`
-                      : draft.theme.keyStyle.fontFamily || ''
+                    resolvedTargetKeyStyle.customFontId
+                      ? `custom:${resolvedTargetKeyStyle.customFontId}`
+                      : resolvedTargetKeyStyle.fontFamily || ''
                   }
                   onChange={(e) => {
                     const val = e.target.value;
                     if (val.startsWith('custom:')) {
                       const id = val.slice(7);
                       const asset = (state.customFonts ?? []).find((f) => f.id === id);
-                      updateTheme((t) => ({
-                        ...t,
-                        keyStyle: {
-                          ...t.keyStyle,
-                          customFontId: id,
-                          customFontName: asset?.name,
-                          fontFamily: undefined,
-                        },
-                      }));
+                      updateTargetKeyStyle({
+                        customFontId: id,
+                        customFontName: asset?.name,
+                        fontFamily: undefined,
+                      });
                     } else {
-                      updateTheme((t) => ({
-                        ...t,
-                        keyStyle: {
-                          ...t.keyStyle,
-                          customFontId: undefined,
-                          customFontName: undefined,
-                          fontFamily: val || undefined,
-                        },
-                      }));
+                      updateTargetKeyStyle({
+                        customFontId: undefined,
+                        customFontName: undefined,
+                        fontFamily: val || undefined,
+                      });
                     }
                   }}
                   className="min-h-[38px] rounded-xl bg-[#1A255C] border border-indigo-300/40 px-2.5 py-1 text-xs font-bold text-white"
@@ -1330,17 +2511,12 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                     { weight: 700, label: 'Bold' },
                     { weight: 800, label: 'Heavy' },
                   ].map((w) => {
-                    const active = (draft.theme.keyStyle.fontWeight ?? 700) === w.weight;
+                    const active = (resolvedTargetKeyStyle.fontWeight ?? 700) === w.weight;
                     return (
                       <button
                         key={w.weight}
                         type="button"
-                        onClick={() =>
-                          updateTheme((t) => ({
-                            ...t,
-                            keyStyle: { ...t.keyStyle, fontWeight: w.weight },
-                          }))
-                        }
+                        onClick={() => updateTargetKeyStyle({ fontWeight: w.weight })}
                         className={`min-h-[38px] rounded-xl border text-xs font-bold transition-colors ${
                           active
                             ? 'bg-sky-500/35 border-sky-400 text-white'
@@ -1361,34 +2537,28 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
           <div className="space-y-3 bg-[#121B47]/80 p-3 rounded-2xl border border-indigo-400/25">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-100">
-                <span>3D Key Depth ({draft.theme.keyStyle.keyDepth3dPx ?? 2}px)</span>
+                <span>3D Key Depth ({resolvedTargetKeyStyle.keyDepth3dPx ?? 2}px)</span>
                 <input
                   type="range"
                   min={0}
                   max={6}
-                  value={draft.theme.keyStyle.keyDepth3dPx ?? 2}
+                  value={resolvedTargetKeyStyle.keyDepth3dPx ?? 2}
                   onChange={(e) =>
-                    updateTheme((t) => ({
-                      ...t,
-                      keyStyle: { ...t.keyStyle, keyDepth3dPx: Number(e.target.value) },
-                    }))
+                    updateTargetKeyStyle({ keyDepth3dPx: Number(e.target.value) })
                   }
                   className="w-28 accent-sky-400 cursor-pointer"
                 />
               </label>
 
               <label className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-100">
-                <span>Key Border ({draft.theme.keyStyle.borderWidth ?? 1}px)</span>
+                <span>Key Border ({resolvedTargetKeyStyle.borderWidth ?? 1}px)</span>
                 <input
                   type="range"
                   min={0}
                   max={3}
-                  value={draft.theme.keyStyle.borderWidth ?? 1}
+                  value={resolvedTargetKeyStyle.borderWidth ?? 1}
                   onChange={(e) =>
-                    updateTheme((t) => ({
-                      ...t,
-                      keyStyle: { ...t.keyStyle, borderWidth: Number(e.target.value) },
-                    }))
+                    updateTargetKeyStyle({ borderWidth: Number(e.target.value) })
                   }
                   className="w-28 accent-sky-400 cursor-pointer"
                 />
@@ -1398,13 +2568,8 @@ export const ThemeGeneratorTab: React.FC<ThemeGeneratorTabProps> = ({
                 <span>Glossy Key Sheen</span>
                 <input
                   type="checkbox"
-                  checked={Boolean(draft.theme.keyStyle.glossy)}
-                  onChange={(e) =>
-                    updateTheme((t) => ({
-                      ...t,
-                      keyStyle: { ...t.keyStyle, glossy: e.target.checked },
-                    }))
-                  }
+                  checked={Boolean(resolvedTargetKeyStyle.glossy)}
+                  onChange={(e) => updateTargetKeyStyle({ glossy: e.target.checked })}
                   className="w-4 h-4 accent-sky-400 cursor-pointer"
                 />
               </label>

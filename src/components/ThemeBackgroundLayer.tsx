@@ -135,6 +135,286 @@ function LiveWallpaperCanvas({ preset }: { preset: LiveWallpaperPreset }) {
   return <canvas ref={canvasRef} className="absolute inset-0 h-full w-full pointer-events-none" />;
 }
 
+interface ParsedLottieDoc {
+  w?: number;
+  h?: number;
+  fr?: number;
+  ip?: number;
+  op?: number;
+  layers?: Array<Record<string, unknown>>;
+}
+
+function evalLottieProp(prop: unknown, frame: number, fallback: number[]): number[] {
+  if (!prop || typeof prop !== 'object') return fallback;
+  const p = prop as { a?: number; k?: unknown };
+  if (p.a === 1 && Array.isArray(p.k)) {
+    const keyframes = p.k as Array<{ t?: number; s?: number[]; e?: number[] }>;
+    if (keyframes.length === 0) return fallback;
+    if (frame <= (keyframes[0].t ?? 0)) return keyframes[0].s ?? fallback;
+    for (let i = 0; i < keyframes.length - 1; i++) {
+      const kf = keyframes[i];
+      const nextKf = keyframes[i + 1];
+      const t0 = kf.t ?? 0;
+      const t1 = nextKf.t ?? t0 + 1;
+      if (frame >= t0 && frame <= t1) {
+        const s = kf.s ?? fallback;
+        const e = kf.e ?? nextKf.s ?? s;
+        const ratio = t1 > t0 ? (frame - t0) / (t1 - t0) : 0;
+        return s.map((sv, idx) => sv + ((e[idx] ?? sv) - sv) * ratio);
+      }
+    }
+    const last = keyframes[keyframes.length - 1];
+    return last.s ?? last.e ?? fallback;
+  }
+  if (Array.isArray(p.k)) {
+    return p.k.map((v) => (typeof v === 'number' ? v : 0));
+  }
+  if (typeof p.k === 'number') {
+    return [p.k];
+  }
+  return fallback;
+}
+
+function lottieColorToCss(colorArr: number[] | undefined, alpha01 = 1): string {
+  if (!colorArr || colorArr.length < 3) return `rgba(56, 189, 248, ${alpha01})`;
+  const maxComp = Math.max(colorArr[0], colorArr[1], colorArr[2]);
+  const scale = maxComp <= 1 ? 255 : 1;
+  const r = Math.round(colorArr[0] * scale);
+  const g = Math.round(colorArr[1] * scale);
+  const b = Math.round(colorArr[2] * scale);
+  const a = colorArr.length >= 4 && colorArr[3] <= 1 ? colorArr[3] * alpha01 : alpha01;
+  return `rgba(${r}, ${g}, ${b}, ${Math.max(0, Math.min(1, a))})`;
+}
+
+function LottieBackgroundCanvas({
+  lottieJson,
+  solidColor,
+  gradientFrom,
+  gradientTo,
+}: {
+  lottieJson?: string;
+  solidColor: string;
+  gradientFrom: string;
+  gradientTo: string;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let doc: ParsedLottieDoc | null = null;
+    if (lottieJson) {
+      try {
+        const parsed = JSON.parse(lottieJson) as ParsedLottieDoc;
+        if (parsed && typeof parsed === 'object') {
+          doc = parsed;
+        }
+      } catch {
+        doc = null;
+      }
+    }
+
+    let animId = 0;
+    let width = (canvas.width = canvas.offsetWidth || 400);
+    let height = (canvas.height = canvas.offsetHeight || 240);
+
+    const handleResize = () => {
+      if (!canvas) return;
+      width = canvas.width = canvas.offsetWidth || 400;
+      height = canvas.height = canvas.offsetHeight || 240;
+    };
+    window.addEventListener('resize', handleResize);
+
+    const startTime = performance.now();
+
+    const drawShapeGroup = (
+      items: Array<Record<string, unknown>>,
+      frame: number,
+      scaleX: number,
+      scaleY: number
+    ) => {
+      let fillStyle: string | null = null;
+      let strokeStyle: string | null = null;
+      let strokeWidth = 2;
+
+      for (const item of items) {
+        if (item.ty === 'fl') {
+          const c = evalLottieProp(item.c, frame, [0.22, 0.74, 0.97, 1]);
+          const o = evalLottieProp(item.o, frame, [100])[0] / 100;
+          fillStyle = lottieColorToCss(c, o);
+        } else if (item.ty === 'st') {
+          const c = evalLottieProp(item.c, frame, [1, 1, 1, 1]);
+          const o = evalLottieProp(item.o, frame, [100])[0] / 100;
+          strokeStyle = lottieColorToCss(c, o);
+          strokeWidth = evalLottieProp(item.w, frame, [2])[0] * Math.min(scaleX, scaleY);
+        }
+      }
+
+      for (const item of items) {
+        if (item.ty === 'gr' && Array.isArray(item.it)) {
+          const tr = (item.it as Array<Record<string, unknown>>).find((sub) => sub.ty === 'tr');
+          ctx.save();
+          if (tr) {
+            const p = evalLottieProp(tr.p, frame, [0, 0]);
+            const a = evalLottieProp(tr.a, frame, [0, 0]);
+            const s = evalLottieProp(tr.s, frame, [100, 100]);
+            const r = evalLottieProp(tr.r, frame, [0])[0];
+            const o = evalLottieProp(tr.o, frame, [100])[0] / 100;
+            ctx.globalAlpha *= Math.max(0, Math.min(1, o));
+            ctx.translate(p[0] * scaleX, p[1] * scaleY);
+            ctx.rotate((r * Math.PI) / 180);
+            ctx.scale(s[0] / 100, s[1] / 100);
+            ctx.translate(-a[0] * scaleX, -a[1] * scaleY);
+          }
+          drawShapeGroup(item.it as Array<Record<string, unknown>>, frame, scaleX, scaleY);
+          ctx.restore();
+        } else if (item.ty === 'el') {
+          const pos = evalLottieProp(item.p, frame, [0, 0]);
+          const size = evalLottieProp(item.s, frame, [60, 60]);
+          ctx.beginPath();
+          ctx.ellipse(
+            pos[0] * scaleX,
+            pos[1] * scaleY,
+            Math.max(1, (size[0] / 2) * scaleX),
+            Math.max(1, (size[1] / 2) * scaleY),
+            0,
+            0,
+            Math.PI * 2
+          );
+          if (fillStyle) {
+            ctx.fillStyle = fillStyle;
+            ctx.fill();
+          }
+          if (strokeStyle) {
+            ctx.strokeStyle = strokeStyle;
+            ctx.lineWidth = Math.max(1, strokeWidth);
+            ctx.stroke();
+          }
+        } else if (item.ty === 'rc') {
+          const pos = evalLottieProp(item.p, frame, [0, 0]);
+          const size = evalLottieProp(item.s, frame, [80, 40]);
+          const rx = evalLottieProp(item.r, frame, [8])[0] * Math.min(scaleX, scaleY);
+          const rw = size[0] * scaleX;
+          const rh = size[1] * scaleY;
+          const x = pos[0] * scaleX - rw / 2;
+          const y = pos[1] * scaleY - rh / 2;
+          ctx.beginPath();
+          ctx.roundRect(x, y, rw, rh, Math.min(rx, rw / 2, rh / 2));
+          if (fillStyle) {
+            ctx.fillStyle = fillStyle;
+            ctx.fill();
+          }
+          if (strokeStyle) {
+            ctx.strokeStyle = strokeStyle;
+            ctx.lineWidth = Math.max(1, strokeWidth);
+            ctx.stroke();
+          }
+        } else if (item.ty === 'sr') {
+          const pos = evalLottieProp(item.p, frame, [0, 0]);
+          const pts = Math.max(3, Math.round(evalLottieProp(item.pt, frame, [5])[0]));
+          const orad = evalLottieProp(item.or, frame, [32])[0] * Math.min(scaleX, scaleY);
+          const irad = evalLottieProp(item.ir, frame, [14])[0] * Math.min(scaleX, scaleY);
+          const rot = (evalLottieProp(item.r, frame, [0])[0] * Math.PI) / 180;
+          ctx.beginPath();
+          for (let i = 0; i < pts * 2; i++) {
+            const rad = i % 2 === 0 ? orad : irad;
+            const ang = rot + (i * Math.PI) / pts - Math.PI / 2;
+            const px = pos[0] * scaleX + Math.cos(ang) * rad;
+            const py = pos[1] * scaleY + Math.sin(ang) * rad;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          if (fillStyle) {
+            ctx.fillStyle = fillStyle;
+            ctx.fill();
+          }
+          if (strokeStyle) {
+            ctx.strokeStyle = strokeStyle;
+            ctx.lineWidth = Math.max(1, strokeWidth);
+            ctx.stroke();
+          }
+        }
+      }
+    };
+
+    const render = (now: number) => {
+      const grad = ctx.createLinearGradient(0, 0, width, height);
+      grad.addColorStop(0, gradientFrom || solidColor || '#0F172A');
+      grad.addColorStop(1, gradientTo || '#1E1B4B');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+
+      const elapsedSec = (now - startTime) / 1000;
+      let drewVectorLayer = false;
+
+      if (doc && Array.isArray(doc.layers) && doc.layers.length > 0) {
+        const compW = doc.w || 400;
+        const compH = doc.h || 240;
+        const fr = doc.fr || 30;
+        const ip = doc.ip ?? 0;
+        const op = doc.op && doc.op > ip ? doc.op : ip + 90;
+        const span = Math.max(1, op - ip);
+        const frame = ip + ((elapsedSec * fr) % span);
+        const scaleX = width / compW;
+        const scaleY = height / compH;
+
+        for (let i = doc.layers.length - 1; i >= 0; i--) {
+          const layer = doc.layers[i];
+          const lip = typeof layer.ip === 'number' ? layer.ip : ip;
+          const lop = typeof layer.op === 'number' ? layer.op : op;
+          if (frame < lip || frame > lop) continue;
+
+          const ks = (layer.ks as Record<string, unknown> | undefined) || {};
+          const pos = evalLottieProp(ks.p, frame, [compW / 2, compH / 2]);
+          const anchor = evalLottieProp(ks.a, frame, [0, 0]);
+          const scale = evalLottieProp(ks.s, frame, [100, 100]);
+          const rot = evalLottieProp(ks.r, frame, [0])[0];
+          const opacity = evalLottieProp(ks.o, frame, [100])[0] / 100;
+
+          if (Array.isArray(layer.shapes)) {
+            drewVectorLayer = true;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, Math.min(1, opacity));
+            ctx.translate(pos[0] * scaleX, pos[1] * scaleY);
+            ctx.rotate((rot * Math.PI) / 180);
+            ctx.scale(scale[0] / 100, scale[1] / 100);
+            ctx.translate(-anchor[0] * scaleX, -anchor[1] * scaleY);
+            drawShapeGroup(layer.shapes as Array<Record<string, unknown>>, frame, scaleX, scaleY);
+            ctx.restore();
+          }
+        }
+      }
+
+      if (!drewVectorLayer) {
+        for (let i = 0; i < 10; i++) {
+          const phase = elapsedSec * (0.7 + i * 0.08) + i * 0.9;
+          const cx = ((Math.sin(phase) * 0.35 + 0.5) * width + i * 37) % width;
+          const cy = (Math.cos(phase * 0.8) * 0.3 + 0.5) * height;
+          const r = 16 + (i % 4) * 10 + Math.sin(phase * 1.4) * 4;
+          ctx.beginPath();
+          ctx.arc(cx, cy, Math.max(6, r), 0, Math.PI * 2);
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(56, 189, 248, 0.22)' : 'rgba(192, 132, 252, 0.20)';
+          ctx.fill();
+        }
+      }
+
+      animId = requestAnimationFrame(render);
+    };
+
+    animId = requestAnimationFrame(render);
+    return () => {
+      cancelAnimationFrame(animId);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [lottieJson, solidColor, gradientFrom, gradientTo]);
+
+  return <canvas ref={canvasRef} className="absolute inset-0 h-full w-full pointer-events-none" />;
+}
+
 export const ThemeBackgroundLayer: React.FC<ThemeBackgroundLayerProps> = ({ config, className = '' }) => {
   const overlayAlpha = config.overlayOpacity ?? 0.3;
 
@@ -185,15 +465,36 @@ export const ThemeBackgroundLayer: React.FC<ThemeBackgroundLayerProps> = ({ conf
         </>
       )}
 
+      {config.type === 'lottie' && (
+        <>
+          <LottieBackgroundCanvas
+            lottieJson={config.lottieJson}
+            solidColor={config.solidColor}
+            gradientFrom={config.gradientFrom}
+            gradientTo={config.gradientTo}
+          />
+          <div className="absolute inset-0" style={{ backgroundColor: `rgba(0,0,0,${Math.min(0.45, overlayAlpha * 0.5)})` }} />
+        </>
+      )}
+
       {config.type === 'live_wallpaper' && (
         <LiveWallpaperCanvas preset={config.livePreset ?? 'aurora_waves'} />
       )}
 
       {config.type === 'animation' && (
         <div
-          className="absolute inset-0 animate-talgol-aurora"
+          className={`absolute inset-0 ${
+            config.animationStyle === 'pulse'
+              ? 'animate-pulse'
+              : config.animationStyle === 'shimmer'
+              ? 'animate-talgol-aurora opacity-90'
+              : 'animate-talgol-aurora'
+          }`}
           style={{
-            background: `linear-gradient(${config.gradientAngle}deg, ${config.gradientFrom}, ${config.gradientTo}, ${config.solidColor})`,
+            background:
+              config.animationStyle === 'shimmer'
+                ? `linear-gradient(${config.gradientAngle}deg, ${config.gradientFrom}, #FFFFFF33, ${config.gradientTo}, ${config.gradientFrom})`
+                : `linear-gradient(${config.gradientAngle}deg, ${config.gradientFrom}, ${config.gradientTo}, ${config.solidColor})`,
             backgroundSize: '220% 220%',
           }}
         />

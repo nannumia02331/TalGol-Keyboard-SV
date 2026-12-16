@@ -249,6 +249,7 @@ export type BackgroundMediaType =
   | 'image'
   | 'gif'
   | 'video'
+  | 'lottie'
   | 'live_wallpaper'
   | 'animation';
 
@@ -282,6 +283,8 @@ export interface LayoutBackgroundConfig {
   gradientTo: string;
   gradientAngle: number;
   mediaUrl?: string; // image / gif / video dataUrl or asset path
+  lottieJson?: string; // raw Lottie JSON string for live vector animation backgrounds
+  lottieName?: string;
   livePreset?: LiveWallpaperPreset;
   animationStyle?: 'aurora' | 'pulse' | 'shimmer';
   backdropPattern?: BackdropPatternType;
@@ -329,6 +332,8 @@ export interface KeyVisualStyle {
   heightOverride?: number;
   verticalGapOverride?: number;
   horizontalGapOverride?: number;
+  marginLeftPx?: number;
+  marginRightPx?: number;
   // Modern design properties
   useGradient?: boolean;
   gradientFrom?: string;

@@ -65,15 +65,20 @@ const HexBevelKeySvg: React.FC<{
   return <polygon points={pts} fill={fill} stroke={stroke} strokeWidth="0.75" />;
 };
 
-const KeyShapeThumbnail: React.FC<{ shape: KeyShapeType; selected: boolean }> = ({
+export const KeyShapeThumbnail: React.FC<{
+  shape: KeyShapeType;
+  selected: boolean;
+  heightClass?: string;
+}> = ({
   shape,
   selected,
+  heightClass = 'h-24',
 }) => {
   const accent = selected ? '#10B981' : '#94A3B8';
 
   if (shape === 'folder_tab') {
     return (
-      <svg viewBox="0 0 120 90" className="w-full h-24 rounded-xl bg-slate-900/90 p-1">
+      <svg viewBox="0 0 120 90" className={`w-full ${heightClass} rounded-xl bg-slate-900/90 p-1`}>
         <rect x="3" y="3" width="114" height="84" rx="11" fill="#0B0F14" />
         {Array.from({ length: 10 }).map((_, i) => (
           <FolderTabKeySvg key={`ft1-${i}`} x={8 + i * 10.6} y={9} w={8.8} h={14.5} stroke="#475569" />
@@ -98,7 +103,7 @@ const KeyShapeThumbnail: React.FC<{ shape: KeyShapeType; selected: boolean }> = 
 
   if (shape === 'hex_bevel') {
     return (
-      <svg viewBox="0 0 120 90" className="w-full h-24 rounded-xl bg-slate-200/75 p-1">
+      <svg viewBox="0 0 120 90" className={`w-full ${heightClass} rounded-xl bg-slate-200/75 p-1`}>
         <rect x="3" y="3" width="114" height="84" rx="12" fill="#0F172A" />
         {Array.from({ length: 10 }).map((_, i) => (
           <HexBevelKeySvg key={`hx1-${i}`} x={8 + i * 10.6} y={9} w={8.6} h={14.5} fill="#1E293B" stroke="#38BDF8" />
@@ -122,7 +127,7 @@ const KeyShapeThumbnail: React.FC<{ shape: KeyShapeType; selected: boolean }> = 
 
   if (shape === 'leaf_petal') {
     return (
-      <svg viewBox="0 0 120 90" className="w-full h-24 rounded-xl bg-slate-200/75 p-1">
+      <svg viewBox="0 0 120 90" className={`w-full ${heightClass} rounded-xl bg-slate-200/75 p-1`}>
         <rect x="3" y="3" width="114" height="84" rx="12" fill="#ECFDF5" />
         {Array.from({ length: 10 }).map((_, i) => (
           <path
@@ -165,7 +170,7 @@ const KeyShapeThumbnail: React.FC<{ shape: KeyShapeType; selected: boolean }> = 
 
   if (shape === 'typewriter') {
     return (
-      <svg viewBox="0 0 120 90" className="w-full h-24 rounded-xl bg-slate-200/75 p-1">
+      <svg viewBox="0 0 120 90" className={`w-full ${heightClass} rounded-xl bg-slate-200/75 p-1`}>
         <rect x="3" y="3" width="114" height="84" rx="12" fill="#E2E8F0" />
         {Array.from({ length: 10 }).map((_, i) => (
           <circle
@@ -251,7 +256,7 @@ const KeyShapeThumbnail: React.FC<{ shape: KeyShapeType; selected: boolean }> = 
     : '#CBD5E1';
 
   return (
-    <svg viewBox="0 0 120 90" className="w-full h-24 rounded-xl bg-slate-200/75 p-1">
+    <svg viewBox="0 0 120 90" className={`w-full ${heightClass} rounded-xl bg-slate-200/75 p-1`}>
       <rect
         x="3"
         y="3"

@@ -6786,12 +6786,12 @@ export const LiveKeyboardEmulator: React.FC<LiveKeyboardEmulatorProps> = memo(({
                             ? '0 0 auto'
                             : `${widthFlex} 1 0%`,
                           marginLeft:
-                            (key.marginLeft ?? 0) + extraH > 0
-                              ? `${(key.marginLeft ?? 0) + extraH}px`
+                            (key.marginLeft ?? 0) + (mergedKeyStyle.marginLeftPx ?? 0) + extraH > 0
+                              ? `${(key.marginLeft ?? 0) + (mergedKeyStyle.marginLeftPx ?? 0) + extraH}px`
                               : undefined,
                           marginRight:
-                            (key.marginRight ?? 0) + extraH > 0
-                              ? `${(key.marginRight ?? 0) + extraH}px`
+                            (key.marginRight ?? 0) + (mergedKeyStyle.marginRightPx ?? 0) + extraH > 0
+                              ? `${(key.marginRight ?? 0) + (mergedKeyStyle.marginRightPx ?? 0) + extraH}px`
                               : undefined,
                           marginTop: (key.marginTop ?? 0) + extraV > 0 ? `${(key.marginTop ?? 0) + extraV}px` : undefined,
                           marginBottom: (key.marginBottom ?? 0) + extraV > 0 ? `${(key.marginBottom ?? 0) + extraV}px` : undefined,
