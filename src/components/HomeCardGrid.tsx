@@ -8,6 +8,7 @@ import {
   SlidersHorizontal,
   Smile,
   Sparkles,
+  Wand2,
 } from 'lucide-react';
 import { HomeTab, TalGolState } from '../types/keyboard';
 
@@ -49,6 +50,12 @@ export const HomeCardGrid: React.FC<HomeCardGridProps> = ({ state, onSelectTab }
       label: 'Theme Studio',
       circleBg: '#FF9800',
       icon: Paintbrush,
+    },
+    {
+      id: 'theme_generator',
+      label: 'Theme Generator',
+      circleBg: '#6366F1',
+      icon: Wand2,
     },
     {
       id: 'size',
@@ -108,7 +115,7 @@ export const HomeCardGrid: React.FC<HomeCardGridProps> = ({ state, onSelectTab }
           </h2>
         </div>
 
-        <div className="grid grid-cols-4 gap-x-2 gap-y-6">
+        <div className="grid grid-cols-3 gap-x-2 gap-y-6">
           {quickTabs.map((item) => {
             const Icon = item.icon;
             return (

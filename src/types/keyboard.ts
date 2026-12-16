@@ -4,6 +4,7 @@ export type HomeTab =
   | 'layout_studio'
   | 'talgol_themes'
   | 'theme_studio'
+  | 'theme_generator'
   | 'size'
   | 'effect'
   | 'backup'

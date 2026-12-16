@@ -11,6 +11,7 @@ import {
   Settings,
   Smile,
   Sparkles,
+  Wand2,
 } from 'lucide-react';
 import { HomeCardGrid } from './components/HomeCardGrid';
 import { IntroSetupView } from './components/IntroSetupView';
@@ -23,6 +24,7 @@ import { SettingsTab } from './components/tabs/SettingsTab';
 import { SizeTab } from './components/tabs/SizeTab';
 import { TalGolThemesTab } from './components/tabs/TalGolThemesTab';
 import { ThemeEditorStudioTab } from './components/tabs/ThemeEditorStudioTab';
+import { ThemeGeneratorTab } from './components/tabs/ThemeGeneratorTab';
 import { INITIAL_TALGOL_STATE } from './data/defaultData';
 import { HomeTab, TalGolState } from './types/keyboard';
 import { getNativeImeConnection, syncConfigToNativeAndroid } from './utils/androidBridge';
@@ -43,6 +45,7 @@ const VALID_TABS: HomeTab[] = [
   'layout_studio',
   'talgol_themes',
   'theme_studio',
+  'theme_generator',
   'size',
   'effect',
   'backup',
@@ -277,6 +280,7 @@ export default function App() {
     { id: 'layout_studio', label: 'Layout Editor Studio', icon: LayoutGrid },
     { id: 'talgol_themes', label: 'TalGol Themes', icon: Palette },
     { id: 'theme_studio', label: 'Theme Editor Studio', icon: Paintbrush },
+    { id: 'theme_generator', label: 'Theme Generator', icon: Wand2 },
     { id: 'size', label: 'Size & Sound', icon: Maximize2 },
     { id: 'effect', label: 'Effect', icon: Sparkles },
     { id: 'backup', label: 'Backup', icon: HardDrive },
@@ -302,7 +306,7 @@ export default function App() {
         </button>
 
         <nav className="hidden lg:flex items-center gap-1.5 text-sm font-semibold overflow-x-auto no-scrollbar py-1">
-          {navItems.slice(0, 5).map((item) => {
+          {navItems.slice(0, 6).map((item) => {
             const active = activeTab === item.id;
             return (
               <button
@@ -445,6 +449,15 @@ export default function App() {
                 activePreviewLayoutId={activePreviewLayoutId}
                 onSelectPreviewLayout={setActivePreviewLayoutId}
                 onUpdateState={setState}
+              />
+            )}
+            {activeTab === 'theme_generator' && (
+              <ThemeGeneratorTab
+                state={state}
+                activePreviewLayoutId={activePreviewLayoutId}
+                onSelectPreviewLayout={setActivePreviewLayoutId}
+                onUpdateState={setState}
+                onBackHome={() => setActiveTab('home')}
               />
             )}
             {activeTab === 'size' && (
