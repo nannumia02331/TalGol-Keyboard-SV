@@ -1313,13 +1313,17 @@ export function getThemeVariantKeyOverride(
 
   if (variant === 'nature_dewdrop_crystal' && !hasCustomKeyImage) {
     const rim = getNaturePrismaticRimPalette(rowIdx, keyIdx, key.role);
+    const useRadius =
+      !theme.keyShape || theme.keyShape === 'standard'
+        ? { borderRadius: `${theme.keyStyle.cornerRadius ?? 14}px` }
+        : {};
 
     if (key.role === 'space') {
       return {
         stylePatch: {
           backgroundColor: 'rgba(219, 242, 255, 0.85)',
           color: '#0F172A',
-          borderRadius: '14px',
+          ...useRadius,
           border: '2.2px solid transparent',
           backgroundImage: `linear-gradient(180deg, rgba(224,242,254,0.85), rgba(219,234,254,0.75)), linear-gradient(90deg, #38BDF8 0%, #4ADE80 50%, #FACC15 100%)`,
           backgroundOrigin: 'border-box',
@@ -1338,7 +1342,7 @@ export function getThemeVariantKeyOverride(
         stylePatch: {
           backgroundColor: '#0EA5E9',
           color: '#0B192C',
-          borderRadius: '14px',
+          ...useRadius,
           border: '2px solid rgba(224, 247, 255, 0.96)',
           backgroundImage:
             'linear-gradient(180deg, rgba(165, 243, 252, 0.96) 0%, rgba(14, 165, 233, 0.92) 55%, rgba(2, 132, 199, 0.96) 100%)',
@@ -1353,7 +1357,7 @@ export function getThemeVariantKeyOverride(
         stylePatch: {
           backgroundColor: '#22C55E',
           color: '#0B192C',
-          borderRadius: '14px',
+          ...useRadius,
           border: '2px solid rgba(236, 253, 245, 0.96)',
           backgroundImage:
             'linear-gradient(180deg, rgba(187, 247, 208, 0.96) 0%, rgba(74, 222, 128, 0.92) 52%, rgba(22, 163, 74, 0.96) 100%)',
@@ -1368,7 +1372,7 @@ export function getThemeVariantKeyOverride(
         stylePatch: {
           backgroundColor: '#0EA5E9',
           color: '#0B192C',
-          borderRadius: '14px',
+          ...useRadius,
           border: '2px solid rgba(224, 247, 255, 0.96)',
           backgroundImage:
             'linear-gradient(180deg, rgba(125, 211, 252, 0.96) 0%, rgba(14, 165, 233, 0.92) 55%, rgba(3, 105, 161, 0.96) 100%)',
@@ -1383,7 +1387,7 @@ export function getThemeVariantKeyOverride(
         stylePatch: {
           backgroundColor: '#D946EF',
           color: '#0B192C',
-          borderRadius: '14px',
+          ...useRadius,
           border: '2px solid rgba(253, 244, 255, 0.96)',
           backgroundImage:
             'linear-gradient(180deg, rgba(245, 208, 254, 0.96) 0%, rgba(232, 121, 249, 0.92) 55%, rgba(192, 38, 211, 0.96) 100%)',
@@ -1398,7 +1402,7 @@ export function getThemeVariantKeyOverride(
         stylePatch: {
           backgroundColor: '#9333EA',
           color: '#FFFFFF',
-          borderRadius: '14px',
+          ...useRadius,
           border: '2px solid rgba(245, 243, 255, 0.96)',
           backgroundImage:
             'linear-gradient(180deg, rgba(216, 180, 254, 0.96) 0%, rgba(168, 85, 247, 0.92) 54%, rgba(126, 34, 206, 0.96) 100%)',
@@ -1413,7 +1417,7 @@ export function getThemeVariantKeyOverride(
       stylePatch: {
         backgroundColor: 'rgba(222, 244, 255, 0.72)',
         color: '#0B192C',
-        borderRadius: '14px',
+        ...useRadius,
         border: '2.2px solid transparent',
         backgroundImage: `linear-gradient(180deg, rgba(245, 251, 255, 0.88) 0%, rgba(194, 232, 255, 0.68) 52%, rgba(226, 245, 255, 0.84) 100%), linear-gradient(135deg, ${rim.edgeStart} 0%, ${rim.edgeMid} 45%, ${rim.edgeEnd} 82%, #FFFFFF 100%)`,
         backgroundOrigin: 'border-box',

@@ -54,6 +54,7 @@ import {
 } from '../data/emojiCatalog';
 import {
   CustomFontAsset,
+  CustomSuggestionToolItem,
   EffectSettings,
   GestureDirection,
   HomeTab,
@@ -89,6 +90,16 @@ import {
   resolveEffectivePopupShape,
 } from '../utils/keyShapes';
 import { resolveKeyCustomDesignStyle } from '../utils/keyXmlParser';
+import {
+  createNextTapState,
+  MultiTapHistoryEntry,
+  resolveMultiTapBaseOutput,
+} from '../utils/multiTapLogic';
+import {
+  getEffectiveSuggestionToolOrder,
+  isSuggestionToolVisible,
+} from '../utils/suggestionToolLogic';
+import { renderSuggestionCustomToolIcon } from './SuggestionCustomToolIcon';
 import {
   playBuddyCueSound,
   playBuiltInSound,
@@ -690,12 +701,7 @@ export const LiveKeyboardEmulator: React.FC<LiveKeyboardEmulatorProps> = memo(({
   ]);
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const lastTapRef = useRef<{
-    keyId: string;
-    time: number;
-    count: number;
-    insertedLen: number;
-  } | null>(null);
+  const lastTapRef = useRef<MultiTapHistoryEntry | null>(null);
   const lastShiftTapRef = useRef<number>(0);
   const longPressTimerRef = useRef<number | null>(null);
   const spaceLongPressSwipeTimerRef = useRef<number | null>(null);
@@ -2219,6 +2225,44 @@ export const LiveKeyboardEmulator: React.FC<LiveKeyboardEmulatorProps> = memo(({
     ]
   );
 
+  const executeCustomSuggestionTool = useCallback(
+    (item: CustomSuggestionToolItem) => {
+      if (item.tapAction && item.tapAction !== 'None') {
+        executeAction(item.tapAction);
+        return;
+      }
+      switch (item.role) {
+        case 'enter':
+          insertStringAtCursor(item.singlePress || '\n');
+          break;
+        case 'backspace':
+          deleteOneChar(false);
+          break;
+        case 'shift':
+          setShiftOnce((prev) => !prev);
+          break;
+        case 'space':
+          insertStringAtCursor(item.singlePress || ' ');
+          break;
+        case 'symbol':
+          executeAction('Symbol switch');
+          break;
+        case 'numpad':
+          executeAction('numpad toggle');
+          break;
+        case 'lang':
+          executeAction('SWITCH_NEXT_LANG');
+          break;
+        default:
+          if (item.singlePress) {
+            insertStringAtCursor(item.singlePress);
+          }
+          break;
+      }
+    },
+    [deleteOneChar, executeAction, insertStringAtCursor]
+  );
+
   const handleKeyTap = useCallback(
     (key: KeyboardKey) => {
       onSelectKeyForSizing?.(key.id);
@@ -2388,26 +2432,15 @@ export const LiveKeyboardEmulator: React.FC<LiveKeyboardEmulatorProps> = memo(({
       const isShiftActive = shiftOnce || capsLock;
       const prev = lastTapRef.current;
 
-      let output = isShiftActive && key.shiftOutput ? key.shiftOutput : key.singlePress;
-      let replaceCount = 0;
-      let nextTapCount: 1 | 2 | 3 = 1;
-      let priorContextReplaceCount = 0;
-
-      if (prev && prev.keyId === key.id && now - prev.time <= windowMs) {
-        if (prev.count === 1) {
-          const dbl = isShiftActive ? key.shiftDoublePress || key.doublePress : key.doublePress;
-          if (dbl) output = dbl;
-          replaceCount = prev.insertedLen;
-          nextTapCount = 2;
-          priorContextReplaceCount = (prev as { priorContextReplaceCount?: number }).priorContextReplaceCount ?? 0;
-        } else if (prev.count === 2) {
-          const trp = isShiftActive ? key.shiftTriplePress || key.triplePress : key.triplePress;
-          if (trp) output = trp;
-          replaceCount = prev.insertedLen;
-          nextTapCount = 3;
-          priorContextReplaceCount = (prev as { priorContextReplaceCount?: number }).priorContextReplaceCount ?? 0;
-        }
-      }
+      const {
+        output: resolvedBaseOutput,
+        replaceCount: baseReplaceCount,
+        nextTapCount,
+        priorContextReplaceCount,
+        hasMultiTap,
+      } = resolveMultiTapBaseOutput(key, prev, now, windowMs, isShiftActive);
+      let output = resolvedBaseOutput;
+      let replaceCount = baseReplaceCount;
 
       const nativeBeforeForRules = imeOnlyMode
         ? getNativeImeConnection()?.getTextBeforeCursor?.(64)
@@ -2523,17 +2556,18 @@ export const LiveKeyboardEmulator: React.FC<LiveKeyboardEmulatorProps> = memo(({
         }
       }
 
-      if (output) {
+      if (output || replaceCount > 0) {
         triggerReactiveTypingBoost(false);
         const insertedStartIdx = Math.max(0, beforeTextForRules.length - replaceCount);
         insertStringAtCursor(output, replaceCount, false);
         lastContextualOriginRef.current =
           !fusedFromPrevRule &&
+          output &&
           nextTapCount === 1 &&
           key.behavior?.beforeNextCharRules?.some((r) => r.nextChars && r.output)
             ? { key, insertedText: output }
             : null;
-        if (!fusedFromPrevRule && nextTapCount === 1) {
+        if (!fusedFromPrevRule && output && nextTapCount === 1) {
           const nextRecent = [
             ...recentOriginEntriesRef.current.filter((e) => e.startIdx < insertedStartIdx),
             { key, insertedText: output, startIdx: insertedStartIdx },
@@ -2542,18 +2576,20 @@ export const LiveKeyboardEmulator: React.FC<LiveKeyboardEmulatorProps> = memo(({
         } else {
           recentOriginEntriesRef.current = [];
         }
-        lastTapRef.current = fusedFromPrevRule
-          ? null
-          : ({
-              keyId: key.id,
-              time: now,
-              count: nextTapCount,
-              insertedLen: output.length,
-              priorContextReplaceCount: addedContextReplace,
-            } as typeof lastTapRef.current);
       }
 
-      if (shiftOnce && !capsLock) {
+      if (output || hasMultiTap) {
+        lastTapRef.current = createNextTapState({
+          keyId: key.id,
+          now,
+          nextTapCount,
+          outputLength: output.length,
+          fusedFromPrevRule,
+          addedContextReplace,
+        });
+      }
+
+      if (shiftOnce && !capsLock && (output.length > 0 || !hasMultiTap)) {
         setShiftOnce(false);
       }
     },
@@ -3882,9 +3918,12 @@ export const LiveKeyboardEmulator: React.FC<LiveKeyboardEmulatorProps> = memo(({
 
             {/* Dual Top Toolbar Capsule (Upper bar shows TalGol emblem + ALL keyboard tools; lower bar shows suggestions) */}
             {isDualToolbarTop && (() => {
-              const orderedTools = state.settings.suggestionToolOrder?.length
-                ? state.settings.suggestionToolOrder
-                : DEFAULT_SUGGESTION_TOOL_ORDER;
+              const orderedTools = getEffectiveSuggestionToolOrder(
+                state.settings.suggestionToolOrder,
+                state.settings.customSuggestionTools
+              ).filter((id) =>
+                isSuggestionToolVisible(id, state.settings.hiddenSuggestionTools)
+              );
               const dewBubbleClass =
                 'group w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center shrink-0 transition-transform active:scale-90 border border-white/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_6px_rgba(14,165,233,0.22)]';
               const dewBubbleBg: React.CSSProperties = {
@@ -4294,6 +4333,24 @@ export const LiveKeyboardEmulator: React.FC<LiveKeyboardEmulatorProps> = memo(({
                             <DewdropSettingsBubbleSvg className="w-6 h-6 sm:w-7 sm:h-7" />
                           </button>
                         );
+                      default: {
+                        const customTool = (state.settings.customSuggestionTools ?? []).find(
+                          (c) => c.id === toolId
+                        );
+                        if (!customTool) return null;
+                        return (
+                          <button
+                            key={toolId}
+                            type="button"
+                            onClick={() => executeCustomSuggestionTool(customTool)}
+                            style={dewBubbleBg}
+                            className={`${dewBubbleClass} text-sky-950`}
+                            title={customTool.label}
+                          >
+                            {renderSuggestionCustomToolIcon(customTool.iconId, 'w-3.5 h-3.5')}
+                          </button>
+                        );
+                      }
                     }
                   })}
                 </div>
@@ -4763,10 +4820,14 @@ export const LiveKeyboardEmulator: React.FC<LiveKeyboardEmulatorProps> = memo(({
                 ) : toolsVisible ? (
                   /* Revealed Tools Strip Ordered Dynamically by Settings */
                   <div className="flex items-center gap-1 min-w-max">
-                    {(state.settings.suggestionToolOrder?.length
-                      ? state.settings.suggestionToolOrder
-                      : DEFAULT_SUGGESTION_TOOL_ORDER
-                    ).map((toolId: SuggestionToolId) => {
+                    {getEffectiveSuggestionToolOrder(
+                      state.settings.suggestionToolOrder,
+                      state.settings.customSuggestionTools
+                    )
+                      .filter((id) =>
+                        isSuggestionToolVisible(id, state.settings.hiddenSuggestionTools)
+                      )
+                      .map((toolId: SuggestionToolId) => {
                       switch (toolId) {
                         case 'voice_lang':
                           return (
@@ -5178,6 +5239,26 @@ export const LiveKeyboardEmulator: React.FC<LiveKeyboardEmulatorProps> = memo(({
                               )}
                             </button>
                           );
+                        default: {
+                          const customTool = (state.settings.customSuggestionTools ?? []).find(
+                            (c) => c.id === toolId
+                          );
+                          if (!customTool) return null;
+                          return (
+                            <button
+                              key={toolId}
+                              type="button"
+                              onClick={() => executeCustomSuggestionTool(customTool)}
+                              className="group w-8 h-7 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center shrink-0"
+                              title={customTool.label}
+                            >
+                              {renderSuggestionCustomToolIcon(
+                                customTool.iconId,
+                                `w-3.5 h-3.5 ${iconStrokeClass}`
+                              )}
+                            </button>
+                          );
+                        }
                       }
                     })}
                   </div>
@@ -6997,8 +7078,6 @@ export const LiveKeyboardEmulator: React.FC<LiveKeyboardEmulatorProps> = memo(({
                             height: `${finalHeight}px`,
                             backgroundColor: bg,
                             color: fg,
-                            borderRadius: keyShapePatch.borderRadius,
-                            clipPath: keyShapePatch.clipPath,
                             fontFamily: effectiveFontFamily,
                             fontSize: isExtraEditRow
                               ? `${Math.max(11, Math.min(13, finalFont - 2))}px`
@@ -7027,6 +7106,10 @@ export const LiveKeyboardEmulator: React.FC<LiveKeyboardEmulatorProps> = memo(({
                             transitionDuration: `${effectiveFxTiming.animationDurationMs}ms`,
                             ...customCssForKey,
                             ...(variantOverride?.stylePatch ?? {}),
+                            borderRadius: keyShapePatch.borderRadius,
+                            ...(keyShapePatch.clipPath
+                              ? { clipPath: keyShapePatch.clipPath, border: 'none' }
+                              : {}),
                           }}
                         >
                           {mergedKeyStyle.keyImageUrl && (

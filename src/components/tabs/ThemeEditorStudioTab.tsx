@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
+  ChevronDown,
+  ChevronUp,
   ClipboardCopy,
   ClipboardPaste,
   Copy,
@@ -10,10 +12,8 @@ import {
   Layers,
   PackageCheck,
   Palette,
-  Plus,
   RotateCcw,
   Save,
-  Sparkles,
   Store,
   Trash2,
   Type,
@@ -176,14 +176,26 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
   onSelectPreviewLayout,
   onUpdateState,
 }) => {
-  const activeTheme = state.themes.find((t) => t.id === state.activeThemeId) || state.themes[0];
   const activeLayout: KeyboardLayout =
     state.layouts.find((l) => l.id === activePreviewLayoutId) || state.layouts[0];
+  const resolvedActiveThemeId =
+    state.settings.layoutThemeMap?.[activeLayout.id] ||
+    activeLayout.themeId ||
+    state.activeThemeId;
+  const activeTheme =
+    state.themes.find((t) => t.id === resolvedActiveThemeId) ||
+    state.themes.find((t) => t.id === state.activeThemeId) ||
+    state.themes[0];
 
   const [draftName, setDraftName] = useState(activeTheme.name);
   const [importedThemeId, setImportedThemeId] = useState<string | null>(null);
+  const [activeThemeSelectorOpen, setActiveThemeSelectorOpen] = useState(false);
   const [isEditingTheme, setIsEditingTheme] = useState<boolean>(true);
   const [selectedLayoutKey, setSelectedLayoutKey] = useState<string>('default');
+  const [expandedBgColorMode, setExpandedBgColorMode] = useState<'none' | 'solid' | 'gradient'>('none');
+  const [showKeyShapeSection, setShowKeyShapeSection] = useState(false);
+  const [showKeyCustomFontSection, setShowKeyCustomFontSection] = useState(false);
+  const [showPlayStoreBridgeSection, setShowPlayStoreBridgeSection] = useState(false);
   const [selectionMode, setSelectionMode] = useState<KeySelectionMode>('single');
   const [selectedKeyIds, setSelectedKeyIds] = useState<string[]>(() => {
     const firstKey = activeLayout.rows[0]?.keys[0]?.id;
@@ -282,8 +294,15 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
    */
   const mutateLiveTheme = (transformer: (theme: KeyboardTheme) => KeyboardTheme) => {
     const forkedId = `theme-custom-${Date.now()}`;
+    let remappedImportedId: string | null = null;
     onUpdateState((prev) => {
-      const targetId = importedThemeId || prev.activeThemeId;
+      const targetLayout =
+        prev.layouts.find((l) => l.id === activePreviewLayoutId) || prev.layouts[0];
+      const layoutBoundId =
+        prev.settings.layoutThemeMap?.[targetLayout.id] ||
+        targetLayout.themeId ||
+        prev.activeThemeId;
+      const targetId = importedThemeId || layoutBoundId;
       const current = prev.themes.find((t) => t.id === targetId) || prev.themes[0];
       if (!initialSnapshotsRef.current[current.id]) {
         initialSnapshotsRef.current[current.id] = JSON.parse(
@@ -316,12 +335,32 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
         JSON.stringify(current)
       ) as KeyboardTheme;
       const updated = transformer(forkedBase);
+      if (importedThemeId && importedThemeId === current.id) {
+        remappedImportedId = updated.id;
+      }
+      const nextLayoutThemeMap = { ...(prev.settings.layoutThemeMap ?? {}) };
+      for (const [layId, mappedId] of Object.entries(nextLayoutThemeMap)) {
+        if (mappedId === current.id) {
+          nextLayoutThemeMap[layId] = updated.id;
+        }
+      }
       return {
         ...prev,
         themes: [...prev.themes, updated],
-        activeThemeId: importedThemeId ? prev.activeThemeId : updated.id,
+        activeThemeId:
+          prev.activeThemeId === current.id ? updated.id : prev.activeThemeId,
+        settings: {
+          ...prev.settings,
+          layoutThemeMap: nextLayoutThemeMap,
+        },
+        layouts: prev.layouts.map((l) =>
+          l.themeId === current.id ? { ...l, themeId: updated.id } : l
+        ),
       };
     });
+    if (remappedImportedId) {
+      setImportedThemeId(remappedImportedId);
+    }
   };
 
   // ======================== Top Header: Edit / Save / Save As / Apply / Reset Actions ========================
@@ -339,10 +378,27 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
       initialSnapshotsRef.current[forkedId] = JSON.parse(
         JSON.stringify(focusedTheme)
       ) as KeyboardTheme;
-      onUpdateState((prev) => ({
-        ...prev,
-        themes: [...prev.themes, forked],
-      }));
+      onUpdateState((prev) => {
+        const nextLayoutThemeMap = { ...(prev.settings.layoutThemeMap ?? {}) };
+        for (const [layId, mappedId] of Object.entries(nextLayoutThemeMap)) {
+          if (mappedId === focusedTheme.id) {
+            nextLayoutThemeMap[layId] = forked.id;
+          }
+        }
+        return {
+          ...prev,
+          themes: [...prev.themes, forked],
+          activeThemeId:
+            prev.activeThemeId === focusedTheme.id ? forked.id : prev.activeThemeId,
+          settings: {
+            ...prev.settings,
+            layoutThemeMap: nextLayoutThemeMap,
+          },
+          layouts: prev.layouts.map((l) =>
+            l.themeId === focusedTheme.id ? { ...l, themeId: forked.id } : l
+          ),
+        };
+      });
       setImportedThemeId(forked.id);
       flash(`Created editable custom copy "${forked.name}"`);
     } else {
@@ -768,16 +824,16 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
   const updateActiveBgConfig = (patch: Partial<LayoutBackgroundConfig>) => {
     mutateLiveTheme((t) => {
       const currentBg =
-        selectedLayoutKey === 'default'
-          ? t.defaultBackground
-          : t.perLayoutBackgrounds[selectedLayoutKey] || t.defaultBackground;
+        t.perLayoutBackgrounds[activeLayout.id] || t.defaultBackground;
       const merged: LayoutBackgroundConfig = { ...currentBg, ...patch };
-      if (selectedLayoutKey === 'default') {
-        return { ...t, defaultBackground: merged };
+      const nextPerLayout = { ...(t.perLayoutBackgrounds ?? {}) };
+      if (nextPerLayout[activeLayout.id]) {
+        nextPerLayout[activeLayout.id] = merged;
       }
       return {
         ...t,
-        perLayoutBackgrounds: { ...t.perLayoutBackgrounds, [selectedLayoutKey]: merged },
+        defaultBackground: merged,
+        perLayoutBackgrounds: nextPerLayout,
       };
     });
   };
@@ -808,10 +864,24 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
 
   const updateTargetKeyStyle = (patch: Partial<KeyVisualStyle>) => {
     if (selectionMode === 'all') {
-      mutateLiveTheme((t) => ({
-        ...t,
-        keyStyle: { ...t.keyStyle, ...patch },
-      }));
+      mutateLiveTheme((t) => {
+        let nextPerKey = t.perKeyStyles;
+        if ('cornerRadius' in patch && t.perKeyStyles) {
+          nextPerKey = {};
+          for (const [kId, kStyle] of Object.entries(t.perKeyStyles)) {
+            if (!kStyle) continue;
+            const { cornerRadius: _ignored, ...rest } = kStyle;
+            if (Object.keys(rest).length > 0) {
+              nextPerKey[kId] = rest;
+            }
+          }
+        }
+        return {
+          ...t,
+          keyStyle: { ...t.keyStyle, ...patch },
+          ...(nextPerKey ? { perKeyStyles: nextPerKey } : {}),
+        };
+      });
       return;
     }
 
@@ -991,16 +1061,6 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
           'linear-gradient(155deg, #ccfbf1 0%, #e0e7ff 38%, #fae8ff 72%, #fef3c7 100%)',
       }}
     >
-      {/* Top Banner Developer Image: Always visible */}
-      <div data-testid="theme-studio-hero-banner" className="mb-2">
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600/10 via-indigo-500/10 to-purple-600/10 shadow-sm border border-indigo-200/80 p-1 sm:p-1.5">
-          <img
-            src="/assets/images/theme_studio_banner.png"
-            alt="TalGol Keyboard — Theme Editing Studio"
-            className="w-full h-auto max-h-56 object-contain rounded-xl block mx-auto"
-          />
-        </div>
-      </div>
 
       {/* Hidden File Input for Theme JSON / XML */}
       <input
@@ -1084,20 +1144,29 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
           </label>
         </div>
 
-        {/* Active / Imported Theme Header + Backup, Import, Edit, Save, Save As, Apply, Reset Buttons */}
+        {/* Active / Imported Theme Header + Interactive Theme Selector + Action Buttons */}
         <div className={`${GLASS_SUBCARD} p-2.5 space-y-2 border-indigo-200/80 bg-gradient-to-r from-white/85 via-indigo-50/75 to-teal-50/75`}>
           <div className="space-y-2">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                <span
-                  className={`text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-lg border ${
-                    importedThemeObj
-                      ? 'bg-amber-100 text-amber-900 border-amber-300'
-                      : 'bg-emerald-100 text-emerald-900 border-emerald-300'
+                <button
+                  type="button"
+                  data-testid="active-theme-badge-btn"
+                  onClick={() => {
+                    setImportedThemeId(null);
+                    setDraftName(activeTheme.name);
+                    setActiveThemeSelectorOpen(false);
+                    flash(`Active Theme "${activeTheme.name}" নির্বাচিত রয়েছে`);
+                  }}
+                  className={`text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-lg border transition-all ${
+                    !importedThemeObj
+                      ? 'bg-emerald-100 text-emerald-900 border-emerald-400 ring-2 ring-emerald-400/35'
+                      : 'bg-amber-100 text-amber-900 border-amber-300 hover:bg-emerald-50'
                   }`}
+                  title="Active Theme সিলেক্ট অবস্থায় রাখুন"
                 >
-                  {importedThemeObj ? 'Imported Theme' : 'Active Theme'}
-                </span>
+                  {importedThemeObj ? 'Imported Theme · Switch to Active Theme' : 'Active Theme'}
+                </button>
                 {isEditingTheme && (
                   <span className="text-[11px] font-semibold text-indigo-700 truncate">
                     · Editing
@@ -1105,7 +1174,20 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
                 )}
               </div>
               <div className="flex items-center gap-2">
-                <Palette className="w-4 h-4 text-teal-700 shrink-0" />
+                <button
+                  type="button"
+                  data-testid="active-theme-icon-selector-btn"
+                  onClick={() => setActiveThemeSelectorOpen((v) => !v)}
+                  className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-all ${
+                    activeThemeSelectorOpen
+                      ? 'bg-teal-600 text-white border-teal-700 shadow-sm'
+                      : 'bg-white/95 text-teal-700 border-teal-300 hover:bg-teal-50'
+                  }`}
+                  aria-label="Select Theme"
+                  title="থিম সিলেক্ট করুন"
+                >
+                  <Palette className="w-4 h-4" />
+                </button>
                 <input
                   type="text"
                   value={draftName}
@@ -1120,6 +1202,61 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
                   className={`${themeInput('fuchsia')} flex-1 min-w-0 font-bold`}
                 />
               </div>
+              {activeThemeSelectorOpen && (
+                <div
+                  data-testid="active-theme-picker-list"
+                  className="mt-2 rounded-xl border border-teal-200 bg-white/95 p-2 max-h-56 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5 shadow-md"
+                >
+                  {state.themes.map((themeItem) => {
+                    const isCurrent = themeItem.id === focusedTheme.id;
+                    return (
+                      <button
+                        key={themeItem.id}
+                        type="button"
+                        onClick={() => {
+                          onUpdateState((prev) => {
+                            const nextMap = { ...(prev.settings.layoutThemeMap ?? {}) };
+                            delete nextMap[activeLayout.id];
+                            return {
+                              ...prev,
+                              activeThemeId: themeItem.id,
+                              settings: {
+                                ...prev.settings,
+                                layoutThemeMap: nextMap,
+                              },
+                              layouts: prev.layouts.map((l) =>
+                                l.id === activeLayout.id ? { ...l, themeId: undefined } : l
+                              ),
+                            };
+                          });
+                          setImportedThemeId(null);
+                          setDraftName(themeItem.name);
+                          setActiveThemeSelectorOpen(false);
+                          flash(`"${themeItem.name}" থিমটি সিলেক্ট করা হয়েছে`);
+                        }}
+                        className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border text-left transition-all ${
+                          isCurrent
+                            ? 'bg-emerald-50 border-emerald-500 text-emerald-950 font-bold'
+                            : 'bg-white border-slate-200 text-slate-800 hover:border-teal-300 hover:bg-teal-50/40'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2 min-w-0">
+                          <span
+                            className="w-4 h-4 rounded-md border border-slate-300 shrink-0"
+                            style={{ backgroundColor: themeItem.keyStyle.backgroundColor }}
+                          />
+                          <span className="text-xs truncate">{themeItem.name}</span>
+                        </span>
+                        {isCurrent && (
+                          <span className="text-[10px] font-extrabold text-emerald-700 shrink-0">
+                            Active
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             <div
@@ -1196,50 +1333,18 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
         </div>
       </div>
 
-      {/* 2. THEME DESIGN STUDIO (LIVE SYNC) — Moved cleanly from ThemeTab */}
+      {/* 2. THEME DESIGN STUDIO (LIVE SYNC) */}
       <div
         ref={designSectionRef}
         id="theme-design-studio-section"
         className={`${GLASS_CARD} p-2.5 sm:p-3 space-y-3 bg-indigo-50/40 border-indigo-200`}
       >
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-2.5 border-b border-teal-200/60">
-          <h2 className="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-1.5">
-            <Sparkles className="w-4 h-4 text-teal-600" />
-            Theme Design Studio
-          </h2>
-          <button
-            type="button"
-            onClick={handleOpenSaveAs}
-            className={GLOSS_BTN_AMBER}
-          >
-            <Plus className="w-4 h-4" />
-            Save As Custom Theme
-          </button>
-        </div>
-
-        {/* 1. Per-Layout Independent Background */}
+        {/* 1. Keyboard Background */}
         <div className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-xs sm:text-sm font-bold text-slate-900">
               1. Keyboard Background (Per Layout)
             </h3>
-            <select
-              value={selectedLayoutKey}
-              onChange={(e) => {
-                setSelectedLayoutKey(e.target.value);
-                if (e.target.value !== 'default') {
-                  onSelectPreviewLayout(e.target.value);
-                }
-              }}
-              className="min-h-[38px] rounded-2xl border-2 border-teal-300/80 bg-white/95 px-3 py-1 text-xs font-semibold text-slate-900 focus:outline-none focus:border-teal-600"
-            >
-              <option value="default">All Layouts (Default)</option>
-              {state.layouts.map((lay) => (
-                <option key={lay.id} value={lay.id}>
-                  Only: {lay.name}
-                </option>
-              ))}
-            </select>
           </div>
 
           <div className="flex flex-wrap gap-1.5">
@@ -1257,7 +1362,16 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
               <button
                 key={opt.id}
                 type="button"
-                onClick={() => updateActiveBgConfig({ type: opt.id })}
+                onClick={() => {
+                  updateActiveBgConfig({ type: opt.id });
+                  if (opt.id === 'solid') {
+                    setExpandedBgColorMode((m) => (m === 'solid' ? 'none' : 'solid'));
+                  } else if (opt.id === 'gradient') {
+                    setExpandedBgColorMode((m) => (m === 'gradient' ? 'none' : 'gradient'));
+                  } else {
+                    setExpandedBgColorMode('none');
+                  }
+                }}
                 className={`px-2 py-0.5 rounded-xl text-xs font-semibold transition-all border ${
                   activeBgConfig.type === opt.id
                     ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
@@ -1269,42 +1383,48 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
             ))}
           </div>
 
-          <div className={`${GLASS_SUBCARD} p-2.5 grid grid-cols-1 sm:grid-cols-3 gap-2`}>
-            <label>
-              <span className="text-[11px] font-semibold text-slate-700 block mb-0.5">
-                Base / Solid Color
-              </span>
-              <input
-                type="color"
-                value={toHexForColorInput(activeBgConfig.solidColor, '#0F172A')}
-                onChange={(e) => updateActiveBgConfig({ solidColor: e.target.value })}
-                className="w-full h-9 rounded-xl border-2 border-rose-400/80 cursor-pointer bg-white"
-              />
-            </label>
-            <label>
-              <span className="text-[11px] font-semibold text-slate-700 block mb-0.5">
-                Gradient From
-              </span>
-              <input
-                type="color"
-                value={toHexForColorInput(activeBgConfig.gradientFrom, '#0F172A')}
-                onChange={(e) => updateActiveBgConfig({ gradientFrom: e.target.value })}
-                className="w-full h-9 rounded-xl border-2 border-indigo-400/80 cursor-pointer bg-white"
-              />
-            </label>
-            <label>
-              <span className="text-[11px] font-semibold text-slate-700 block mb-0.5">
-                Gradient To
-              </span>
-              <input
-                type="color"
-                value={toHexForColorInput(activeBgConfig.gradientTo, '#1E293B')}
-                onChange={(e) => updateActiveBgConfig({ gradientTo: e.target.value })}
-                className="w-full h-9 rounded-xl border-2 border-amber-400/80 cursor-pointer bg-white"
-              />
-            </label>
+          <div className={`${GLASS_SUBCARD} p-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2`}>
+            {expandedBgColorMode === 'solid' && (
+              <label className="sm:col-span-2">
+                <span className="text-[11px] font-semibold text-slate-700 block mb-0.5">
+                  Base / Solid Color
+                </span>
+                <input
+                  type="color"
+                  value={toHexForColorInput(activeBgConfig.solidColor, '#0F172A')}
+                  onChange={(e) => updateActiveBgConfig({ solidColor: e.target.value })}
+                  className="w-full h-9 rounded-xl border-2 border-rose-400/80 cursor-pointer bg-white"
+                />
+              </label>
+            )}
+            {expandedBgColorMode === 'gradient' && (
+              <>
+                <label>
+                  <span className="text-[11px] font-semibold text-slate-700 block mb-0.5">
+                    Gradient From
+                  </span>
+                  <input
+                    type="color"
+                    value={toHexForColorInput(activeBgConfig.gradientFrom, '#0F172A')}
+                    onChange={(e) => updateActiveBgConfig({ gradientFrom: e.target.value })}
+                    className="w-full h-9 rounded-xl border-2 border-indigo-400/80 cursor-pointer bg-white"
+                  />
+                </label>
+                <label>
+                  <span className="text-[11px] font-semibold text-slate-700 block mb-0.5">
+                    Gradient To
+                  </span>
+                  <input
+                    type="color"
+                    value={toHexForColorInput(activeBgConfig.gradientTo, '#1E293B')}
+                    onChange={(e) => updateActiveBgConfig({ gradientTo: e.target.value })}
+                    className="w-full h-9 rounded-xl border-2 border-amber-400/80 cursor-pointer bg-white"
+                  />
+                </label>
+              </>
+            )}
 
-            <label className="sm:col-span-3">
+            <label className="sm:col-span-2">
               <span className="text-[11px] font-semibold text-slate-700 block mb-0.5">
                 Backdrop Pattern Overlay
               </span>
@@ -1332,7 +1452,7 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
             </label>
 
             {activeBgConfig.type === 'live_wallpaper' && (
-              <label className="sm:col-span-3">
+              <label className="sm:col-span-2">
                 <span className="text-[11px] font-semibold text-slate-700 block mb-0.5">
                   Live Wallpaper Preset
                 </span>
@@ -1355,7 +1475,7 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
             {(activeBgConfig.type === 'image' ||
               activeBgConfig.type === 'gif' ||
               activeBgConfig.type === 'video') && (
-              <div className="sm:col-span-3 flex flex-wrap items-center gap-2">
+              <div className="sm:col-span-2 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => bgFileRef.current?.click()}
@@ -1380,33 +1500,70 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
           </div>
         </div>
 
-        {/* 1B. Key Shape Gallery & Corner Radius */}
-        <div className="pt-2.5 border-t border-teal-200/60">
-          <KeyShapeAndPopupSection
-            state={state}
-            activeTheme={focusedTheme}
-            mode="key_only"
-            onSelectKeyShape={(shape: KeyShapeType, recommendedRadius: number) =>
-              mutateLiveTheme((t) => ({
-                ...t,
-                keyShape: shape,
-                keyStyle: {
-                  ...t.keyStyle,
-                  cornerRadius: recommendedRadius,
-                },
-              }))
-            }
-            onChangeCornerRadius={(radius: number) =>
-              mutateLiveTheme((t) => ({
-                ...t,
-                keyStyle: {
-                  ...t.keyStyle,
-                  cornerRadius: radius,
-                },
-              }))
-            }
-            onUpdateState={onUpdateState}
-          />
+        {/* 1B. Key Shape Gallery & Corner Radius (Show / Hide, Initially Hidden) */}
+        <div className="pt-2.5 border-t border-teal-200/60 space-y-2">
+          <button
+            type="button"
+            data-testid="toggle-key-shape-section-btn"
+            onClick={() => setShowKeyShapeSection((v) => !v)}
+            className="w-full rounded-2xl bg-emerald-50/80 hover:bg-emerald-100/75 border border-emerald-200 px-3 py-2 flex items-center justify-between gap-2 text-left transition-colors"
+          >
+            <div className="flex items-center gap-2">
+              <span className="text-xs sm:text-sm font-bold text-slate-900">
+                কী-গুলোর শেপ
+              </span>
+              <span className="text-[11px] font-semibold text-emerald-700 bg-white px-2 py-0.5 rounded-lg border border-emerald-200">
+                {focusedTheme.keyShape ?? 'standard'}
+              </span>
+            </div>
+            <span className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white border border-emerald-200 text-emerald-800 text-[11px] font-semibold">
+              {showKeyShapeSection ? 'Hide' : 'Show'}
+              {showKeyShapeSection ? (
+                <ChevronUp className="w-3.5 h-3.5" />
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5" />
+              )}
+            </span>
+          </button>
+
+          {showKeyShapeSection && (
+            <KeyShapeAndPopupSection
+              state={state}
+              activeTheme={focusedTheme}
+              mode="key_only"
+              onSelectKeyShape={(shape: KeyShapeType, recommendedRadius: number) =>
+                mutateLiveTheme((t) => ({
+                  ...t,
+                  keyShape: shape,
+                  keyStyle: {
+                    ...t.keyStyle,
+                    cornerRadius: recommendedRadius,
+                  },
+                }))
+              }
+              onChangeCornerRadius={(radius: number) =>
+                mutateLiveTheme((t) => {
+                  const nextPerKey: Record<string, Partial<KeyVisualStyle>> = {};
+                  for (const [kId, kStyle] of Object.entries(t.perKeyStyles ?? {})) {
+                    if (!kStyle) continue;
+                    const { cornerRadius: _removed, ...rest } = kStyle;
+                    if (Object.keys(rest).length > 0) {
+                      nextPerKey[kId] = rest;
+                    }
+                  }
+                  return {
+                    ...t,
+                    keyStyle: {
+                      ...t.keyStyle,
+                      cornerRadius: radius,
+                    },
+                    perKeyStyles: nextPerKey,
+                  };
+                })
+              }
+              onUpdateState={onUpdateState}
+            />
+          )}
         </div>
 
         {/* 2. Interactive Per-Key Independent Styling & Modern Key Design */}
@@ -1569,8 +1726,6 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
                           flex: `${k.width ?? 1} 1 0%`,
                           backgroundColor: tileBg,
                           color: tileFg,
-                          borderRadius: shapePatch.borderRadius,
-                          clipPath: shapePatch.clipPath,
                           fontFamily: resolveKeyFontFamily(merged, state.customFonts),
                           fontWeight: merged.fontWeight ?? 600,
                           fontSize: `${Math.max(10, Math.min(18, Math.round((merged.fontSize || 16) * 0.78)))}px`,
@@ -1586,6 +1741,10 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
                           boxShadow: shapePatch.boxShadowExtra,
                           ...parseCustomCss(merged.customCss),
                           ...(variantTile?.stylePatch ?? {}),
+                          borderRadius: shapePatch.borderRadius,
+                          ...(shapePatch.clipPath
+                            ? { clipPath: shapePatch.clipPath, border: 'none' }
+                            : {}),
                         }}
                         className={`relative h-10 overflow-hidden transition-all truncate px-1 ${
                           isSelected
@@ -1793,209 +1952,7 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
             </div>
           </div>
 
-          {/* Custom Font (.ttf, .otf, .zip), Live Font Size Preview & Font Weight */}
-          <div className={`${GLASS_SUBCARD} p-2.5 space-y-2.5`}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-teal-100 text-teal-700 flex items-center justify-center">
-                  <Type className="w-4 h-4" />
-                </div>
-                <div className="text-xs font-bold text-slate-900">
-                  Key Custom Font &amp; Weight
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => keyFontFileRef.current?.click()}
-                className="px-2 py-0.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0"
-              >
-                <Upload className="w-3.5 h-3.5" />
-                Upload Font (.ttf / .otf / .zip)
-              </button>
-              <input
-                ref={keyFontFileRef}
-                type="file"
-                accept=".ttf,.otf,.woff,.woff2,.zip"
-                multiple
-                onChange={handleKeyFontUpload}
-                className="hidden"
-              />
-            </div>
-
-            {/* Live Typography Preview Card */}
-            <div className="relative rounded-xl overflow-hidden border border-teal-200/80 p-2.5 flex flex-col gap-1.5">
-              <ThemeBackgroundLayer config={activeBgConfig} />
-              <div className="relative z-10 flex items-center justify-between text-[11px] text-white/95 font-medium drop-shadow">
-                <span>Live Key Typography Preview</span>
-                <span className="font-mono-tabular">
-                  {resolvedTargetKeyStyle.fontSize}px · Weight {resolvedTargetKeyStyle.fontWeight ?? 500}
-                </span>
-              </div>
-              <div className="relative z-10 flex items-center justify-center gap-2 py-0.5">
-                {['অ', 'ক', 'A', 'a', 'Space'].map((sample) => (
-                  <div
-                    key={sample}
-                    className={`flex items-center justify-center px-3 transition-all ${
-                      sample === 'Space' ? 'min-w-[84px]' : 'min-w-[44px]'
-                    }`}
-                    style={{
-                      height: '44px',
-                      backgroundColor: resolvedTargetKeyStyle.backgroundColor,
-                      color: resolvedTargetKeyStyle.textColor,
-                      borderRadius: `${resolvedTargetKeyStyle.cornerRadius}px`,
-                      fontFamily: resolveKeyFontFamily(resolvedTargetKeyStyle, state.customFonts),
-                      fontSize: `${resolvedTargetKeyStyle.fontSize}px`,
-                      fontWeight: resolvedTargetKeyStyle.fontWeight ?? 500,
-                      border: resolvedTargetKeyStyle.borderWidth
-                        ? `${resolvedTargetKeyStyle.borderWidth}px solid ${
-                            resolvedTargetKeyStyle.borderColor || 'rgba(255,255,255,0.22)'
-                          }`
-                        : undefined,
-                      boxShadow: `0 2px ${resolvedTargetKeyStyle.shadowRadius}px ${resolvedTargetKeyStyle.shadowColor}`,
-                      textShadow:
-                        resolvedTargetKeyStyle.textShadowRadius > 0
-                          ? `0 1px ${resolvedTargetKeyStyle.textShadowRadius}px ${resolvedTargetKeyStyle.textShadowColor}`
-                          : undefined,
-                    }}
-                  >
-                    {sample}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Font Selector + Size Slider + Font Weight Slider */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
-              <label>
-                <span className="text-[11px] font-semibold text-slate-700 block mb-0.5">
-                  Select Key Font
-                </span>
-                <select
-                  value={
-                    resolvedTargetKeyStyle.customFontId
-                      ? `custom:${resolvedTargetKeyStyle.customFontId}`
-                      : resolvedTargetKeyStyle.fontFamily ?? ''
-                  }
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (val.startsWith('custom:')) {
-                      const fontId = val.slice('custom:'.length);
-                      const asset = (state.customFonts ?? []).find((f) => f.id === fontId);
-                      if (asset) {
-                        updateTargetKeyStyle({
-                          customFontId: asset.id,
-                          customFontName: asset.name,
-                          fontFamily: asset.family,
-                        });
-                      }
-                    } else {
-                      updateTargetKeyStyle({
-                        customFontId: undefined,
-                        customFontName: undefined,
-                        fontFamily: val,
-                      });
-                    }
-                  }}
-                  className={STUDIO_COMPACT_INPUT_CLS}
-                >
-                  {BUILT_IN_KEY_FONT_OPTIONS.map((opt) => (
-                    <option key={opt.label} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                  {(state.customFonts ?? []).map((cf) => (
-                    <option key={cf.id} value={`custom:${cf.id}`}>
-                      Custom: {cf.name} (.{cf.format})
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label>
-                <span className="text-[11px] font-semibold text-slate-700 block mb-0.5">
-                  Live Font Size ({resolvedTargetKeyStyle.fontSize}px)
-                </span>
-                <input
-                  type="range"
-                  min={10}
-                  max={32}
-                  value={resolvedTargetKeyStyle.fontSize}
-                  onChange={(e) => updateTargetKeyStyle({ fontSize: Number(e.target.value) })}
-                  className="w-full accent-teal-600"
-                />
-              </label>
-
-              <label>
-                <span className="text-[11px] font-semibold text-slate-700 block mb-0.5">
-                  Font Weight ({resolvedTargetKeyStyle.fontWeight ?? 500})
-                </span>
-                <input
-                  type="range"
-                  min={100}
-                  max={900}
-                  step={100}
-                  value={resolvedTargetKeyStyle.fontWeight ?? 500}
-                  onChange={(e) => updateTargetKeyStyle({ fontWeight: Number(e.target.value) })}
-                  className="w-full accent-teal-600"
-                />
-              </label>
-            </div>
-
-            {(state.customFonts ?? []).length > 0 && (
-              <div className="flex flex-wrap gap-1.5 pt-0.5">
-                {(state.customFonts ?? []).map((cf) => {
-                  const isActiveFont = resolvedTargetKeyStyle.customFontId === cf.id;
-                  return (
-                    <div
-                      key={cf.id}
-                      className={`inline-flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-xl border text-[11px] ${
-                        isActiveFont
-                          ? 'bg-teal-50 border-teal-500 text-teal-800 font-semibold'
-                          : 'bg-white border-teal-200 text-slate-700'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateTargetKeyStyle({
-                            customFontId: cf.id,
-                            customFontName: cf.name,
-                            fontFamily: cf.family,
-                          })
-                        }
-                        className="truncate max-w-[140px]"
-                      >
-                        {cf.name} (.{cf.format})
-                      </button>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await deleteFontDataFromIdb(cf.id);
-                          onUpdateState((prev) => ({
-                            ...prev,
-                            customFonts: (prev.customFonts ?? []).filter((x) => x.id !== cf.id),
-                          }));
-                          if (isActiveFont) {
-                            updateTargetKeyStyle({
-                              customFontId: undefined,
-                              customFontName: undefined,
-                              fontFamily: '',
-                            });
-                          }
-                        }}
-                        className="p-0.5 text-slate-400 hover:text-rose-600"
-                        title="Delete custom font"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Per-Key Height, Width, Vertical/Ventricle Gap, Horizontal Gap */}
+          {/* Per-Key Height, Width, Vertical/Ventricle Gap, Horizontal Gap (Directly below Shadow Radius & Text Shadow Radius) */}
           <div className={`${GLASS_SUBCARD} p-2.5 grid grid-cols-2 sm:grid-cols-4 gap-2`}>
             <label>
               <span className="text-[11px] font-semibold text-slate-700 block mb-0.5">
@@ -2071,7 +2028,141 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
             </label>
           </div>
 
-          {/* Modern Key Design: Gradient, Glassmorphism, 3D Keycap Lip, Opacity, Font Weight */}
+          {/* Glossy Button Look & Set Key Image on a Single Line */}
+          <div className="grid grid-cols-2 gap-2 items-center">
+            <button
+              type="button"
+              onClick={() => updateTargetKeyStyle({ glossy: !resolvedTargetKeyStyle.glossy })}
+              className={`min-h-[34px] px-2.5 py-1 rounded-xl border-2 text-xs font-semibold flex items-center justify-between gap-1 ${
+                resolvedTargetKeyStyle.glossy
+                  ? 'border-teal-600 bg-teal-50 text-teal-800'
+                  : 'border-teal-300/75 bg-white text-slate-700'
+              }`}
+            >
+              <span className="truncate">Glossy Button Look</span>
+              <span className="shrink-0">{resolvedTargetKeyStyle.glossy ? 'ON' : 'OFF'}</span>
+            </button>
+
+            <div className="flex items-center gap-1.5 min-w-0">
+              <button
+                type="button"
+                onClick={() => keyImgRef.current?.click()}
+                className="min-h-[34px] px-2.5 py-1 rounded-xl border-2 border-teal-300/75 bg-white hover:bg-teal-50 text-xs font-semibold flex-1 truncate"
+              >
+                {resolvedTargetKeyStyle.keyImageUrl ? 'Change Key Image' : 'Set Key Image'}
+              </button>
+              {resolvedTargetKeyStyle.keyImageUrl && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateTargetKeyStyle({ keyImageUrl: undefined, keyImageScale: undefined })
+                  }
+                  className="text-xs text-rose-600 font-semibold px-1.5 shrink-0"
+                >
+                  Clear
+                </button>
+              )}
+              <input
+                ref={keyImgRef}
+                type="file"
+                accept="image/*"
+                onChange={handleKeyImageUpload}
+                className="hidden"
+              />
+            </div>
+          </div>
+
+          {resolvedTargetKeyStyle.keyImageUrl && (
+            <div className={`${GLASS_SUBCARD} p-2.5 space-y-2`}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-800">
+                  Key Image Scale Type
+                </span>
+                <span className="text-[11px] font-mono-tabular text-teal-700 font-semibold">
+                  {resolvedTargetKeyStyle.keyImageScale ?? 'center_crop'}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {KEY_IMAGE_SCALE_OPTIONS.map((opt) => {
+                  const active =
+                    (resolvedTargetKeyStyle.keyImageScale ?? 'center_crop') === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => updateTargetKeyStyle({ keyImageScale: opt.id })}
+                      className={`p-1 rounded-xl border text-left transition-all ${
+                        active
+                          ? 'border-teal-600 bg-teal-50/80 ring-1 ring-teal-500'
+                          : 'border-teal-200/75 bg-white hover:bg-slate-50'
+                      }`}
+                    >
+                      <div className="text-xs font-bold text-slate-900">{opt.label}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Tap Custom Sound & Font Weight on a Single Line */}
+          <div className="grid grid-cols-2 gap-2 items-end">
+            <label>
+              <span className="text-[11px] font-semibold text-slate-700 block mb-0.5">
+                Tap Custom Sound
+              </span>
+              <select
+                value={resolvedTargetKeyStyle.tapSoundId ?? ''}
+                onChange={(e) =>
+                  updateTargetKeyStyle({ tapSoundId: e.target.value || undefined })
+                }
+                className={STUDIO_COMPACT_INPUT_CLS}
+              >
+                <option value="">Use Global Sound</option>
+                {BUILTIN_SOUND_PROFILES.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
+                {state.customSounds.map((cs) => (
+                  <option key={cs.id} value={cs.id}>
+                    Custom: {cs.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label>
+              <span className="text-[11px] font-semibold text-slate-700 block mb-0.5">
+                Font Weight ({resolvedTargetKeyStyle.fontWeight ?? 500})
+              </span>
+              <input
+                type="range"
+                min={100}
+                max={900}
+                step={100}
+                value={resolvedTargetKeyStyle.fontWeight ?? 500}
+                onChange={(e) => updateTargetKeyStyle({ fontWeight: Number(e.target.value) })}
+                className="w-full accent-teal-600"
+              />
+            </label>
+          </div>
+
+          {/* Custom CSS Style */}
+          <label className="block">
+            <span className="text-[11px] font-semibold text-slate-700 block mb-0.5">
+              Custom CSS Style ({targetDescription})
+            </span>
+            <textarea
+              rows={2}
+              value={resolvedTargetKeyStyle.customCss}
+              onChange={(e) => updateTargetKeyStyle({ customCss: e.target.value })}
+              placeholder="border: 1px solid rgba(255,255,255,0.25); letter-spacing: 0.04em;"
+              className="w-full rounded-2xl border-2 border-violet-400/85 bg-white/95 px-3 py-1.5 text-xs font-mono-tabular text-slate-900 focus:outline-none focus:border-violet-600 focus:ring-2 focus:ring-violet-400/25"
+            />
+          </label>
+
+          {/* Modern Key Design: Gradient, Glassmorphism, 3D Keycap Lip, Opacity, Border Width */}
           <div className={`${GLASS_SUBCARD} p-2.5 space-y-2`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold text-slate-800">
@@ -2202,137 +2293,230 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
                   className="w-full accent-teal-600"
                 />
               </label>
-              <label>
-                <span className="text-[11px] font-semibold text-slate-700 block mb-0.5">
-                  Font Weight ({resolvedTargetKeyStyle.fontWeight ?? 500})
-                </span>
-                <input
-                  type="range"
-                  min={100}
-                  max={900}
-                  step={100}
-                  value={resolvedTargetKeyStyle.fontWeight ?? 500}
-                  onChange={(e) => updateTargetKeyStyle({ fontWeight: Number(e.target.value) })}
-                  className="w-full accent-teal-600"
-                />
-              </label>
             </div>
           </div>
 
-          {/* Glossy, Key Image, Custom Tap Sound, Custom CSS */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-center">
+          {/* Custom Font (.ttf, .otf, .zip), Live Font Size Preview & Font Weight (Show / Hide, Initially Hidden) */}
+          <div className={`${GLASS_SUBCARD} p-2.5 space-y-2.5`}>
             <button
               type="button"
-              onClick={() => updateTargetKeyStyle({ glossy: !resolvedTargetKeyStyle.glossy })}
-              className={`min-h-[28px] px-2 py-0.5 rounded-xl border-2 text-xs font-semibold flex items-center justify-between ${
-                resolvedTargetKeyStyle.glossy
-                  ? 'border-teal-600 bg-teal-50 text-teal-800'
-                  : 'border-teal-300/75 bg-white text-slate-700'
-              }`}
+              data-testid="toggle-key-custom-font-section-btn"
+              onClick={() => setShowKeyCustomFontSection((v) => !v)}
+              className="w-full flex items-center justify-between gap-2 text-left"
             >
-              <span>Glossy Button Look</span>
-              <span>{resolvedTargetKeyStyle.glossy ? 'ON' : 'OFF'}</span>
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-teal-100 text-teal-700 flex items-center justify-center">
+                  <Type className="w-4 h-4" />
+                </div>
+                <div className="text-xs font-bold text-slate-900">
+                  Key Custom Font &amp; Weight
+                </div>
+              </div>
+              <span className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white border border-teal-200 text-teal-800 text-[11px] font-semibold shrink-0">
+                {showKeyCustomFontSection ? 'Hide' : 'Show'}
+                {showKeyCustomFontSection ? (
+                  <ChevronUp className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                )}
+              </span>
             </button>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => keyImgRef.current?.click()}
-                className="min-h-[28px] px-2 py-0.5 rounded-xl border-2 border-teal-300/75 bg-white hover:bg-teal-50 text-xs font-semibold flex-1"
-              >
-                {resolvedTargetKeyStyle.keyImageUrl ? 'Change Key Image' : 'Set Key Image'}
-              </button>
-              {resolvedTargetKeyStyle.keyImageUrl && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    updateTargetKeyStyle({ keyImageUrl: undefined, keyImageScale: undefined })
-                  }
-                  className="text-xs text-rose-600 font-semibold px-2"
-                >
-                  Clear
-                </button>
-              )}
-              <input
-                ref={keyImgRef}
-                type="file"
-                accept="image/*"
-                onChange={handleKeyImageUpload}
-                className="hidden"
-              />
-            </div>
+            {showKeyCustomFontSection && (
+              <div className="space-y-2.5 pt-2 border-t border-teal-100">
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => keyFontFileRef.current?.click()}
+                    className="px-2 py-0.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    Upload Font (.ttf / .otf / .zip)
+                  </button>
+                  <input
+                    ref={keyFontFileRef}
+                    type="file"
+                    accept=".ttf,.otf,.woff,.woff2,.zip"
+                    multiple
+                    onChange={handleKeyFontUpload}
+                    className="hidden"
+                  />
+                </div>
 
-            <label>
-              <span className="text-[11px] font-semibold text-slate-700 block mb-0.5">
-                Tap Custom Sound
-              </span>
-              <select
-                value={resolvedTargetKeyStyle.tapSoundId ?? ''}
-                onChange={(e) =>
-                  updateTargetKeyStyle({ tapSoundId: e.target.value || undefined })
-                }
-                className={STUDIO_COMPACT_INPUT_CLS}
-              >
-                <option value="">Use Global Sound</option>
-                {BUILTIN_SOUND_PROFILES.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.label}
-                  </option>
-                ))}
-                {state.customSounds.map((cs) => (
-                  <option key={cs.id} value={cs.id}>
-                    Custom: {cs.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+                {/* Live Typography Preview Card */}
+                <div className="relative rounded-xl overflow-hidden border border-teal-200/80 p-2.5 flex flex-col gap-1.5">
+                  <ThemeBackgroundLayer config={activeBgConfig} />
+                  <div className="relative z-10 flex items-center justify-between text-[11px] text-white/95 font-medium drop-shadow">
+                    <span>Live Key Typography Preview</span>
+                    <span className="font-mono-tabular">
+                      {resolvedTargetKeyStyle.fontSize}px · Weight {resolvedTargetKeyStyle.fontWeight ?? 500}
+                    </span>
+                  </div>
+                  <div className="relative z-10 flex items-center justify-center gap-2 py-0.5">
+                    {['অ', 'ক', 'A', 'a', 'Space'].map((sample) => (
+                      <div
+                        key={sample}
+                        className={`flex items-center justify-center px-3 transition-all ${
+                          sample === 'Space' ? 'min-w-[84px]' : 'min-w-[44px]'
+                        }`}
+                        style={{
+                          height: '44px',
+                          backgroundColor: resolvedTargetKeyStyle.backgroundColor,
+                          color: resolvedTargetKeyStyle.textColor,
+                          borderRadius: `${resolvedTargetKeyStyle.cornerRadius}px`,
+                          fontFamily: resolveKeyFontFamily(resolvedTargetKeyStyle, state.customFonts),
+                          fontSize: `${resolvedTargetKeyStyle.fontSize}px`,
+                          fontWeight: resolvedTargetKeyStyle.fontWeight ?? 500,
+                          border: resolvedTargetKeyStyle.borderWidth
+                            ? `${resolvedTargetKeyStyle.borderWidth}px solid ${
+                                resolvedTargetKeyStyle.borderColor || 'rgba(255,255,255,0.22)'
+                              }`
+                            : undefined,
+                          boxShadow: `0 2px ${resolvedTargetKeyStyle.shadowRadius}px ${resolvedTargetKeyStyle.shadowColor}`,
+                          textShadow:
+                            resolvedTargetKeyStyle.textShadowRadius > 0
+                              ? `0 1px ${resolvedTargetKeyStyle.textShadowRadius}px ${resolvedTargetKeyStyle.textShadowColor}`
+                              : undefined,
+                        }}
+                      >
+                        {sample}
+                      </div>
+                    ))}
+                  </div>
+                </div>
 
-          {resolvedTargetKeyStyle.keyImageUrl && (
-            <div className={`${GLASS_SUBCARD} p-2.5 space-y-2`}>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-slate-800">
-                  Key Image Scale Type
-                </span>
-                <span className="text-[11px] font-mono-tabular text-teal-700 font-semibold">
-                  {resolvedTargetKeyStyle.keyImageScale ?? 'center_crop'}
-                </span>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {KEY_IMAGE_SCALE_OPTIONS.map((opt) => {
-                  const active =
-                    (resolvedTargetKeyStyle.keyImageScale ?? 'center_crop') === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => updateTargetKeyStyle({ keyImageScale: opt.id })}
-                      className={`p-1 rounded-xl border text-left transition-all ${
-                        active
-                          ? 'border-teal-600 bg-teal-50/80 ring-1 ring-teal-500'
-                          : 'border-teal-200/75 bg-white hover:bg-slate-50'
-                      }`}
+                {/* Font Selector + Size Slider + Font Weight Slider */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
+                  <label>
+                    <span className="text-[11px] font-semibold text-slate-700 block mb-0.5">
+                      Select Key Font
+                    </span>
+                    <select
+                      value={
+                        resolvedTargetKeyStyle.customFontId
+                          ? `custom:${resolvedTargetKeyStyle.customFontId}`
+                          : resolvedTargetKeyStyle.fontFamily ?? ''
+                      }
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val.startsWith('custom:')) {
+                          const fontId = val.slice('custom:'.length);
+                          const asset = (state.customFonts ?? []).find((f) => f.id === fontId);
+                          if (asset) {
+                            updateTargetKeyStyle({
+                              customFontId: asset.id,
+                              customFontName: asset.name,
+                              fontFamily: asset.family,
+                            });
+                          }
+                        } else {
+                          updateTargetKeyStyle({
+                            customFontId: undefined,
+                            customFontName: undefined,
+                            fontFamily: val,
+                          });
+                        }
+                      }}
+                      className={STUDIO_COMPACT_INPUT_CLS}
                     >
-                      <div className="text-xs font-bold text-slate-900">{opt.label}</div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+                      {BUILT_IN_KEY_FONT_OPTIONS.map((opt) => (
+                        <option key={opt.label} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                      {(state.customFonts ?? []).map((cf) => (
+                        <option key={cf.id} value={`custom:${cf.id}`}>
+                          Custom: {cf.name} (.{cf.format})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
 
-          <label className="block">
-            <span className="text-[11px] font-semibold text-slate-700 block mb-0.5">
-              Custom CSS Style ({targetDescription})
-            </span>
-            <textarea
-              rows={2}
-              value={resolvedTargetKeyStyle.customCss}
-              onChange={(e) => updateTargetKeyStyle({ customCss: e.target.value })}
-              placeholder="border: 1px solid rgba(255,255,255,0.25); letter-spacing: 0.04em;"
-              className="w-full rounded-2xl border-2 border-violet-400/85 bg-white/95 px-3 py-1.5 text-xs font-mono-tabular text-slate-900 focus:outline-none focus:border-violet-600 focus:ring-2 focus:ring-violet-400/25"
-            />
-          </label>
+                  <label>
+                    <span className="text-[11px] font-semibold text-slate-700 block mb-0.5">
+                      Live Font Size ({resolvedTargetKeyStyle.fontSize}px)
+                    </span>
+                    <input
+                      type="range"
+                      min={10}
+                      max={32}
+                      value={resolvedTargetKeyStyle.fontSize}
+                      onChange={(e) => updateTargetKeyStyle({ fontSize: Number(e.target.value) })}
+                      className="w-full accent-teal-600"
+                    />
+                  </label>
+
+                  <label>
+                    <span className="text-[11px] font-semibold text-slate-700 block mb-0.5">
+                      Font Weight ({resolvedTargetKeyStyle.fontWeight ?? 500})
+                    </span>
+                    <input
+                      type="range"
+                      min={100}
+                      max={900}
+                      step={100}
+                      value={resolvedTargetKeyStyle.fontWeight ?? 500}
+                      onChange={(e) => updateTargetKeyStyle({ fontWeight: Number(e.target.value) })}
+                      className="w-full accent-teal-600"
+                    />
+                  </label>
+                </div>
+
+                {(state.customFonts ?? []).length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {(state.customFonts ?? []).map((cf) => {
+                      const isActiveFont = resolvedTargetKeyStyle.customFontId === cf.id;
+                      return (
+                        <div
+                          key={cf.id}
+                          className={`inline-flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-xl border text-[11px] ${
+                            isActiveFont
+                              ? 'bg-teal-50 border-teal-500 text-teal-800 font-semibold'
+                              : 'bg-white border-teal-200 text-slate-700'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateTargetKeyStyle({
+                                customFontId: cf.id,
+                                customFontName: cf.name,
+                                fontFamily: cf.family,
+                              })
+                            }
+                            className="truncate max-w-[140px]"
+                          >
+                            {cf.name} (.{cf.format})
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await deleteFontDataFromIdb(cf.id);
+                              onUpdateState((prev) => ({
+                                ...prev,
+                                customFonts: (prev.customFonts ?? []).filter((x) => x.id !== cf.id),
+                              }));
+                              if (isActiveFont) {
+                                updateTargetKeyStyle({
+                                  customFontId: undefined,
+                                  customFontName: undefined,
+                                  fontFamily: '',
+                                });
+                              }
+                            }}
+                            className="p-0.5 text-slate-400 hover:text-rose-600"
+                            title="Delete custom font"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* 3. Suggestion Bar Design */}
@@ -2453,237 +2637,260 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
         </div>
       </div>
 
-      {/* 3. PLAY STORE KEYBOARD THEME BRIDGE — Moved cleanly from ThemeTab */}
+      {/* 3. PLAY STORE KEYBOARD THEME BRIDGE (Show / Hide, Initially Hidden) */}
       <div className={`${GLASS_CARD} p-2.5 sm:p-3 space-y-2.5 bg-amber-50/45 border-amber-200`}>
-        <div className={`${GLASS_SUBCARD} p-2.5 space-y-2.5`}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center shrink-0">
-                <Store className="w-4 h-4" />
-              </div>
-              <div className="text-sm font-bold text-slate-900">
-                Play Store Keyboard Theme Bridge
-              </div>
+        <button
+          type="button"
+          data-testid="toggle-playstore-bridge-section-btn"
+          onClick={() => setShowPlayStoreBridgeSection((v) => !v)}
+          className="w-full flex items-center justify-between gap-2 text-left"
+        >
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center shrink-0">
+              <Store className="w-4 h-4" />
             </div>
-            <button
-              type="button"
-              onClick={() => setAutoAdaptPlayStore((v) => !v)}
-              className={`px-2 py-0.5 rounded-xl text-xs font-semibold border ${
-                autoAdaptPlayStore
-                  ? 'bg-teal-600 text-white border-teal-600'
-                  : 'bg-white text-slate-700 border-teal-200'
-              }`}
-            >
-              Auto-Adapt: {autoAdaptPlayStore ? 'ON' : 'OFF'}
-            </button>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            <input
-              type="text"
-              value={playStorePackageInput}
-              onChange={(e) => setPlayStorePackageInput(e.target.value)}
-              placeholder="Enter Play Store theme package ID (e.g. com.emoji.keyboard.theme.neon)"
-              className={`${themeInput('indigo')} flex-1 min-w-[200px] font-mono-tabular`}
-            />
-            <button
-              type="button"
-              onClick={handleInstallPlayStoreByPackageId}
-              className={GLOSS_BTN_EMERALD}
-            >
-              Load Package
-            </button>
-            <button
-              type="button"
-              onClick={() => playStoreFileRef.current?.click()}
-              className={GLOSS_BTN_BLUE}
-            >
-              <Upload className="w-3.5 h-3.5" />
-              Import APK / XML / Theme Pack
-            </button>
-            <input
-              ref={playStoreFileRef}
-              type="file"
-              accept=".apk,.zip,.xml,.json"
-              onChange={handleUploadExternalThemePackage}
-              className="hidden"
-            />
-          </div>
-        </div>
-
-        {/* Sample Packages in TalGol/backup/package (Initially Hidden) */}
-        <div className={`${GLASS_SUBCARD} p-2.5 space-y-2 border-amber-200/80`}>
-          <button
-            type="button"
-            onClick={() => setShowSamplePackages((v) => !v)}
-            className="w-full flex items-center justify-between gap-2 text-left"
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              <FolderOpen className="w-4 h-4 text-amber-600 shrink-0" />
-              <div className="min-w-0">
-                <div className="text-xs font-bold text-slate-900 truncate">
-                  Sample Theme Packages (TalGol/backup/package)
-                </div>
-              </div>
+            <div className="text-sm font-bold text-slate-900">
+              Play Store Keyboard Theme Bridge
             </div>
-            <span className="px-2.5 py-1 rounded-lg border border-amber-200 bg-white text-[11px] font-semibold text-slate-700 shrink-0">
-              {showSamplePackages ? 'Hide' : 'Show'}
-            </span>
-          </button>
-
-          {showSamplePackages && (
-            <div className="space-y-2 pt-1 border-t border-amber-200/60">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {SAMPLE_THEME_PACKAGES.map((sample) => (
-                  <div
-                    key={sample.fileName}
-                    className="rounded-xl border border-amber-200/80 bg-white/90 p-2.5 flex items-center justify-between gap-2"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-extrabold">
-                          {sample.format}
-                        </span>
-                        <span className="text-xs font-bold text-slate-900 truncate">
-                          {sample.title}
-                        </span>
-                      </div>
-                      <div className="text-[10px] font-mono-tabular text-slate-500 truncate mt-0.5">
-                        {sample.storagePath}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleImportSamplePackage(sample)}
-                      className="px-1.5 py-0.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold shrink-0"
-                    >
-                      Import
-                    </button>
-                  </div>
-                ))}
-
-                {nativePackageFiles
-                  .filter((nf) => !SAMPLE_THEME_PACKAGES.some((s) => s.fileName === nf.name))
-                  .map((nf) => (
-                    <div
-                      key={nf.name}
-                      className="rounded-xl border border-teal-200 bg-white/90 p-2.5 flex items-center justify-between gap-2"
-                    >
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-slate-900 truncate">{nf.name}</div>
-                        <div className="text-[10px] font-mono-tabular text-slate-500 truncate">
-                          {nf.path}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleImportNativePackageFile(nf.name)}
-                        className="px-1.5 py-0.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-semibold shrink-0"
-                      >
-                        Import
-                      </button>
-                    </div>
-                  ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div>
-          <div className="text-xs font-bold text-slate-800 mb-1.5">
-            Detected Play Store Keyboard Theme Packs ({PLAYSTORE_THEME_PACKS.length})
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {PLAYSTORE_THEME_PACKS.map((pack) => {
-              const isActive = state.activeThemeId === pack.theme.id;
-              return (
-                <div
-                  key={pack.packageId}
-                  className={`rounded-2xl border p-2.5 flex flex-col justify-between gap-2 bg-white/85 ${
-                    isActive ? 'border-teal-600 ring-2 ring-teal-500/20' : 'border-teal-200/80'
+          <span className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-amber-200 text-slate-700 text-[11px] font-semibold shrink-0">
+            {showPlayStoreBridgeSection ? 'Hide' : 'Show'}
+            {showPlayStoreBridgeSection ? (
+              <ChevronUp className="w-3.5 h-3.5" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5" />
+            )}
+          </span>
+        </button>
+
+        {showPlayStoreBridgeSection && (
+          <div className="space-y-2.5 pt-2 border-t border-amber-200/70">
+            <div className={`${GLASS_SUBCARD} p-2.5 space-y-2.5`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-700">
+                  Import External Theme Package
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setAutoAdaptPlayStore((v) => !v)}
+                  className={`px-2 py-0.5 rounded-xl text-xs font-semibold border ${
+                    autoAdaptPlayStore
+                      ? 'bg-teal-600 text-white border-teal-600'
+                      : 'bg-white text-slate-700 border-teal-200'
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="text-sm font-bold text-slate-900 truncate">{pack.title}</div>
-                      <div className="text-[11px] text-slate-500 truncate">{pack.publisher}</div>
-                      <div className="text-[10px] text-slate-400 font-mono-tabular mt-0.5 truncate">
-                        {pack.packageId}
-                      </div>
+                  Auto-Adapt: {autoAdaptPlayStore ? 'ON' : 'OFF'}
+                </button>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <input
+                  type="text"
+                  value={playStorePackageInput}
+                  onChange={(e) => setPlayStorePackageInput(e.target.value)}
+                  placeholder="Enter Play Store theme package ID (e.g. com.emoji.keyboard.theme.neon)"
+                  className={`${themeInput('indigo')} flex-1 min-w-[200px] font-mono-tabular`}
+                />
+                <button
+                  type="button"
+                  onClick={handleInstallPlayStoreByPackageId}
+                  className={GLOSS_BTN_EMERALD}
+                >
+                  Load Package
+                </button>
+                <button
+                  type="button"
+                  onClick={() => playStoreFileRef.current?.click()}
+                  className={GLOSS_BTN_BLUE}
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  Import APK / XML / Theme Pack
+                </button>
+                <input
+                  ref={playStoreFileRef}
+                  type="file"
+                  accept=".apk,.zip,.xml,.json"
+                  onChange={handleUploadExternalThemePackage}
+                  className="hidden"
+                />
+              </div>
+            </div>
+
+            {/* Sample Packages in TalGol/backup/package (Initially Hidden) */}
+            <div className={`${GLASS_SUBCARD} p-2.5 space-y-2 border-amber-200/80`}>
+              <button
+                type="button"
+                onClick={() => setShowSamplePackages((v) => !v)}
+                className="w-full flex items-center justify-between gap-2 text-left"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <FolderOpen className="w-4 h-4 text-amber-600 shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-slate-900 truncate">
+                      Sample Theme Packages (TalGol/backup/package)
                     </div>
-                    <PackageCheck className="w-4 h-4 text-teal-600 shrink-0" />
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] text-slate-500">{pack.compatibleFormat}</span>
-                    <button
-                      type="button"
-                      onClick={() => installAndApplyPlayStorePack(pack)}
-                      className={`px-2 py-0.5 rounded-xl text-xs font-semibold ${
-                        isActive
-                          ? 'bg-teal-600 text-white'
-                          : 'bg-slate-900 text-white hover:bg-slate-800'
-                      }`}
-                    >
-                      {isActive ? 'Active' : 'Apply Pack'}
-                    </button>
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        </div>
+                <span className="px-2.5 py-1 rounded-lg border border-amber-200 bg-white text-[11px] font-semibold text-slate-700 shrink-0">
+                  {showSamplePackages ? 'Hide' : 'Show'}
+                </span>
+              </button>
 
-        {playStoreThemes.length > 0 && (
-          <div>
-            <div className="text-xs font-bold text-slate-800 mb-1.5">
-              Active &amp; Imported Play Store Themes
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-              {playStoreThemes.map((theme) => {
-                const isSelected = theme.id === state.activeThemeId;
-                return (
-                  <div
-                    key={theme.id}
-                    onClick={() => {
-                      onUpdateState((prev) => ({ ...prev, activeThemeId: theme.id }));
-                      setImportedThemeId(theme.id);
-                      setDraftName(theme.name);
-                      flash(`Activated theme "${theme.name}"`);
-                    }}
-                    className={`cursor-pointer rounded-2xl border overflow-hidden transition-all ${
-                      isSelected
-                        ? 'border-teal-600 ring-2 ring-teal-500/25'
-                        : 'border-teal-200/80 bg-white'
-                    }`}
-                  >
-                    <div className="relative h-16 p-2 flex flex-col justify-end overflow-hidden">
-                      <ThemeBackgroundLayer config={theme.defaultBackground} />
-                      <div className="relative z-10 flex gap-1">
-                        {['অ', 'ক', 'খ'].map((lbl) => (
-                          <div
-                            key={lbl}
-                            className="flex-1 h-6 flex items-center justify-center text-[11px] font-semibold"
-                            style={{
-                              backgroundColor: theme.keyStyle.backgroundColor,
-                              color: theme.keyStyle.textColor,
-                              borderRadius: `${Math.min(8, theme.keyStyle.cornerRadius)}px`,
-                            }}
-                          >
-                            {lbl}
+              {showSamplePackages && (
+                <div className="space-y-2 pt-1 border-t border-amber-200/60">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {SAMPLE_THEME_PACKAGES.map((sample) => (
+                      <div
+                        key={sample.fileName}
+                        className="rounded-xl border border-amber-200/80 bg-white/90 p-2.5 flex items-center justify-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-extrabold">
+                              {sample.format}
+                            </span>
+                            <span className="text-xs font-bold text-slate-900 truncate">
+                              {sample.title}
+                            </span>
                           </div>
-                        ))}
+                          <div className="text-[10px] font-mono-tabular text-slate-500 truncate mt-0.5">
+                            {sample.storagePath}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleImportSamplePackage(sample)}
+                          className="px-1.5 py-0.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold shrink-0"
+                        >
+                          Import
+                        </button>
+                      </div>
+                    ))}
+
+                    {nativePackageFiles
+                      .filter((nf) => !SAMPLE_THEME_PACKAGES.some((s) => s.fileName === nf.name))
+                      .map((nf) => (
+                        <div
+                          key={nf.name}
+                          className="rounded-xl border border-teal-200 bg-white/90 p-2.5 flex items-center justify-between gap-2"
+                        >
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold text-slate-900 truncate">{nf.name}</div>
+                            <div className="text-[10px] font-mono-tabular text-slate-500 truncate">
+                              {nf.path}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleImportNativePackageFile(nf.name)}
+                            className="px-1.5 py-0.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-semibold shrink-0"
+                          >
+                            Import
+                          </button>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div>
+              <div className="text-xs font-bold text-slate-800 mb-1.5">
+                Detected Play Store Keyboard Theme Packs ({PLAYSTORE_THEME_PACKS.length})
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {PLAYSTORE_THEME_PACKS.map((pack) => {
+                  const isActive = state.activeThemeId === pack.theme.id;
+                  return (
+                    <div
+                      key={pack.packageId}
+                      className={`rounded-2xl border p-2.5 flex flex-col justify-between gap-2 bg-white/85 ${
+                        isActive ? 'border-teal-600 ring-2 ring-teal-500/20' : 'border-teal-200/80'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-sm font-bold text-slate-900 truncate">{pack.title}</div>
+                          <div className="text-[11px] text-slate-500 truncate">{pack.publisher}</div>
+                          <div className="text-[10px] text-slate-400 font-mono-tabular mt-0.5 truncate">
+                            {pack.packageId}
+                          </div>
+                        </div>
+                        <PackageCheck className="w-4 h-4 text-teal-600 shrink-0" />
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-slate-500">{pack.compatibleFormat}</span>
+                        <button
+                          type="button"
+                          onClick={() => installAndApplyPlayStorePack(pack)}
+                          className={`px-2 py-0.5 rounded-xl text-xs font-semibold ${
+                            isActive
+                              ? 'bg-teal-600 text-white'
+                              : 'bg-slate-900 text-white hover:bg-slate-800'
+                          }`}
+                        >
+                          {isActive ? 'Active' : 'Apply Pack'}
+                        </button>
                       </div>
                     </div>
-                    <div className="p-2 bg-white flex items-center justify-between text-xs font-bold text-slate-900">
-                      <span className="truncate">{theme.name}</span>
-                      <span className="text-[11px] font-semibold text-teal-700">
-                        {isSelected ? 'Active' : 'Use'}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
+
+            {playStoreThemes.length > 0 && (
+              <div>
+                <div className="text-xs font-bold text-slate-800 mb-1.5">
+                  Active &amp; Imported Play Store Themes
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  {playStoreThemes.map((theme) => {
+                    const isSelected = theme.id === state.activeThemeId;
+                    return (
+                      <div
+                        key={theme.id}
+                        onClick={() => {
+                          onUpdateState((prev) => ({ ...prev, activeThemeId: theme.id }));
+                          setImportedThemeId(theme.id);
+                          setDraftName(theme.name);
+                          flash(`Activated theme "${theme.name}"`);
+                        }}
+                        className={`cursor-pointer rounded-2xl border overflow-hidden transition-all ${
+                          isSelected
+                            ? 'border-teal-600 ring-2 ring-teal-500/25'
+                            : 'border-teal-200/80 bg-white'
+                        }`}
+                      >
+                        <div className="relative h-16 p-2 flex flex-col justify-end overflow-hidden">
+                          <ThemeBackgroundLayer config={theme.defaultBackground} />
+                          <div className="relative z-10 flex gap-1">
+                            {['অ', 'ক', 'খ'].map((lbl) => (
+                              <div
+                                key={lbl}
+                                className="flex-1 h-6 flex items-center justify-center text-[11px] font-semibold"
+                                style={{
+                                  backgroundColor: theme.keyStyle.backgroundColor,
+                                  color: theme.keyStyle.textColor,
+                                  borderRadius: `${Math.min(8, theme.keyStyle.cornerRadius)}px`,
+                                }}
+                              >
+                                {lbl}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="p-2 bg-white flex items-center justify-between text-xs font-bold text-slate-900">
+                          <span className="truncate">{theme.name}</span>
+                          <span className="text-[11px] font-semibold text-teal-700">
+                            {isSelected ? 'Active' : 'Use'}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

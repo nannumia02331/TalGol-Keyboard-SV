@@ -243,8 +243,23 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
   const editingLayout =
     state.layouts.find((l) => l.id === editingLayoutId) || state.layouts[0];
 
-  const activeTheme =
-    state.themes.find((t) => t.id === state.activeThemeId) || state.themes[0];
+  const activeTheme = useMemo(() => {
+    const layoutThemeId =
+      state.settings.layoutThemeMap?.[editingLayout.id] ||
+      editingLayout.themeId ||
+      state.activeThemeId;
+    return (
+      state.themes.find((t) => t.id === layoutThemeId) ||
+      state.themes.find((t) => t.id === state.activeThemeId) ||
+      state.themes[0]
+    );
+  }, [
+    state.settings.layoutThemeMap,
+    editingLayout.id,
+    editingLayout.themeId,
+    state.activeThemeId,
+    state.themes,
+  ]);
 
   const activeCategoryDef = useMemo(() => {
     const cid = resolveStudioCategoryId(
@@ -2012,6 +2027,17 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                       key.customXml
                     );
                     const perThemeKey = activeTheme.perKeyStyles?.[key.id];
+                    const mergedThemeStyle = {
+                      ...activeTheme.keyStyle,
+                      ...(perThemeKey ?? {}),
+                    };
+                    const keyShapePatch = getKeyShapeStylePatch(
+                      activeTheme.keyShape,
+                      mergedThemeStyle,
+                      activeTheme.accentColor,
+                      key,
+                      false
+                    );
                     const flexGrowVal = key.widthPx ? undefined : key.width ?? 1;
 
                     return (
@@ -2036,19 +2062,27 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                           marginLeft: key.marginLeft ? `${key.marginLeft}px` : undefined,
                           marginRight: key.marginRight ? `${key.marginRight}px` : undefined,
                           fontFamily: layoutFontFamily,
-                          fontSize: `${key.fontSizePx ?? activeTheme.keyStyle.fontSize ?? state.size.fontSizePx}px`,
-                          fontWeight: key.fontWeight ?? activeTheme.keyStyle.fontWeight ?? 600,
+                          fontSize: `${key.fontSizePx ?? mergedThemeStyle.fontSize ?? state.size.fontSizePx}px`,
+                          fontWeight: key.fontWeight ?? mergedThemeStyle.fontWeight ?? 600,
                           backgroundColor: isSpecial
-                            ? activeTheme.specialKeyBgColor
-                            : activeTheme.keyStyle.backgroundColor,
+                            ? perThemeKey?.backgroundColor || activeTheme.specialKeyBgColor
+                            : mergedThemeStyle.backgroundColor,
                           color: isSpecial
-                            ? activeTheme.specialKeyTextColor
-                            : activeTheme.keyStyle.textColor,
-                          borderRadius: shapePatch.borderRadius,
-                          clipPath: shapePatch.clipPath,
-                          boxShadow: shapePatch.boxShadowExtra,
-                          ...perThemeKey,
+                            ? perThemeKey?.textColor || activeTheme.specialKeyTextColor
+                            : mergedThemeStyle.textColor,
+                          backgroundImage: keyShapePatch.backgroundOverlay,
+                          backgroundSize: keyShapePatch.backgroundSizeExtra,
+                          border: mergedThemeStyle.borderWidth
+                            ? `${mergedThemeStyle.borderWidth}px solid ${
+                                mergedThemeStyle.borderColor || 'rgba(255,255,255,0.22)'
+                              }`
+                            : keyShapePatch.borderOverride,
+                          boxShadow: keyShapePatch.boxShadowExtra,
                           ...customStyle,
+                          borderRadius: keyShapePatch.borderRadius,
+                          ...(keyShapePatch.clipPath
+                            ? { clipPath: keyShapePatch.clipPath, border: 'none' }
+                            : {}),
                         }}
                         className={`relative overflow-hidden flex items-center justify-center px-1 transition-all cursor-grab active:cursor-grabbing ${
                           isSelected
@@ -2056,6 +2090,23 @@ export const LayoutEditorStudioTab: React.FC<LayoutEditorStudioTabProps> = ({
                             : 'hover:brightness-110'
                         } ${isDropHere ? 'border-l-4 border-l-amber-400' : ''}`}
                       >
+                        {keyShapePatch.polygonOutlinePoints && (
+                          <svg
+                            viewBox="0 0 100 100"
+                            preserveAspectRatio="none"
+                            className="absolute inset-0 w-full h-full pointer-events-none z-[1]"
+                            aria-hidden="true"
+                          >
+                            <polygon
+                              points={keyShapePatch.polygonOutlinePoints}
+                              fill="none"
+                              stroke={keyShapePatch.polygonOutlineStroke || 'rgba(148,163,184,0.65)'}
+                              strokeWidth={Math.max(1.2, mergedThemeStyle.borderWidth || 1.4)}
+                              vectorEffect="non-scaling-stroke"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        )}
                         {key.keyImageUrl && (
                           <img
                             src={key.keyImageUrl}
