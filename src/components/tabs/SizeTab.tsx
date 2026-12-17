@@ -18,8 +18,18 @@ import {
   CustomSoundAsset,
   KeyboardKey,
   KeyboardLayout,
+  SizeSettings,
+  SoundSettings,
   TalGolState,
 } from '../../types/keyboard';
+import {
+  assignScopedPerKeySound,
+  CustomizationLayoutScope,
+  resolveLayoutSizeSettings,
+  resolveLayoutSoundSettings,
+  updateScopedSizeSettings,
+  updateScopedSoundSettings,
+} from '../../utils/customizationScopes';
 import {
   BUILTIN_SOUND_PROFILES,
   playBuiltInSound,
@@ -33,6 +43,7 @@ interface SizeTabProps {
   activePreviewLayoutId: string;
   selectedKeyId: string | null;
   onSelectKeyId: (id: string) => void;
+  onSelectPreviewLayout?: (layoutId: string) => void;
   onUpdateState: (updater: (prev: TalGolState) => TalGolState) => void;
 }
 
@@ -142,10 +153,28 @@ export const SizeTab: React.FC<SizeTabProps> = ({
   activePreviewLayoutId,
   selectedKeyId,
   onSelectKeyId,
+  onSelectPreviewLayout,
   onUpdateState,
 }) => {
+  const [sizeScope, setSizeScope] = useState<CustomizationLayoutScope>('all');
+  const [scopedLayoutId, setScopedLayoutId] = useState<string>(activePreviewLayoutId);
+
   const layout: KeyboardLayout =
-    state.layouts.find((l) => l.id === activePreviewLayoutId) || state.layouts[0];
+    state.layouts.find((l) =>
+      l.id === (sizeScope === 'single' ? scopedLayoutId : activePreviewLayoutId)
+    ) ||
+    state.layouts.find((l) => l.id === activePreviewLayoutId) ||
+    state.layouts[0];
+
+  const effectiveSize =
+    sizeScope === 'single'
+      ? resolveLayoutSizeSettings(state, layout.id)
+      : state.size;
+  const sound =
+    sizeScope === 'single'
+      ? resolveLayoutSoundSettings(state, layout.id)
+      : state.sound;
+  const scopeLabel = sizeScope === 'all' ? 'All Layouts' : layout.name;
 
   const [openSections, setOpenSections] = useState<Record<SizeTabSectionId, boolean>>({
     dimensions: false,
@@ -179,23 +208,25 @@ export const SizeTab: React.FC<SizeTabProps> = ({
     return layout.rows[0]?.keys[0];
   })();
 
-  const updateSize = (patch: Partial<typeof state.size>) => {
-    onUpdateState((prev) => ({
-      ...prev,
-      size: { ...prev.size, ...patch },
-    }));
+  const updateSize = (patch: Partial<SizeSettings>) => {
+    onUpdateState((prev) => updateScopedSizeSettings(prev, sizeScope, layout.id, patch));
   };
 
   const updateFontOnActiveTheme = (fontSize: number) => {
-    onUpdateState((prev) => ({
-      ...prev,
-      size: { ...prev.size, fontSizePx: fontSize },
-      themes: prev.themes.map((t) =>
-        t.id === prev.activeThemeId
-          ? { ...t, keyStyle: { ...t.keyStyle, fontSize } }
-          : t
-      ),
-    }));
+    onUpdateState((prev) => {
+      const next = updateScopedSizeSettings(prev, sizeScope, layout.id, { fontSizePx: fontSize });
+      if (sizeScope === 'single') {
+        return next;
+      }
+      return {
+        ...next,
+        themes: next.themes.map((t) =>
+          t.id === next.activeThemeId
+            ? { ...t, keyStyle: { ...t.keyStyle, fontSize } }
+            : t
+        ),
+      };
+    });
   };
 
   const updateRowHeight = (rowId: string, heightPx: number) => {
@@ -214,78 +245,96 @@ export const SizeTab: React.FC<SizeTabProps> = ({
 
   const updateAllLayoutRowsHeight = (heightPx: number) => {
     const safeHeight = Math.max(28, Math.min(92, Number(heightPx) || 48));
-    onUpdateState((prev) => ({
-      ...prev,
-      size: { ...prev.size, rowHeightPx: safeHeight },
-      layouts: prev.layouts.map((l) =>
-        l.id === layout.id
-          ? {
-              ...l,
-              rows: l.rows.map((r) => ({
-                ...r,
-                heightPx: safeHeight,
-                keys: r.keys.map((k) =>
-                  k.heightPx !== undefined ? { ...k, heightPx: undefined } : k
-                ),
-              })),
-            }
-          : l
-      ),
-    }));
+    onUpdateState((prev) => {
+      const next = updateScopedSizeSettings(prev, sizeScope, layout.id, {
+        rowHeightPx: safeHeight,
+      });
+      return {
+        ...next,
+        layouts: next.layouts.map((l) =>
+          sizeScope === 'all' || l.id === layout.id
+            ? {
+                ...l,
+                rows: l.rows.map((r) => ({
+                  ...r,
+                  heightPx: safeHeight,
+                  keys: r.keys.map((k) =>
+                    k.heightPx !== undefined ? { ...k, heightPx: undefined } : k
+                  ),
+                })),
+              }
+            : l
+        ),
+      };
+    });
   };
 
   const updateAllLayoutRowsHorizontalGap = (gapPx: number) => {
     const safeGap = Math.max(0, Math.min(16, Number.isFinite(gapPx) ? gapPx : 4));
-    onUpdateState((prev) => ({
-      ...prev,
-      size: { ...prev.size, horizontalGapPx: safeGap },
-      layouts: prev.layouts.map((l) =>
-        l.id === layout.id
-          ? {
-              ...l,
-              rows: l.rows.map((r) => ({
-                ...r,
-                horizontalGap: safeGap,
-              })),
-            }
-          : l
-      ),
-      themes: prev.themes.map((t) =>
-        t.id === prev.activeThemeId && t.keyStyle.horizontalGapOverride !== undefined
-          ? {
-              ...t,
-              keyStyle: { ...t.keyStyle, horizontalGapOverride: undefined },
-            }
-          : t
-      ),
-    }));
+    onUpdateState((prev) => {
+      const next = updateScopedSizeSettings(prev, sizeScope, layout.id, {
+        horizontalGapPx: safeGap,
+      });
+      return {
+        ...next,
+        layouts: next.layouts.map((l) =>
+          sizeScope === 'all' || l.id === layout.id
+            ? {
+                ...l,
+                rows: l.rows.map((r) => ({
+                  ...r,
+                  horizontalGap: safeGap,
+                })),
+              }
+            : l
+        ),
+        themes:
+          sizeScope === 'all'
+            ? next.themes.map((t) =>
+                t.id === next.activeThemeId && t.keyStyle.horizontalGapOverride !== undefined
+                  ? {
+                      ...t,
+                      keyStyle: { ...t.keyStyle, horizontalGapOverride: undefined },
+                    }
+                  : t
+              )
+            : next.themes,
+      };
+    });
   };
 
   const updateAllLayoutRowsVerticalGap = (gapPx: number) => {
     const safeGap = Math.max(0, Math.min(20, Number.isFinite(gapPx) ? gapPx : 6));
-    onUpdateState((prev) => ({
-      ...prev,
-      size: { ...prev.size, verticalGapPx: safeGap },
-      layouts: prev.layouts.map((l) =>
-        l.id === layout.id
-          ? {
-              ...l,
-              rows: l.rows.map((r) => ({
-                ...r,
-                verticalGap: safeGap,
-              })),
-            }
-          : l
-      ),
-      themes: prev.themes.map((t) =>
-        t.id === prev.activeThemeId && t.keyStyle.verticalGapOverride !== undefined
-          ? {
-              ...t,
-              keyStyle: { ...t.keyStyle, verticalGapOverride: undefined },
-            }
-          : t
-      ),
-    }));
+    onUpdateState((prev) => {
+      const next = updateScopedSizeSettings(prev, sizeScope, layout.id, {
+        verticalGapPx: safeGap,
+      });
+      return {
+        ...next,
+        layouts: next.layouts.map((l) =>
+          sizeScope === 'all' || l.id === layout.id
+            ? {
+                ...l,
+                rows: l.rows.map((r) => ({
+                  ...r,
+                  verticalGap: safeGap,
+                })),
+              }
+            : l
+        ),
+        themes:
+          sizeScope === 'all'
+            ? next.themes.map((t) =>
+                t.id === next.activeThemeId && t.keyStyle.verticalGapOverride !== undefined
+                  ? {
+                      ...t,
+                      keyStyle: { ...t.keyStyle, verticalGapOverride: undefined },
+                    }
+                  : t
+              )
+            : next.themes,
+      };
+    });
   };
 
   const updateKeyDimensions = (keyId: string, patch: Partial<KeyboardKey>) => {
@@ -305,14 +354,8 @@ export const SizeTab: React.FC<SizeTabProps> = ({
     }));
   };
 
-  // Sound state handlers (merged from SoundTab)
-  const { sound } = state;
-
-  const updateSound = (patch: Partial<typeof sound>) => {
-    onUpdateState((prev) => ({
-      ...prev,
-      sound: { ...prev.sound, ...patch },
-    }));
+  const updateSound = (patch: Partial<SoundSettings>) => {
+    onUpdateState((prev) => updateScopedSoundSettings(prev, sizeScope, layout.id, patch));
   };
 
   const handleUploadSoundFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -346,13 +389,9 @@ export const SizeTab: React.FC<SizeTabProps> = ({
   };
 
   const assignSoundToKey = (keyId: string, soundId: string) => {
-    const nextMap = { ...sound.perKeySoundIds };
-    if (!soundId) {
-      delete nextMap[keyId];
-    } else {
-      nextMap[keyId] = soundId;
-    }
-    updateSound({ perKeySoundIds: nextMap });
+    onUpdateState((prev) =>
+      assignScopedPerKeySound(prev, sizeScope, layout.id, keyId, soundId)
+    );
   };
 
   const testSoundById = (soundId: string) => {
@@ -385,8 +424,79 @@ export const SizeTab: React.FC<SizeTabProps> = ({
           </div>
         </div>
         <div className="text-xs font-medium text-slate-600">
-          {state.size.rowHeightPx}px Row · {sound.enabled ? `${sound.volume}% Vol` : 'Muted'}
+          {scopeLabel}: {effectiveSize.rowHeightPx}px Row ·{' '}
+          {sound.enabled ? `${sound.volume}% Vol` : 'Muted'}
         </div>
+      </div>
+
+      {/* Layout Scope Selector directly above Keyboard Dimensions & Timing */}
+      <div
+        data-testid="size-layout-scope-bar"
+        className="bg-white border border-sky-200 rounded-2xl p-4 shadow-xs space-y-3"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs font-bold text-slate-900">Apply Size &amp; Sound To:</span>
+            <span className="px-2 py-0.5 rounded-lg bg-sky-50 border border-sky-200 text-[11px] font-bold text-sky-800">
+              {sizeScope === 'all'
+                ? `All Layouts (${state.layouts.length})`
+                : `Single Layout: ${layout.name}`}
+            </span>
+          </div>
+          <div className="inline-flex rounded-xl bg-slate-100 p-1 gap-1">
+            <button
+              type="button"
+              onClick={() => setSizeScope('all')}
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                sizeScope === 'all'
+                  ? 'bg-sky-600 text-white shadow-xs'
+                  : 'text-slate-700 hover:text-slate-900'
+              }`}
+            >
+              All Layouts
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setScopedLayoutId(layout.id);
+                setSizeScope('single');
+              }}
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                sizeScope === 'single'
+                  ? 'bg-sky-600 text-white shadow-xs'
+                  : 'text-slate-700 hover:text-slate-900'
+              }`}
+            >
+              Single Layout
+            </button>
+          </div>
+        </div>
+
+        {sizeScope === 'single' && (
+          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+            <label
+              htmlFor="size-single-layout-select"
+              className="text-xs font-semibold text-slate-700 shrink-0"
+            >
+              Select Layout:
+            </label>
+            <select
+              id="size-single-layout-select"
+              value={layout.id}
+              onChange={(e) => {
+                setScopedLayoutId(e.target.value);
+                onSelectPreviewLayout?.(e.target.value);
+              }}
+              className="flex-1 min-w-[200px] rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-900"
+            >
+              {state.layouts.map((lay) => (
+                <option key={lay.id} value={lay.id}>
+                  {lay.name} ({lay.category})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
       {/* Core Dimension Sliders with Direct Numeric Input */}
@@ -400,9 +510,14 @@ export const SizeTab: React.FC<SizeTabProps> = ({
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
               <Sliders className="w-5 h-5" />
             </div>
-            <h2 className="text-sm sm:text-base font-bold text-slate-900">
-              Keyboard Dimensions &amp; Timing
-            </h2>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-sm sm:text-base font-bold text-slate-900">
+                Keyboard Dimensions &amp; Timing
+              </h2>
+              <span className="px-2 py-0.5 rounded-lg bg-teal-100 text-teal-800 text-[10px] font-bold">
+                {scopeLabel}
+              </span>
+            </div>
           </div>
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/80 border border-teal-200/80 text-teal-800 text-[11px] font-semibold shrink-0">
             <span>{openSections.dimensions ? 'Hide' : 'Show'}</span>
@@ -418,18 +533,18 @@ export const SizeTab: React.FC<SizeTabProps> = ({
           <div className="p-4 sm:p-6 border-t border-teal-100 bg-white/75 space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <SliderWithInput
-            label={`Keyboard Row Height (${layout.name})`}
+            label={`Keyboard Row Height (${scopeLabel})`}
             unit="px"
-            value={state.size.rowHeightPx}
+            value={effectiveSize.rowHeightPx}
             min={32}
             max={84}
             accent="teal"
             onChange={updateAllLayoutRowsHeight}
           />
           <SliderWithInput
-            label="Font Size"
+            label={`Font Size (${scopeLabel})`}
             unit="px"
-            value={state.size.fontSizePx}
+            value={effectiveSize.fontSizePx}
             min={11}
             max={50}
             accent="teal"
@@ -438,18 +553,18 @@ export const SizeTab: React.FC<SizeTabProps> = ({
             }
           />
           <SliderWithInput
-            label={`Horizontal Gap (${layout.name})`}
+            label={`Horizontal Gap (${scopeLabel})`}
             unit="px"
-            value={state.size.horizontalGapPx}
+            value={effectiveSize.horizontalGapPx}
             min={0}
             max={16}
             accent="teal"
             onChange={updateAllLayoutRowsHorizontalGap}
           />
           <SliderWithInput
-            label={`Vertical Gap (${layout.name})`}
+            label={`Vertical Gap (${scopeLabel})`}
             unit="px"
-            value={state.size.verticalGapPx}
+            value={effectiveSize.verticalGapPx}
             min={0}
             max={20}
             accent="teal"
@@ -458,7 +573,7 @@ export const SizeTab: React.FC<SizeTabProps> = ({
           <SliderWithInput
             label="Suggestion Bar Height"
             unit="px"
-            value={state.size.suggestionBarHeightPx}
+            value={effectiveSize.suggestionBarHeightPx}
             min={26}
             max={76}
             accent="teal"
@@ -471,7 +586,7 @@ export const SizeTab: React.FC<SizeTabProps> = ({
           <SliderWithInput
             label="Double / Triple Tap Timeframe"
             unit="ms"
-            value={state.size.doubleTripleTapWindowMs}
+            value={effectiveSize.doubleTripleTapWindowMs}
             min={100}
             max={800}
             step={10}
@@ -516,7 +631,12 @@ export const SizeTab: React.FC<SizeTabProps> = ({
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center shrink-0 shadow-sm">
               <Move className="w-5 h-5" />
             </div>
-            <h2 className="text-sm sm:text-base font-bold text-slate-900">Keyboard Margins</h2>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-sm sm:text-base font-bold text-slate-900">Keyboard Margins</h2>
+              <span className="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 text-[10px] font-bold">
+                {scopeLabel}
+              </span>
+            </div>
           </div>
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/80 border border-amber-200/80 text-amber-800 text-[11px] font-semibold shrink-0">
             <span>{openSections.margins ? 'Hide' : 'Show'}</span>
@@ -534,7 +654,7 @@ export const SizeTab: React.FC<SizeTabProps> = ({
           <SliderWithInput
             label="Top Row & Suggestion Bar Gap"
             unit="px"
-            value={state.size.topRowSuggestionGapPx ?? 0}
+            value={effectiveSize.topRowSuggestionGapPx ?? 0}
             min={0}
             max={36}
             accent="amber"
@@ -547,7 +667,7 @@ export const SizeTab: React.FC<SizeTabProps> = ({
           <SliderWithInput
             label="Bottom Margin"
             unit="px"
-            value={state.size.marginBottomPx}
+            value={effectiveSize.marginBottomPx}
             min={0}
             max={48}
             accent="amber"
@@ -556,7 +676,7 @@ export const SizeTab: React.FC<SizeTabProps> = ({
           <SliderWithInput
             label="Left Margin"
             unit="px"
-            value={state.size.marginLeftPx}
+            value={effectiveSize.marginLeftPx}
             min={0}
             max={36}
             accent="amber"
@@ -565,7 +685,7 @@ export const SizeTab: React.FC<SizeTabProps> = ({
           <SliderWithInput
             label="Right Margin"
             unit="px"
-            value={state.size.marginRightPx}
+            value={effectiveSize.marginRightPx}
             min={0}
             max={36}
             accent="amber"
@@ -609,7 +729,7 @@ export const SizeTab: React.FC<SizeTabProps> = ({
               key={row.id}
               label={`Row ${idx + 1} Height`}
               unit="px"
-              value={row.heightPx ?? state.size.rowHeightPx}
+              value={row.heightPx ?? effectiveSize.rowHeightPx}
               min={28}
               max={92}
               accent="violet"
@@ -730,13 +850,13 @@ export const SizeTab: React.FC<SizeTabProps> = ({
             <SliderWithInput
               label={`"${selectedKey.label}" Font Size`}
               unit="px"
-              value={selectedKey.fontSizePx ?? state.size.fontSizePx}
+              value={selectedKey.fontSizePx ?? effectiveSize.fontSizePx}
               min={9}
               max={50}
               accent="sky"
               onChange={(v) =>
                 updateKeyDimensions(selectedKey.id, {
-                  fontSizePx: Math.max(9, Math.min(50, Number.isFinite(v) ? v : state.size.fontSizePx)),
+                  fontSizePx: Math.max(9, Math.min(50, Number.isFinite(v) ? v : effectiveSize.fontSizePx)),
                 })
               }
             />
@@ -761,7 +881,13 @@ export const SizeTab: React.FC<SizeTabProps> = ({
       </div>
 
       {/* Keyboard Border & Key Gap + Keyboard Padding Controls */}
-      <PaddingSettingsSection state={state} onUpdateState={onUpdateState} />
+      <PaddingSettingsSection
+        state={state}
+        effectiveSize={effectiveSize}
+        scopeLabel={scopeLabel}
+        onPatchSize={updateSize}
+        onUpdateState={onUpdateState}
+      />
 
       {/* ===================================================================== */}
       {/* SOUND SETTINGS SECTION (Merged from Sound Tab)                        */}
@@ -778,12 +904,12 @@ export const SizeTab: React.FC<SizeTabProps> = ({
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-fuchsia-500 to-rose-600 text-white flex items-center justify-center shrink-0 shadow-sm">
               {sound.enabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-sm sm:text-base font-bold text-slate-900">
                 Key Sound &amp; Volume Control
               </h2>
               <span className="px-2 py-0.5 rounded-lg bg-fuchsia-100 text-fuchsia-800 text-[10px] font-bold">
-                {sound.enabled ? `${sound.volume}%` : 'Muted'}
+                {scopeLabel} · {sound.enabled ? `${sound.volume}%` : 'Muted'}
               </span>
             </div>
           </div>

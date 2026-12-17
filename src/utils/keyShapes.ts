@@ -58,6 +58,18 @@ export const KEY_SHAPE_OPTIONS: KeyShapeMeta[] = [
   { id: 'chevron_2d', label: 'শেভরন (2D)', desc: 'তীর-চিহ্নিত ডানমুখী ব্যানার কী', recommendedRadius: 4, dimension: '2d' },
   { id: 'side_stripe_2d', label: 'সাইড স্ট্রাইপ (2D)', desc: 'দুই পাশে উল্লম্ব কালার-স্ট্রাইপ ব্যান্ড', recommendedRadius: 8, dimension: '2d' },
   { id: 'capsule_2d', label: 'ওভাল ক্যাপসুল (2D)', desc: 'মসৃণ ডিম্বাকৃতি ওভাল ক্যাপসুল', recommendedRadius: 24, dimension: '2d' },
+  { id: 'circle_2d', label: 'সার্কেল (2D)', desc: 'নিখুঁত বৃত্তাকার গোলাকার কী', recommendedRadius: 999, dimension: '2d' },
+  { id: 'octagon_2d', label: 'অক্টাগন (2D)', desc: 'অষ্টভুজ জ্যামিতিক ফ্ল্যাট কী', recommendedRadius: 2, dimension: '2d' },
+  { id: 'leaf_2d', label: 'লিফ (2D)', desc: 'সবুজ পাতার মতো ডালপালা আকৃতি', recommendedRadius: 18, dimension: '2d' },
+  { id: 'panel_2d', label: 'প্যানেল (2D)', desc: 'খাঁজকাটা ব্র্যাকেট প্যানেল ফ্রেম', recommendedRadius: 6, dimension: '2d' },
+  { id: 'arrow_2d', label: 'অ্যারো (2D)', desc: 'ডানমুখী তীরের মতো পয়েন্টেড কী', recommendedRadius: 4, dimension: '2d' },
+  { id: 'rounded_diamond_2d', label: 'রাউন্ড ডায়মন্ড (2D)', desc: 'মসৃণ বৃত্তাকার হীরক শেপ', recommendedRadius: 10, dimension: '2d' },
+  { id: 'petal_2d', label: 'পেটাল (2D)', desc: 'বাঁকানো ফুলের পাপড়ি আকৃতি', recommendedRadius: 12, dimension: '2d' },
+  { id: 'pentagon_2d', label: 'পেন্টাগন (2D)', desc: 'পঞ্চভুজ আকৃতির সুষম কী', recommendedRadius: 4, dimension: '2d' },
+  { id: 'parallelogram_left_2d', label: 'প্যারালালোগ্রাম বাম (2D)', desc: 'বামদিকে হেলানো সামান্তরিক কী', recommendedRadius: 3, dimension: '2d' },
+  { id: 'ribbon_notch_2d', label: 'রিবন নচ (2D)', desc: 'বামে সমতল ও ডানে ফিতা-খাঁজ কী', recommendedRadius: 4, dimension: '2d' },
+  { id: 'chevron_left_2d', label: 'শেভরন বাম (2D)', desc: 'বামমুখী তীর ও ডানে নচ ব্যানার কী', recommendedRadius: 4, dimension: '2d' },
+  { id: 'swept_petal_2d', label: 'সুইপ্ট পেটাল (2D)', desc: 'নিচে ডানদিকে বাঁকানো কার্ভড পেটাল কী', recommendedRadius: 18, dimension: '2d' },
 
   // Existing & New 3D Shapes (matching Keyboard Key Shape Styles & 3D Glossy sheets)
   { id: 'keycap_3d', label: '3D কীক্যাপ', desc: 'গভীর থ্রিডি হার্ডওয়্যার কীক্যাপ', recommendedRadius: 8, dimension: '3d' },
@@ -87,6 +99,10 @@ export const KEY_SHAPE_OPTIONS: KeyShapeMeta[] = [
   { id: 'ribbon_3d', label: 'রিবন (3D)', desc: 'ভাজ-করা গ্লসি ৩ডি রিবন ব্যানার', recommendedRadius: 4, dimension: '3d' },
   { id: 'crown_3d', label: 'ক্রাউন (3D)', desc: 'রাজকীয় মুকুট ৩ডি কী', recommendedRadius: 6, dimension: '3d' },
   { id: 'droplet_3d', label: 'ড্রপলেট (3D)', desc: 'জলের ফোঁটা আকৃতির ৩ডি গ্লসি কী', recommendedRadius: 16, dimension: '3d' },
+  { id: 'leaf_3d', label: 'লিফ (3D)', desc: 'গ্লসি ৩ডি সবুজ পাতা কী', recommendedRadius: 16, dimension: '3d' },
+  { id: 'arrow_3d', label: 'অ্যারো (3D)', desc: 'গ্লসি ৩ডি নির্দেশক তীর কী', recommendedRadius: 4, dimension: '3d' },
+  { id: 'clover_3d', label: 'ক্লোভার (3D)', desc: 'সৌভাগ্যের চারপাপড়ি ৩ডি ক্লোভার কী', recommendedRadius: 12, dimension: '3d' },
+  { id: 'panel_3d', label: 'প্যানেল (3D)', desc: 'গ্লসি ৩ডি আর্কেড প্যানেল কী', recommendedRadius: 6, dimension: '3d' },
 ];
 
 export interface ResolvedKeyShapeStyles {
@@ -351,6 +367,117 @@ const POLY_DROPLET: Array<[number, number]> = [
   [12, 78],
   [8, 54],
   [26, 26],
+];
+
+const POLY_OCTAGON: Array<[number, number]> = [
+  [28, 4],
+  [72, 4],
+  [96, 28],
+  [96, 72],
+  [72, 96],
+  [28, 96],
+  [4, 72],
+  [4, 28],
+];
+
+const POLY_ARROW: Array<[number, number]> = [
+  [3, 8],
+  [80, 8],
+  [98, 50],
+  [80, 92],
+  [3, 92],
+  [14, 50],
+];
+
+const POLY_ROUNDED_DIAMOND: Array<[number, number]> = [
+  [50, 4],
+  [74, 24],
+  [96, 50],
+  [74, 76],
+  [50, 96],
+  [26, 76],
+  [4, 50],
+  [26, 24],
+];
+
+const POLY_PANEL: Array<[number, number]> = [
+  [8, 4],
+  [92, 4],
+  [98, 14],
+  [98, 86],
+  [92, 96],
+  [8, 96],
+  [2, 86],
+  [2, 14],
+];
+
+const POLY_PETAL: Array<[number, number]> = [
+  [14, 14],
+  [50, 6],
+  [86, 14],
+  [96, 50],
+  [86, 86],
+  [50, 94],
+  [14, 86],
+  [4, 50],
+];
+
+const POLY_LEAF: Array<[number, number]> = [
+  [10, 15],
+  [48, 8],
+  [88, 20],
+  [98, 50],
+  [80, 84],
+  [46, 92],
+  [12, 80],
+  [2, 45],
+];
+
+const POLY_CLOVER: Array<[number, number]> = [
+  [35, 12],
+  [50, 6],
+  [65, 12],
+  [80, 26],
+  [94, 50],
+  [80, 74],
+  [65, 88],
+  [50, 94],
+  [35, 88],
+  [20, 74],
+  [6, 50],
+  [20, 26],
+];
+
+const POLY_PENTAGON: Array<[number, number]> = [
+  [50, 4],
+  [96, 36],
+  [78, 96],
+  [22, 96],
+  [4, 36],
+];
+
+const POLY_PARALLELOGRAM_LEFT: Array<[number, number]> = [
+  [1, 4],
+  [86, 4],
+  [99, 96],
+  [14, 96],
+];
+
+const POLY_RIBBON_NOTCH: Array<[number, number]> = [
+  [4, 8],
+  [96, 8],
+  [84, 50],
+  [96, 92],
+  [4, 92],
+];
+
+const POLY_CHEVRON_LEFT: Array<[number, number]> = [
+  [18, 8],
+  [97, 8],
+  [84, 50],
+  [97, 92],
+  [18, 92],
+  [2, 50],
 ];
 
 export function getKeyShapeStylePatch(
@@ -816,6 +943,62 @@ export function getKeyShapeStylePatch(
     case 'droplet_3d':
       return resolvePoly(POLY_DROPLET, { is3d: true, glossy: true });
 
+    case 'circle_2d':
+      return {
+        borderRadius: '9999px',
+        borderOverride: `2px solid ${customBorderCol}`,
+        boxShadowExtra: 'inset 0 1px 0 rgba(255,255,255,0.4)',
+      };
+
+    case 'octagon_2d':
+      return resolvePoly(POLY_OCTAGON, { is3d: false });
+
+    case 'leaf_2d':
+      return resolvePoly(POLY_LEAF, { is3d: false });
+
+    case 'panel_2d':
+      return resolvePoly(POLY_PANEL, { is3d: false });
+
+    case 'arrow_2d':
+      return resolvePoly(POLY_ARROW, { is3d: false });
+
+    case 'rounded_diamond_2d':
+      return resolvePoly(POLY_ROUNDED_DIAMOND, { is3d: false });
+
+    case 'petal_2d':
+      return resolvePoly(POLY_PETAL, { is3d: false });
+
+    case 'pentagon_2d':
+      return resolvePoly(POLY_PENTAGON, { is3d: false });
+
+    case 'parallelogram_left_2d':
+      return resolvePoly(POLY_PARALLELOGRAM_LEFT, { is3d: false });
+
+    case 'ribbon_notch_2d':
+      return resolvePoly(POLY_RIBBON_NOTCH, { is3d: false });
+
+    case 'chevron_left_2d':
+      return resolvePoly(POLY_CHEVRON_LEFT, { is3d: false });
+
+    case 'swept_petal_2d':
+      return {
+        borderRadius: '22px 6px 32px 6px',
+        borderOverride: `1.5px solid ${customBorderCol}`,
+        boxShadowExtra: 'inset 0 1px 0 rgba(255,255,255,0.34)',
+      };
+
+    case 'leaf_3d':
+      return resolvePoly(POLY_LEAF, { is3d: true, glossy: true });
+
+    case 'arrow_3d':
+      return resolvePoly(POLY_ARROW, { is3d: true, glossy: true });
+
+    case 'clover_3d':
+      return resolvePoly(POLY_CLOVER, { is3d: true, glossy: true });
+
+    case 'panel_3d':
+      return resolvePoly(POLY_PANEL, { is3d: true, glossy: true });
+
     case 'standard':
     default:
       return {
@@ -902,17 +1085,27 @@ export function resolveEffectivePopupShape(
     keyShape === 'hex_bevel' ||
     keyShape === 'hex_3d' ||
     keyShape === 'octagon_3d' ||
+    keyShape === 'octagon_2d' ||
     keyShape === 'trapezoid_2d' ||
     keyShape === 'parallelogram_2d' ||
+    keyShape === 'parallelogram_left_2d' ||
+    keyShape === 'pentagon_2d' ||
+    keyShape === 'ribbon_notch_2d' ||
+    keyShape === 'chevron_left_2d' ||
     keyShape === 'angled_2d' ||
     keyShape === 'bevel_3d' ||
-    keyShape === 'textured_3d'
+    keyShape === 'textured_3d' ||
+    keyShape === 'panel_2d' ||
+    keyShape === 'panel_3d' ||
+    keyShape === 'arrow_2d' ||
+    keyShape === 'arrow_3d'
   ) {
     return 'cyber_hud';
   }
   if (
     keyShape === 'pill_round' ||
     keyShape === 'capsule_2d' ||
+    keyShape === 'circle_2d' ||
     keyShape === 'typewriter' ||
     keyShape === 'macaron_cushion' ||
     keyShape === 'glossy_3d' ||
@@ -929,7 +1122,18 @@ export function resolveEffectivePopupShape(
   if (keyShape === 'cartoon_3d') return 'comic_pop';
   if (keyShape === 'crown_3d' || keyShape === 'star_3d' || keyShape === 'star_2d') return 'sparkle_crown';
   if (keyShape === 'droplet_3d') return 'liquid_drop';
-  if (keyShape === 'soft_3d' || keyShape === 'squircle_pro' || keyShape === 'wave_arch' || keyShape === 'leaf_petal') {
+  if (
+    keyShape === 'soft_3d' ||
+    keyShape === 'squircle_pro' ||
+    keyShape === 'wave_arch' ||
+    keyShape === 'leaf_petal' ||
+    keyShape === 'leaf_2d' ||
+    keyShape === 'leaf_3d' ||
+    keyShape === 'clover_3d' ||
+    keyShape === 'petal_2d' ||
+    keyShape === 'swept_petal_2d' ||
+    keyShape === 'rounded_diamond_2d'
+  ) {
     return 'magnetic_bloom';
   }
   return 'magnetic_bloom';

@@ -97,6 +97,22 @@ test('KEY_SHAPE_OPTIONS includes comprehensive 2D and 3D shape sets with valid m
     'ribbon_3d',
     'crown_3d',
     'droplet_3d',
+    'circle_2d',
+    'octagon_2d',
+    'leaf_2d',
+    'panel_2d',
+    'arrow_2d',
+    'rounded_diamond_2d',
+    'petal_2d',
+    'pentagon_2d',
+    'parallelogram_left_2d',
+    'ribbon_notch_2d',
+    'chevron_left_2d',
+    'swept_petal_2d',
+    'leaf_3d',
+    'arrow_3d',
+    'clover_3d',
+    'panel_3d',
   ];
   for (const id of requiredNewIds) {
     assert.ok(ids.has(id), `Missing shape ${id} in KEY_SHAPE_OPTIONS`);

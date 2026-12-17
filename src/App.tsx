@@ -464,13 +464,19 @@ export default function App() {
               <SizeTab
                 state={state}
                 activePreviewLayoutId={activePreviewLayoutId}
+                onSelectPreviewLayout={setActivePreviewLayoutId}
                 selectedKeyId={selectedKeyForSizing}
                 onSelectKeyId={setSelectedKeyForSizing}
                 onUpdateState={setState}
               />
             )}
             {activeTab === 'effect' && (
-              <EffectTab state={state} onUpdateState={setState} />
+              <EffectTab
+                state={state}
+                activePreviewLayoutId={activePreviewLayoutId}
+                onSelectPreviewLayout={setActivePreviewLayoutId}
+                onUpdateState={setState}
+              />
             )}
             {activeTab === 'backup' && (
               <BackupTab state={state} onUpdateState={setState} />

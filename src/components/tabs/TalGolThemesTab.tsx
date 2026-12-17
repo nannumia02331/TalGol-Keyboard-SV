@@ -351,6 +351,13 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
     useState<TalGolThemeCategoryId>('pandora_classic');
   const [subFilter, setSubFilter] = useState<ClassicSubFilter>('all');
   const [previewThemeId, setPreviewThemeId] = useState<string>(state.activeThemeId);
+  const [selectedPreviewLayoutIds, setSelectedPreviewLayoutIds] = useState<string[]>(() => {
+    const initialId =
+      activePreviewLayoutId ||
+      state.settings.defaultLayouts.main ||
+      state.layouts[0]?.id;
+    return initialId ? [initialId] : [];
+  });
   const [fullScreenPreviewTarget, setFullScreenPreviewTarget] = useState<{
     theme: KeyboardTheme;
     particleOverlay: PandoraParticleEffect;
@@ -359,6 +366,34 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
   const [moveDialogTheme, setMoveDialogTheme] = useState<KeyboardTheme | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const importThemeRef = useRef<HTMLInputElement | null>(null);
+
+  const validSelectedPreviewLayoutIds = useMemo(() => {
+    const validIds = selectedPreviewLayoutIds.filter((id) =>
+      state.layouts.some((l) => l.id === id)
+    );
+    if (validIds.length > 0) return validIds;
+    const fallback =
+      activePreviewLayoutId ||
+      state.settings.defaultLayouts.main ||
+      state.layouts[0]?.id;
+    return fallback ? [fallback] : [];
+  }, [
+    selectedPreviewLayoutIds,
+    state.layouts,
+    activePreviewLayoutId,
+    state.settings.defaultLayouts.main,
+  ]);
+
+  const togglePreviewLayoutId = (layoutId: string) => {
+    setSelectedPreviewLayoutIds((prev) => {
+      const valid = prev.filter((id) => state.layouts.some((l) => l.id === id));
+      if (valid.includes(layoutId)) {
+        if (valid.length <= 1) return valid;
+        return valid.filter((id) => id !== layoutId);
+      }
+      return [...valid, layoutId];
+    });
+  };
 
   const flash = (msg: string) => {
     setNotice(msg);
@@ -798,6 +833,54 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
               </button>
             );
           })}
+        </div>
+
+        {/* Multi-Select Preview Layout Selector */}
+        <div
+          data-testid="talgol-themes-preview-layouts"
+          className="pt-2 border-t border-teal-100/80 space-y-1.5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] font-bold text-slate-700">
+              Preview Layouts ({validSelectedPreviewLayoutIds.length} selected · একাধিক সিলেক্ট করলে Swipe করে প্রিভিউ দেখা যাবে)
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                const allIds = state.layouts.map((l) => l.id);
+                setSelectedPreviewLayoutIds(
+                  validSelectedPreviewLayoutIds.length === allIds.length
+                    ? [activePreviewLayoutId || allIds[0]].filter(Boolean)
+                    : allIds
+                );
+              }}
+              className="px-2 py-0.5 rounded-lg bg-white border border-teal-200 text-[10px] font-bold text-teal-800 hover:bg-teal-50"
+            >
+              {validSelectedPreviewLayoutIds.length === state.layouts.length
+                ? 'Reset to Active Layout'
+                : 'Select All Layouts'}
+            </button>
+          </div>
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            {state.layouts.map((lay) => {
+              const selected = validSelectedPreviewLayoutIds.includes(lay.id);
+              return (
+                <button
+                  key={lay.id}
+                  type="button"
+                  onClick={() => togglePreviewLayoutId(lay.id)}
+                  className={`px-2 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 border flex items-center gap-1 transition-colors ${
+                    selected
+                      ? 'bg-indigo-600 border-indigo-600 text-white shadow-2xs'
+                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  {selected && <Check className="w-3 h-3 shrink-0" />}
+                  <span>{lay.name}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {notice && (
@@ -1431,6 +1514,12 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
         }
         state={state}
         activePreviewLayoutId={activePreviewLayoutId}
+        previewLayoutIds={
+          fullScreenPreviewTarget?.theme.applicableLayouts &&
+          fullScreenPreviewTarget.theme.applicableLayouts.length > 0
+            ? fullScreenPreviewTarget.theme.applicableLayouts
+            : validSelectedPreviewLayoutIds
+        }
         onApply={() => {
           if (!fullScreenPreviewTarget) return;
           if (fullScreenPreviewTarget.animatedPreset) {

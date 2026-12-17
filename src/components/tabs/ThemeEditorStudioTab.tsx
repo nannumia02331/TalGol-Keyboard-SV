@@ -995,7 +995,7 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
       <div data-testid="theme-studio-hero-banner" className="mb-2">
         <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600/10 via-indigo-500/10 to-purple-600/10 shadow-sm border border-indigo-200/80 p-1 sm:p-1.5">
           <img
-            src="/assets/aistudio/file_00000000753882119e52eea09b1785a2_356ec144.png"
+            src="/assets/images/theme_studio_banner.png"
             alt="TalGol Keyboard — Theme Editing Studio"
             className="w-full h-auto max-h-56 object-contain rounded-xl block mx-auto"
           />

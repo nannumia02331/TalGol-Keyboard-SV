@@ -452,7 +452,24 @@ export type KeyShapeType =
   | 'ticket_3d'
   | 'ribbon_3d'
   | 'crown_3d'
-  | 'droplet_3d';
+  | 'droplet_3d'
+  // Additional 2D & 3D key shapes from styles sheet
+  | 'circle_2d'
+  | 'octagon_2d'
+  | 'leaf_2d'
+  | 'panel_2d'
+  | 'arrow_2d'
+  | 'rounded_diamond_2d'
+  | 'petal_2d'
+  | 'leaf_3d'
+  | 'arrow_3d'
+  | 'clover_3d'
+  | 'panel_3d'
+  | 'pentagon_2d'
+  | 'parallelogram_left_2d'
+  | 'ribbon_notch_2d'
+  | 'chevron_left_2d'
+  | 'swept_petal_2d';
 
 export interface KeyboardTheme {
   id: string;
@@ -1073,6 +1090,19 @@ export interface PandoraAnimatedConfig {
   autoCycleSeconds: number;
 }
 
+export interface PerLayoutPressEffectConfig {
+  pressEffectEnabled?: boolean;
+  pressEffect?: PressEffectType;
+  letterPressEffect?: PressEffectType;
+  spacePressEffect?: PressEffectType;
+  enterPressEffect?: PressEffectType;
+  backspacePressEffect?: PressEffectType;
+  effectSpeed?: number;
+  effectSize?: number;
+  effectGlowIntensity?: number;
+  animationDurationMs?: number;
+}
+
 export interface EffectSettings {
   pressEffectEnabled?: boolean;
   pressEffect: PressEffectType;
@@ -1096,6 +1126,12 @@ export interface EffectSettings {
   topShapeMatrixRadiusPx?: number;
   toolbarOutline?: ToolbarOutlineConfig;
   pressAnimation?: PressAnimationType;
+  perLayoutPressAnimations?: Record<string, PressAnimationType>;
+  perKeyPressAnimations?: Record<string, PressAnimationType>;
+  perLayoutPerKeyPressAnimations?: Record<string, Record<string, PressAnimationType>>;
+  perLayoutPressEffects?: Record<string, PerLayoutPressEffectConfig>;
+  perKeyPressEffects?: Record<string, PressEffectType>;
+  perLayoutPerKeyPressEffects?: Record<string, Record<string, PressEffectType>>;
   effect3d?: Effect3DType;
   depth3dPx?: number;
   perspective3dPx?: number;
@@ -1203,6 +1239,7 @@ export type SuggestionToolId =
   | 'themes'
   | 'calculator'
   | 'edit'
+  | 'edit2'
   | 'layout_picker'
   | 'shortcuts'
   | 'resize'
@@ -1346,8 +1383,10 @@ export interface TalGolState {
   themes: KeyboardTheme[];
   activeThemeId: string;
   size: SizeSettings;
+  perLayoutSizes?: Record<string, Partial<SizeSettings>>;
   effect: EffectSettings;
   sound: SoundSettings;
+  perLayoutSounds?: Record<string, Partial<SoundSettings>>;
   customSounds: CustomSoundAsset[];
   customFonts?: CustomFontAsset[];
   textShortcuts: TextShortcut[];

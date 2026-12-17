@@ -47,6 +47,18 @@ import {
   resolveEffectivePopupShape,
 } from '../../utils/keyShapes';
 import {
+  clearKeyPressAnimationOverride,
+  clearKeyPressEffectOverride,
+  CustomizationKeyScope,
+  CustomizationLayoutScope,
+  resolveEffectiveKeyPressEffect,
+  resolveKeyPressAnimation,
+  resolveLayoutEffectTiming,
+  updateScopedPressAnimation,
+  updateScopedPressEffect,
+  updateScopedPressEffectConfig,
+} from '../../utils/customizationScopes';
+import {
   KeyPressEffectThumbnail,
   TOOLBAR_OUTLINE_PRESETS,
   ToolbarOutlineThumbnail,
@@ -56,6 +68,8 @@ import { SuggestionBarThemeSection } from './SuggestionBarThemeSection';
 
 interface EffectTabProps {
   state: TalGolState;
+  activePreviewLayoutId?: string;
+  onSelectPreviewLayout?: (layoutId: string) => void;
   onUpdateState: (updater: (prev: TalGolState) => TalGolState) => void;
 }
 
@@ -124,7 +138,12 @@ const OUTLINE_COLOR_PALETTES = [
   { name: 'Plasma Violet', c1: '#7C3AED', c2: '#22D3EE' },
 ];
 
-export const EffectTab: React.FC<EffectTabProps> = memo(({ state, onUpdateState }) => {
+export const EffectTab: React.FC<EffectTabProps> = memo(({
+  state,
+  activePreviewLayoutId,
+  onSelectPreviewLayout,
+  onUpdateState,
+}) => {
   const { effect, settings } = state;
   const sugCfg: SuggestionBarConfig = {
     ...DEFAULT_SUGGESTION_BAR_CONFIG,
@@ -148,6 +167,40 @@ export const EffectTab: React.FC<EffectTabProps> = memo(({ state, onUpdateState 
   const pressEffectsOn = effect.pressEffectEnabled !== false;
   const activeTheme =
     state.themes.find((t) => t.id === state.activeThemeId) ?? state.themes[0];
+
+  const fallbackLayoutId =
+    activePreviewLayoutId ||
+    state.settings.defaultLayouts.main ||
+    state.layouts[0]?.id ||
+    '';
+
+  // Scope states for Key Press Animations
+  const [animLayoutScope, setAnimLayoutScope] = useState<CustomizationLayoutScope>('all');
+  const [animLayoutId, setAnimLayoutId] = useState<string>(fallbackLayoutId);
+  const [animKeyScope, setAnimKeyScope] = useState<CustomizationKeyScope>('all');
+  const [animSelectedKeyId, setAnimSelectedKeyId] = useState<string>('');
+
+  // Scope states for Key Press Effects
+  const [fxLayoutScope, setFxLayoutScope] = useState<CustomizationLayoutScope>('all');
+  const [fxLayoutId, setFxLayoutId] = useState<string>(fallbackLayoutId);
+  const [fxKeyScope, setFxKeyScope] = useState<CustomizationKeyScope>('all');
+  const [fxSelectedKeyId, setFxSelectedKeyId] = useState<string>('');
+
+  const animTargetLayout =
+    state.layouts.find((l) => l.id === (animLayoutScope === 'single' ? animLayoutId : fallbackLayoutId)) ??
+    state.layouts[0];
+  const animLayoutKeys = animTargetLayout ? animTargetLayout.rows.flatMap((r) => r.keys) : [];
+  const effectiveAnimKey =
+    animLayoutKeys.find((k) => k.id === animSelectedKeyId) ?? animLayoutKeys[0];
+  const effectiveAnimLayoutId = animTargetLayout?.id ?? fallbackLayoutId;
+
+  const fxTargetLayout =
+    state.layouts.find((l) => l.id === (fxLayoutScope === 'single' ? fxLayoutId : fallbackLayoutId)) ??
+    state.layouts[0];
+  const fxLayoutKeys = fxTargetLayout ? fxTargetLayout.rows.flatMap((r) => r.keys) : [];
+  const effectiveFxKey =
+    fxLayoutKeys.find((k) => k.id === fxSelectedKeyId) ?? fxLayoutKeys[0];
+  const effectiveFxLayoutId = fxTargetLayout?.id ?? fallbackLayoutId;
 
   // Independent show/hide state for each section
   const [openSections, setOpenSections] = useState<Record<EffectTabSectionId, boolean>>({
@@ -306,50 +359,232 @@ export const EffectTab: React.FC<EffectTabProps> = memo(({ state, onUpdateState 
           </div>
         </button>
 
-        {openSections.press_anim && (
-          <div className="p-4 sm:p-6 border-t border-sky-100 bg-white/75 space-y-4">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
-              {(
-                [
-                  { id: 'bounce', title: 'Crisp Bounce', desc: 'Fast tactile press' },
-                  { id: 'spring_pop', title: 'Spring Pop', desc: 'Elastic overshoot' },
-                  { id: 'jelly', title: 'Jelly Squish', desc: 'Soft fluid wobble' },
-                  { id: 'press_sink', title: 'Mechanical Sink', desc: 'Deep travel click' },
-                  { id: 'flip_x', title: '3D Flip X', desc: 'Forward tilt snap' },
-                  { id: 'pulse_zoom', title: 'Pulse Zoom', desc: 'Quick scale flash' },
-                  { id: 'wobble', title: 'Wobble Jiggle', desc: 'Playful side wobble' },
-                  { id: 'tilt_snap', title: '3D Tilt Snap', desc: 'Dynamic angle snap' },
-                  { id: 'float_lift', title: 'Float Lift', desc: 'Smooth upward rise' },
-                  { id: 'ripple_press', title: 'Ripple Press', desc: 'Water-soft press wave' },
-                  { id: 'elastic_snap', title: 'Elastic Snap', desc: 'Snappy rubber recoil' },
-                  { id: 'pop_rotate', title: 'Pop Rotate', desc: 'Tactile angle pop' },
-                  { id: 'squash_stretch', title: 'Squash & Stretch', desc: 'Cartoon elastic squash' },
-                  { id: 'shiver_tap', title: 'Micro Shiver', desc: 'Fast horizontal shiver' },
-                  { id: 'swing_pendulum', title: 'Swing Pendulum', desc: 'Top-hinge pendulum swing' },
-                  { id: 'drop_thud', title: 'Heavy Thud', desc: 'Weighted drop bounce' },
-                  { id: 'twist_snap', title: '3D Twist Snap', desc: 'Diagonal 3D twist press' },
-                  { id: 'none', title: 'Static', desc: 'No motion' },
-                ] as Array<{ id: PressAnimationType; title: string; desc: string }>
-              ).map((item) => {
-                const active = (effect.pressAnimation ?? 'bounce') === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => updateEffect({ pressAnimation: item.id })}
-                    className={`text-left p-3 rounded-xl border transition-all ${
-                      active
-                        ? 'border-teal-600 bg-teal-50/70 shadow-xs ring-1 ring-teal-500'
-                        : 'border-slate-200 hover:border-slate-300 bg-white'
-                    }`}
-                  >
-                    <div className="text-xs font-bold text-slate-900">{item.title}</div>
-                  </button>
+        {openSections.press_anim && (() => {
+          const activeAnimValue =
+            animLayoutScope === 'all' && animKeyScope === 'all'
+              ? effect.pressAnimation ?? 'bounce'
+              : resolveKeyPressAnimation(
+                  effect,
+                  effectiveAnimLayoutId,
+                  animKeyScope === 'key' ? effectiveAnimKey?.id : undefined
                 );
-              })}
+          const hasAnimKeyOverride = Boolean(
+            animKeyScope === 'key' &&
+              effectiveAnimKey &&
+              (animLayoutScope === 'single'
+                ? effect.perLayoutPerKeyPressAnimations?.[effectiveAnimLayoutId]?.[effectiveAnimKey.id]
+                : effect.perKeyPressAnimations?.[effectiveAnimKey.id])
+          );
+
+          return (
+            <div className="p-4 sm:p-6 border-t border-sky-100 bg-white/75 space-y-4">
+              {/* Layout & Key Scope Selector for Key Press Animations */}
+              <div
+                data-testid="press-anim-scope-controls"
+                className="rounded-xl border border-sky-200 bg-sky-50/60 p-3 space-y-3"
+              >
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {/* Layout Scope */}
+                  <div className="space-y-1.5">
+                    <span className="text-[11px] font-bold text-slate-700 block">
+                      Layout Target
+                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setAnimLayoutScope('all')}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors ${
+                          animLayoutScope === 'all'
+                            ? 'bg-sky-600 text-white border-sky-600'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        For all layouts
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAnimLayoutScope('single');
+                          onSelectPreviewLayout?.(effectiveAnimLayoutId);
+                        }}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors ${
+                          animLayoutScope === 'single'
+                            ? 'bg-sky-600 text-white border-sky-600'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        For single layout
+                      </button>
+                    </div>
+                    {animLayoutScope === 'single' && (
+                      <select
+                        value={effectiveAnimLayoutId}
+                        onChange={(e) => {
+                          setAnimLayoutId(e.target.value);
+                          onSelectPreviewLayout?.(e.target.value);
+                        }}
+                        aria-label="Key press animation layout"
+                        className="w-full rounded-lg border border-sky-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-sky-500"
+                      >
+                        {state.layouts.map((lay) => (
+                          <option key={lay.id} value={lay.id}>
+                            {lay.name}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+
+                  {/* Key Scope */}
+                  <div className="space-y-1.5">
+                    <span className="text-[11px] font-bold text-slate-700 block">
+                      Key Target
+                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setAnimKeyScope('all')}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors ${
+                          animKeyScope === 'all'
+                            ? 'bg-indigo-600 text-white border-indigo-600'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        For all keys
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAnimKeyScope('key')}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors ${
+                          animKeyScope === 'key'
+                            ? 'bg-indigo-600 text-white border-indigo-600'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        Selected key
+                      </button>
+                      {hasAnimKeyOverride && effectiveAnimKey && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateState((prev) =>
+                              clearKeyPressAnimationOverride(
+                                prev,
+                                animLayoutScope,
+                                effectiveAnimLayoutId,
+                                effectiveAnimKey.id
+                              )
+                            )
+                          }
+                          className="px-2 py-1 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-[11px] font-semibold text-rose-700 flex items-center gap-1"
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                          Reset Key
+                        </button>
+                      )}
+                    </div>
+                    {animKeyScope === 'key' && effectiveAnimKey && (
+                      <div className="text-[11px] font-semibold text-indigo-700">
+                        Selected Key: &ldquo;{effectiveAnimKey.label || effectiveAnimKey.id}&rdquo;
+                        {hasAnimKeyOverride ? ' (Custom Override)' : ' (Inherited)'}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Interactive Mini-Keyboard Key Picker */}
+                {animKeyScope === 'key' && animTargetLayout && (
+                  <div className="bg-slate-100/90 border border-slate-200 rounded-xl p-2 space-y-1">
+                    {animTargetLayout.rows.map((row) => (
+                      <div key={row.id} className="flex items-center gap-1">
+                        {row.keys.map((k) => {
+                          const isSelected = k.id === effectiveAnimKey?.id;
+                          const hasCustom = Boolean(
+                            animLayoutScope === 'single'
+                              ? effect.perLayoutPerKeyPressAnimations?.[effectiveAnimLayoutId]?.[k.id]
+                              : effect.perKeyPressAnimations?.[k.id]
+                          );
+                          return (
+                            <button
+                              key={k.id}
+                              type="button"
+                              onClick={() => setAnimSelectedKeyId(k.id)}
+                              style={{ flex: `${k.width ?? 1} 1 0%` }}
+                              className={`h-7 px-1 rounded-md text-[11px] font-semibold truncate border transition-all relative ${
+                                isSelected
+                                  ? 'bg-indigo-600 text-white border-indigo-700 shadow-xs'
+                                  : hasCustom
+                                  ? 'bg-sky-100 text-sky-900 border-sky-400'
+                                  : 'bg-white text-slate-800 border-slate-200 hover:bg-slate-50'
+                              }`}
+                            >
+                              {k.label || k.role || k.id}
+                              {hasCustom && !isSelected && (
+                                <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-sky-600" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
+                {(
+                  [
+                    { id: 'bounce', title: 'Crisp Bounce', desc: 'Fast tactile press' },
+                    { id: 'spring_pop', title: 'Spring Pop', desc: 'Elastic overshoot' },
+                    { id: 'jelly', title: 'Jelly Squish', desc: 'Soft fluid wobble' },
+                    { id: 'press_sink', title: 'Mechanical Sink', desc: 'Deep travel click' },
+                    { id: 'flip_x', title: '3D Flip X', desc: 'Forward tilt snap' },
+                    { id: 'pulse_zoom', title: 'Pulse Zoom', desc: 'Quick scale flash' },
+                    { id: 'wobble', title: 'Wobble Jiggle', desc: 'Playful side wobble' },
+                    { id: 'tilt_snap', title: '3D Tilt Snap', desc: 'Dynamic angle snap' },
+                    { id: 'float_lift', title: 'Float Lift', desc: 'Smooth upward rise' },
+                    { id: 'ripple_press', title: 'Ripple Press', desc: 'Water-soft press wave' },
+                    { id: 'elastic_snap', title: 'Elastic Snap', desc: 'Snappy rubber recoil' },
+                    { id: 'pop_rotate', title: 'Pop Rotate', desc: 'Tactile angle pop' },
+                    { id: 'squash_stretch', title: 'Squash & Stretch', desc: 'Cartoon elastic squash' },
+                    { id: 'shiver_tap', title: 'Micro Shiver', desc: 'Fast horizontal shiver' },
+                    { id: 'swing_pendulum', title: 'Swing Pendulum', desc: 'Top-hinge pendulum swing' },
+                    { id: 'drop_thud', title: 'Heavy Thud', desc: 'Weighted drop bounce' },
+                    { id: 'twist_snap', title: '3D Twist Snap', desc: 'Diagonal 3D twist press' },
+                    { id: 'none', title: 'Static', desc: 'No motion' },
+                  ] as Array<{ id: PressAnimationType; title: string; desc: string }>
+                ).map((item) => {
+                  const active = activeAnimValue === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() =>
+                        onUpdateState((prev) =>
+                          updateScopedPressAnimation(
+                            prev,
+                            animLayoutScope,
+                            effectiveAnimLayoutId,
+                            animKeyScope,
+                            effectiveAnimKey?.id ?? null,
+                            item.id
+                          )
+                        )
+                      }
+                      className={`text-left p-3 rounded-xl border transition-all ${
+                        active
+                          ? 'border-teal-600 bg-teal-50/70 shadow-xs ring-1 ring-teal-500'
+                          : 'border-slate-200 hover:border-slate-300 bg-white'
+                      }`}
+                    >
+                      <div className="text-xs font-bold text-slate-900">{item.title}</div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
       </div>
 
       {/* 2. কী-প্রেস ইফেক্ট (30 Visual Key-Press Effects) Accordion */}
@@ -380,174 +615,386 @@ export const EffectTab: React.FC<EffectTabProps> = memo(({ state, onUpdateState 
           </div>
         </button>
 
-        {openSections.press_fx && (
-          <div className="p-4 sm:p-6 border-t border-cyan-100 bg-white/75 space-y-5">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-xs font-bold text-slate-800">
-                মাস্টার ইফেক্ট অন / অফ সুইচ
-              </span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={pressEffectsOn}
-                onClick={() => updateEffect({ pressEffectEnabled: !pressEffectsOn })}
-                className={`relative inline-flex h-7 w-13 shrink-0 items-center rounded-full transition-colors ${
-                  pressEffectsOn ? 'bg-emerald-600' : 'bg-slate-300'
-                }`}
-              >
-                <span
-                  className={`inline-block h-5.5 w-5.5 transform rounded-full bg-white shadow transition-transform ${
-                    pressEffectsOn ? 'translate-x-6.5' : 'translate-x-1'
-                  }`}
-                />
-              </button>
-            </div>
+        {openSections.press_fx && (() => {
+          const fxTiming =
+            fxLayoutScope === 'single'
+              ? resolveLayoutEffectTiming(effect, effectiveFxLayoutId)
+              : {
+                  pressEffectEnabled: effect.pressEffectEnabled !== false,
+                  effectSpeed: effect.effectSpeed ?? 1,
+                  effectSize: effect.effectSize ?? 1,
+                  effectGlowIntensity: effect.effectGlowIntensity ?? 75,
+                  animationDurationMs: effect.animationDurationMs ?? 190,
+                };
+          const activeFxValue =
+            fxLayoutScope === 'all' && fxKeyScope === 'all'
+              ? effect.pressEffect
+              : resolveEffectiveKeyPressEffect(
+                  effect,
+                  effectiveFxLayoutId,
+                  fxKeyScope === 'key' ? effectiveFxKey?.id : undefined,
+                  effectiveFxKey?.role
+                );
+          const hasFxKeyOverride = Boolean(
+            fxKeyScope === 'key' &&
+              effectiveFxKey &&
+              (fxLayoutScope === 'single'
+                ? effect.perLayoutPerKeyPressEffects?.[effectiveFxLayoutId]?.[effectiveFxKey.id]
+                : effect.perKeyPressEffects?.[effectiveFxKey.id])
+          );
 
-            {/* 30 Visual Thumbnails */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-              {(
-                [
-                  { id: 'glass_press', title: 'গ্লাস প্রেস', desc: 'স্বচ্ছ কাঁচের আলোর ঝলক' },
-                  { id: 'jelly_bounce', title: 'জেলি বাউন্স', desc: 'নরম জেলির মতো বাউন্স ওয়েভ' },
-                  { id: 'rubber_pop', title: 'রাবার পপ', desc: 'ইলাস্টিক রাবারের দ্রুত ঝাঁকুনি' },
-                  { id: 'chrome_flash', title: 'ক্রোম ফ্ল্যাশ', desc: 'ধাতব মিরর আলোর ফ্ল্যাশ' },
-                  { id: 'rainbow_ripple', title: 'রেইনবো রিপল', desc: 'সাতরঙা বৃত্তাকার তরঙ্গ' },
-                  { id: 'neon_glow', title: 'নিয়ন গ্লো', desc: 'উজ্জ্বল নিয়ন বর্ডার গ্লো' },
-                  { id: 'magic_sparkle', title: 'ম্যাজিক স্পার্কেল', desc: 'ঝিকিমিকি জাদুর তারকা কণা' },
-                  { id: 'liquid_splash', title: 'লিকুইড স্প্ল্যাশ', desc: 'তরল রঙের স্প্ল্যাশ ছড়ানো' },
-                  { id: 'cartoon_pop', title: 'কার্টুন পপ', desc: 'কমিক-স্টাইল রঙিন পপ' },
-                  { id: 'confetti_burst', title: 'কনফেত্তি বাস্ট', desc: 'মাল্টি-কালার উৎসবের কণা' },
-                  { id: 'fire_touch', title: 'ফায়ার টাচ', desc: 'ট্যাপে জ্বলন্ত আগুনের স্ফুলিঙ্গ' },
-                  { id: 'ice_touch', title: 'আইস টাচ', desc: 'হিমশীতল তুষার-নীল ক্রিস্টাল' },
-                  { id: 'heart_pop', title: 'হার্ট পপ', desc: 'ভেসে ওঠা মিষ্টি হার্ট কণা' },
-                  { id: 'bubble_pop_fx', title: 'বাবল পপ', desc: 'হালকা স্বচ্ছ বুদবুদ বিস্ফোরণ' },
-                  { id: 'electric_shock', title: 'ইলেকট্রিক শক', desc: 'বিদ্যুতের ঝলকানি ও আর্ক' },
-                  { id: 'wave_press', title: 'ওয়েভ প্রেস', desc: 'পুরো কিবোর্ডে নীল জলের ঢেউ' },
-                  { id: 'pixel_burst', title: 'পিক্সেল বাস্ট', desc: 'ডিজিটাল পিক্সেল ব্লক স্পার্ক' },
-                  { id: 'star_explosion', title: 'স্টার এক্সপ্লোশন', desc: 'চারদিকে সোনালি তারকা রশ্মি' },
-                  { id: 'flower_bloom', title: 'ফ্লাওয়ার ব্লুম', desc: 'ট্যাপে ফুটে ওঠা ফুলের পাপড়ি' },
-                  { id: 'smoke_puff', title: 'স্মোক পাফ', desc: 'মসৃণ ধোঁয়ার হালকা মেঘ' },
-                  { id: 'flip_3d_fx', title: '৩ডি ফ্লিপ', desc: 'ত্রিমাত্রিক ঘূর্ণায়মান গ্লো' },
-                  { id: 'spring_bounce', title: 'স্প্রিং বাউন্স', desc: 'স্প্রিং রিং ইলাস্টিক পালস' },
-                  { id: 'magnetic_pull', title: 'ম্যাগনেটিক পুল', desc: 'চৌম্বকীয় আলোর আকর্ষণ বলয়' },
-                  { id: 'laser_flash', title: 'লেজার ফ্ল্যাশ', desc: 'ক্রস লেজার রশ্মির ঝলক' },
-                  { id: 'golden_shine', title: 'গোল্ডেন শাইন', desc: 'সোনালি ধাতব শিমার আলো' },
-                  { id: 'crystal_shatter', title: 'ক্রিস্টাল শ্যাটার', desc: 'হীরক কণার প্রিজম ঝিলিক' },
-                  { id: 'liquid_gel', title: 'লিকুইড জেল', desc: 'মসৃণ জেল গ্লসি ফ্ল্যাশ' },
-                  { id: 'shockwave_ring', title: 'শকওয়েভ রিং', desc: 'হাই-স্পিড এনার্জি রিং' },
-                  { id: 'rainbow_trail', title: 'রেইনবো ট্রেইল', desc: 'রংধনু গ্লো ওয়েভ ট্রেইল' },
-                  { id: 'emoji_burst', title: 'ইমোজি বাস্ট', desc: 'ট্যাপে উড়ে যাওয়া কিউট ইমোজি' },
-                ] as Array<{ id: PressEffectType; title: string; desc: string }>
-              ).map((item) => {
-                const active = pressEffectsOn && effect.pressEffect === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() =>
-                      updateEffect({
-                        pressEffect: item.id,
-                        letterPressEffect: item.id,
-                        spacePressEffect: item.id,
-                        enterPressEffect: item.id,
-                        backspacePressEffect: item.id,
-                        pressEffectEnabled: true,
-                      })
-                    }
-                    className={`group text-left rounded-xl p-1 transition-all ${
-                      active
-                        ? 'ring-2 ring-emerald-500 bg-emerald-50/40 shadow-xs'
-                        : 'hover:bg-slate-50 border border-slate-100'
-                    }`}
-                  >
-                    <div className="relative">
-                      <KeyPressEffectThumbnail type={item.id} />
-                      {active && (
-                        <span className="absolute inset-0 flex items-center justify-center bg-slate-900/10 rounded-xl">
-                          <span className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow">
-                            ✓
-                          </span>
-                        </span>
+          return (
+            <div className="p-4 sm:p-6 border-t border-cyan-100 bg-white/75 space-y-5">
+              {/* Layout & Key Scope Selector for Key Press Effects */}
+              <div
+                data-testid="press-fx-scope-controls"
+                className="rounded-xl border border-cyan-200 bg-cyan-50/60 p-3 space-y-3"
+              >
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <span className="text-[11px] font-bold text-slate-700 block">
+                      Layout Target
+                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setFxLayoutScope('all')}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors ${
+                          fxLayoutScope === 'all'
+                            ? 'bg-cyan-600 text-white border-cyan-600'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        For all layouts
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFxLayoutScope('single');
+                          onSelectPreviewLayout?.(effectiveFxLayoutId);
+                        }}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors ${
+                          fxLayoutScope === 'single'
+                            ? 'bg-cyan-600 text-white border-cyan-600'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        For single layout
+                      </button>
+                    </div>
+                    {fxLayoutScope === 'single' && (
+                      <select
+                        value={effectiveFxLayoutId}
+                        onChange={(e) => {
+                          setFxLayoutId(e.target.value);
+                          onSelectPreviewLayout?.(e.target.value);
+                        }}
+                        aria-label="Key press effect layout"
+                        className="w-full rounded-lg border border-cyan-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-cyan-500"
+                      >
+                        {state.layouts.map((lay) => (
+                          <option key={lay.id} value={lay.id}>
+                            {lay.name}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <span className="text-[11px] font-bold text-slate-700 block">
+                      Key Target
+                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setFxKeyScope('all')}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors ${
+                          fxKeyScope === 'all'
+                            ? 'bg-indigo-600 text-white border-indigo-600'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        For all keys
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFxKeyScope('key')}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors ${
+                          fxKeyScope === 'key'
+                            ? 'bg-indigo-600 text-white border-indigo-600'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        Selected key
+                      </button>
+                      {hasFxKeyOverride && effectiveFxKey && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateState((prev) =>
+                              clearKeyPressEffectOverride(
+                                prev,
+                                fxLayoutScope,
+                                effectiveFxLayoutId,
+                                effectiveFxKey.id
+                              )
+                            )
+                          }
+                          className="px-2 py-1 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-[11px] font-semibold text-rose-700 flex items-center gap-1"
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                          Reset Key
+                        </button>
                       )}
                     </div>
-                    <div className="mt-2 text-center">
-                      <div className={`text-xs font-bold truncate ${active ? 'text-emerald-700' : 'text-slate-800'}`}>
-                        {item.title}
+                    {fxKeyScope === 'key' && effectiveFxKey && (
+                      <div className="text-[11px] font-semibold text-indigo-700">
+                        Selected Key: &ldquo;{effectiveFxKey.label || effectiveFxKey.id}&rdquo;
+                        {hasFxKeyOverride ? ' (Custom Override)' : ' (Inherited)'}
                       </div>
-                    </div>
-                  </button>
-                );
-              })}
+                    )}
+                  </div>
+                </div>
+
+                {fxKeyScope === 'key' && fxTargetLayout && (
+                  <div className="bg-slate-100/90 border border-slate-200 rounded-xl p-2 space-y-1">
+                    {fxTargetLayout.rows.map((row) => (
+                      <div key={row.id} className="flex items-center gap-1">
+                        {row.keys.map((k) => {
+                          const isSelected = k.id === effectiveFxKey?.id;
+                          const hasCustom = Boolean(
+                            fxLayoutScope === 'single'
+                              ? effect.perLayoutPerKeyPressEffects?.[effectiveFxLayoutId]?.[k.id]
+                              : effect.perKeyPressEffects?.[k.id]
+                          );
+                          return (
+                            <button
+                              key={k.id}
+                              type="button"
+                              onClick={() => setFxSelectedKeyId(k.id)}
+                              style={{ flex: `${k.width ?? 1} 1 0%` }}
+                              className={`h-7 px-1 rounded-md text-[11px] font-semibold truncate border transition-all relative ${
+                                isSelected
+                                  ? 'bg-indigo-600 text-white border-indigo-700 shadow-xs'
+                                  : hasCustom
+                                  ? 'bg-cyan-100 text-cyan-900 border-cyan-400'
+                                  : 'bg-white text-slate-800 border-slate-200 hover:bg-slate-50'
+                              }`}
+                            >
+                              {k.label || k.role || k.id}
+                              {hasCustom && !isSelected && (
+                                <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-cyan-600" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs font-bold text-slate-800">
+                  মাস্টার ইফেক্ট অন / অফ সুইচ
+                  {fxLayoutScope === 'single' && fxTargetLayout ? ` (${fxTargetLayout.name})` : ''}
+                </span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={fxTiming.pressEffectEnabled}
+                  onClick={() =>
+                    onUpdateState((prev) =>
+                      updateScopedPressEffectConfig(prev, fxLayoutScope, effectiveFxLayoutId, {
+                        pressEffectEnabled: !fxTiming.pressEffectEnabled,
+                      })
+                    )
+                  }
+                  className={`relative inline-flex h-7 w-13 shrink-0 items-center rounded-full transition-colors ${
+                    fxTiming.pressEffectEnabled ? 'bg-emerald-600' : 'bg-slate-300'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-5.5 w-5.5 transform rounded-full bg-white shadow transition-transform ${
+                      fxTiming.pressEffectEnabled ? 'translate-x-6.5' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {/* 30 Visual Thumbnails */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                {(
+                  [
+                    { id: 'glass_press', title: 'গ্লাস প্রেস', desc: 'স্বচ্ছ কাঁচের আলোর ঝলক' },
+                    { id: 'jelly_bounce', title: 'জেলি বাউন্স', desc: 'নরম জেলির মতো বাউন্স ওয়েভ' },
+                    { id: 'rubber_pop', title: 'রাবার পপ', desc: 'ইলাস্টিক রাবারের দ্রুত ঝাঁকুনি' },
+                    { id: 'chrome_flash', title: 'ক্রোম ফ্ল্যাশ', desc: 'ধাতব মিরর আলোর ফ্ল্যাশ' },
+                    { id: 'rainbow_ripple', title: 'রেইনবো রিপল', desc: 'সাতরঙা বৃত্তাকার তরঙ্গ' },
+                    { id: 'neon_glow', title: 'নিয়ন গ্লো', desc: 'উজ্জ্বল নিয়ন বর্ডার গ্লো' },
+                    { id: 'magic_sparkle', title: 'ম্যাজিক স্পার্কেল', desc: 'ঝিকিমিকি জাদুর তারকা কণা' },
+                    { id: 'liquid_splash', title: 'লিকুইড স্প্ল্যাশ', desc: 'তরল রঙের স্প্ল্যাশ ছড়ানো' },
+                    { id: 'cartoon_pop', title: 'কার্টুন পপ', desc: 'কমিক-স্টাইল রঙিন পপ' },
+                    { id: 'confetti_burst', title: 'কনফেত্তি বাস্ট', desc: 'মাল্টি-কালার উৎসবের কণা' },
+                    { id: 'fire_touch', title: 'ফায়ার টাচ', desc: 'ট্যাপে জ্বলন্ত আগুনের স্ফুলিঙ্গ' },
+                    { id: 'ice_touch', title: 'আইস টাচ', desc: 'হিমশীতল তুষার-নীল ক্রিস্টাল' },
+                    { id: 'heart_pop', title: 'হার্ট পপ', desc: 'ভেসে ওঠা মিষ্টি হার্ট কণা' },
+                    { id: 'bubble_pop_fx', title: 'বাবল পপ', desc: 'হালকা স্বচ্ছ বুদবুদ বিস্ফোরণ' },
+                    { id: 'electric_shock', title: 'ইলেকট্রিক শক', desc: 'বিদ্যুতের ঝলকানি ও আর্ক' },
+                    { id: 'wave_press', title: 'ওয়েভ প্রেস', desc: 'পুরো কিবোর্ডে নীল জলের ঢেউ' },
+                    { id: 'pixel_burst', title: 'পিক্সেল বাস্ট', desc: 'ডিজিটাল পিক্সেল ব্লক স্পার্ক' },
+                    { id: 'star_explosion', title: 'স্টার এক্সপ্লোশন', desc: 'চারদিকে সোনালি তারকা রশ্মি' },
+                    { id: 'flower_bloom', title: 'ফ্লাওয়ার ব্লুম', desc: 'ট্যাপে ফুটে ওঠা ফুলের পাপড়ি' },
+                    { id: 'smoke_puff', title: 'স্মোক পাফ', desc: 'মসৃণ ধোঁয়ার হালকা মেঘ' },
+                    { id: 'flip_3d_fx', title: '৩ডি ফ্লিপ', desc: 'ত্রিমাত্রিক ঘূর্ণায়মান গ্লো' },
+                    { id: 'spring_bounce', title: 'স্প্রিং বাউন্স', desc: 'স্প্রিং রিং ইলাস্টিক পালস' },
+                    { id: 'magnetic_pull', title: 'ম্যাগনেটিক পুল', desc: 'চৌম্বকীয় আলোর আকর্ষণ বলয়' },
+                    { id: 'laser_flash', title: 'লেজার ফ্ল্যাশ', desc: 'ক্রস লেজার রশ্মির ঝলক' },
+                    { id: 'golden_shine', title: 'গোল্ডেন শাইন', desc: 'সোনালি ধাতব শিমার আলো' },
+                    { id: 'crystal_shatter', title: 'ক্রিস্টাল শ্যাটার', desc: 'হীরক কণার প্রিজম ঝিলিক' },
+                    { id: 'liquid_gel', title: 'লিকুইড জেল', desc: 'মসৃণ জেল গ্লসি ফ্ল্যাশ' },
+                    { id: 'shockwave_ring', title: 'শকওয়েভ রিং', desc: 'হাই-স্পিড এনার্জি রিং' },
+                    { id: 'rainbow_trail', title: 'রেইনবো ট্রেইল', desc: 'রংধনু গ্লো ওয়েভ ট্রেইল' },
+                    { id: 'emoji_burst', title: 'ইমোজি বাস্ট', desc: 'ট্যাপে উড়ে যাওয়া কিউট ইমোজি' },
+                  ] as Array<{ id: PressEffectType; title: string; desc: string }>
+                ).map((item) => {
+                  const active = fxTiming.pressEffectEnabled && activeFxValue === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() =>
+                        onUpdateState((prev) =>
+                          updateScopedPressEffect(
+                            prev,
+                            fxLayoutScope,
+                            effectiveFxLayoutId,
+                            fxKeyScope,
+                            effectiveFxKey?.id ?? null,
+                            item.id
+                          )
+                        )
+                      }
+                      className={`group text-left rounded-xl p-1 transition-all ${
+                        active
+                          ? 'ring-2 ring-emerald-500 bg-emerald-50/40 shadow-xs'
+                          : 'hover:bg-slate-50 border border-slate-100'
+                      }`}
+                    >
+                      <div className="relative">
+                        <KeyPressEffectThumbnail type={item.id} />
+                        {active && (
+                          <span className="absolute inset-0 flex items-center justify-center bg-slate-900/10 rounded-xl">
+                            <span className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow">
+                              ✓
+                            </span>
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-2 text-center">
+                        <div className={`text-xs font-bold truncate ${active ? 'text-emerald-700' : 'text-slate-800'}`}>
+                          {item.title}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Customizer Sliders */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-slate-100">
+                <label className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1">
+                  <div className="flex justify-between text-xs font-semibold text-slate-800">
+                    <span>Speed</span>
+                    <span className="font-mono-tabular text-sky-700">{fxTiming.effectSpeed.toFixed(1)}x</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.4}
+                    max={2.5}
+                    step={0.1}
+                    value={fxTiming.effectSpeed}
+                    onChange={(e) =>
+                      onUpdateState((prev) =>
+                        updateScopedPressEffectConfig(prev, fxLayoutScope, effectiveFxLayoutId, {
+                          effectSpeed: Number(e.target.value),
+                        })
+                      )
+                    }
+                    className="w-full accent-sky-600"
+                  />
+                </label>
+
+                <label className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1">
+                  <div className="flex justify-between text-xs font-semibold text-slate-800">
+                    <span>Size</span>
+                    <span className="font-mono-tabular text-sky-700">{fxTiming.effectSize.toFixed(2)}x</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.6}
+                    max={1.8}
+                    step={0.05}
+                    value={fxTiming.effectSize}
+                    onChange={(e) =>
+                      onUpdateState((prev) =>
+                        updateScopedPressEffectConfig(prev, fxLayoutScope, effectiveFxLayoutId, {
+                          effectSize: Number(e.target.value),
+                        })
+                      )
+                    }
+                    className="w-full accent-sky-600"
+                  />
+                </label>
+
+                <label className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1">
+                  <div className="flex justify-between text-xs font-semibold text-slate-800">
+                    <span>Glow Intensity</span>
+                    <span className="font-mono-tabular text-sky-700">{fxTiming.effectGlowIntensity}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={fxTiming.effectGlowIntensity}
+                    onChange={(e) =>
+                      onUpdateState((prev) =>
+                        updateScopedPressEffectConfig(prev, fxLayoutScope, effectiveFxLayoutId, {
+                          effectGlowIntensity: Number(e.target.value),
+                        })
+                      )
+                    }
+                    className="w-full accent-sky-600"
+                  />
+                </label>
+
+                <label className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1">
+                  <div className="flex justify-between text-xs font-semibold text-slate-800">
+                    <span>Duration</span>
+                    <span className="font-mono-tabular text-sky-700">{fxTiming.animationDurationMs} ms</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={80}
+                    max={500}
+                    step={10}
+                    value={fxTiming.animationDurationMs}
+                    onChange={(e) =>
+                      onUpdateState((prev) =>
+                        updateScopedPressEffectConfig(prev, fxLayoutScope, effectiveFxLayoutId, {
+                          animationDurationMs: Number(e.target.value),
+                        })
+                      )
+                    }
+                    className="w-full accent-sky-600"
+                  />
+                </label>
+              </div>
             </div>
-
-            {/* Customizer Sliders */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-slate-100">
-              <label className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1">
-                <div className="flex justify-between text-xs font-semibold text-slate-800">
-                  <span>Speed</span>
-                  <span className="font-mono-tabular text-sky-700">{(effect.effectSpeed ?? 1).toFixed(1)}x</span>
-                </div>
-                <input
-                  type="range"
-                  min={0.4}
-                  max={2.5}
-                  step={0.1}
-                  value={effect.effectSpeed ?? 1}
-                  onChange={(e) => updateEffect({ effectSpeed: Number(e.target.value) })}
-                  className="w-full accent-sky-600"
-                />
-              </label>
-
-              <label className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1">
-                <div className="flex justify-between text-xs font-semibold text-slate-800">
-                  <span>Size</span>
-                  <span className="font-mono-tabular text-sky-700">{(effect.effectSize ?? 1).toFixed(2)}x</span>
-                </div>
-                <input
-                  type="range"
-                  min={0.6}
-                  max={1.8}
-                  step={0.05}
-                  value={effect.effectSize ?? 1}
-                  onChange={(e) => updateEffect({ effectSize: Number(e.target.value) })}
-                  className="w-full accent-sky-600"
-                />
-              </label>
-
-              <label className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1">
-                <div className="flex justify-between text-xs font-semibold text-slate-800">
-                  <span>Glow Intensity</span>
-                  <span className="font-mono-tabular text-sky-700">{effect.effectGlowIntensity ?? 75}%</span>
-                </div>
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={5}
-                  value={effect.effectGlowIntensity ?? 75}
-                  onChange={(e) => updateEffect({ effectGlowIntensity: Number(e.target.value) })}
-                  className="w-full accent-sky-600"
-                />
-              </label>
-
-              <label className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1">
-                <div className="flex justify-between text-xs font-semibold text-slate-800">
-                  <span>Duration</span>
-                  <span className="font-mono-tabular text-sky-700">{effect.animationDurationMs ?? 190} ms</span>
-                </div>
-                <input
-                  type="range"
-                  min={80}
-                  max={500}
-                  step={10}
-                  value={effect.animationDurationMs ?? 190}
-                  onChange={(e) => updateEffect({ animationDurationMs: Number(e.target.value) })}
-                  className="w-full accent-sky-600"
-                />
-              </label>
-            </div>
-          </div>
-        )}
+          );
+        })()}
       </div>
 
       {/* 3. কিবোর্ডের উপরের অংশের ধরন (Keyboard Top Shape) Accordion */}

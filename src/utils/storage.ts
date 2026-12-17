@@ -230,6 +230,7 @@ export function mergeWithDefaults(partial: Partial<TalGolState>): TalGolState {
       topRowSuggestionGapPx:
         partial.size?.topRowSuggestionGapPx ?? INITIAL_TALGOL_STATE.size.topRowSuggestionGapPx,
     },
+    perLayoutSizes: partial.perLayoutSizes ?? {},
     effect: {
       ...INITIAL_TALGOL_STATE.effect,
       ...(partial.effect ?? {}),
@@ -351,11 +352,18 @@ export function mergeWithDefaults(partial: Partial<TalGolState>): TalGolState {
         ...DEFAULT_PANDORA_ANIMATED_CONFIG,
         ...(partial.effect?.pandoraAnimated ?? {}),
       },
+      perLayoutPressAnimations: partial.effect?.perLayoutPressAnimations ?? {},
+      perKeyPressAnimations: partial.effect?.perKeyPressAnimations ?? {},
+      perLayoutPerKeyPressAnimations: partial.effect?.perLayoutPerKeyPressAnimations ?? {},
+      perLayoutPressEffects: partial.effect?.perLayoutPressEffects ?? {},
+      perKeyPressEffects: partial.effect?.perKeyPressEffects ?? {},
+      perLayoutPerKeyPressEffects: partial.effect?.perLayoutPerKeyPressEffects ?? {},
     },
     sound: {
       ...INITIAL_TALGOL_STATE.sound,
       ...(partial.sound ?? {}),
     },
+    perLayoutSounds: partial.perLayoutSounds ?? {},
     layouts: mergedLayouts,
     rules: (partial.rules ?? INITIAL_TALGOL_STATE.rules ?? []).filter(
       (r) => !/^rule-[1-8]$/.test(r.id)

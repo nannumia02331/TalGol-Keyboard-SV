@@ -2646,6 +2646,7 @@ export const DEFAULT_SUGGESTION_TOOL_ORDER: SuggestionToolId[] = [
   'themes',
   'calculator',
   'edit',
+  'edit2',
   'layout_picker',
   'shortcuts',
   'resize',

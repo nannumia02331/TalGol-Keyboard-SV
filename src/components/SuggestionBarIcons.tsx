@@ -284,6 +284,22 @@ export const EditNibSvg: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
   </svg>
 );
 
+export const EditPad2Svg: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    className={`${className} transition-transform duration-200 group-hover:rotate-6 group-hover:scale-110`}
+  >
+    <rect x="3" y="4" width="14" height="16" rx="2.8" fill="#F3E8FF" stroke="#9333EA" strokeWidth="1.5" />
+    <path d="M6.5 9.5H13.5M6.5 13H11.5M6.5 16.5H10" stroke="#7E22CE" strokeWidth="1.5" strokeLinecap="round" />
+    <path d="M13 18.5L15.5 17.8L21 12.3L18.7 10L13.2 15.5L13 18.5Z" fill="#C084FC" stroke="#6B21A8" strokeWidth="1.3" />
+    <circle cx="18.2" cy="5.8" r="3.4" fill="#9333EA" />
+    <text x="18.2" y="7.5" textAnchor="middle" fill="#FFFFFF" fontSize="5.2" fontWeight="800" fontFamily="sans-serif">
+      2
+    </text>
+  </svg>
+);
+
 export const LayoutBlocksSvg: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
   <svg
     viewBox="0 0 24 24"

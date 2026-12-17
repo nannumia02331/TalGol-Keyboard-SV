@@ -22,6 +22,7 @@ import {
   Zap,
 } from 'lucide-react';
 import {
+  EditPad2Svg,
   Numpad2BanglaSvg,
   NumpadGridSvg,
   ResizeKeyboardSvg,
@@ -124,6 +125,12 @@ const TOOL_META: Record<
     desc: 'Cursor, copy, paste & select pad',
     icon: <PenTool className="w-3.5 h-3.5" />,
     badge: 'bg-violet-50 text-violet-700',
+  },
+  edit2: {
+    label: 'Text Edit Pad2',
+    desc: 'Switch to secondary Edit2 text pad layout',
+    icon: <EditPad2Svg className="w-4 h-4" />,
+    badge: 'bg-purple-50 text-purple-700',
   },
   layout_picker: {
     label: 'Layout Picker',

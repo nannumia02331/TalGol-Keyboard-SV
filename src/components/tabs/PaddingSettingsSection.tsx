@@ -1,17 +1,23 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, Maximize2, MoveHorizontal, RotateCcw } from 'lucide-react';
-import { TalGolState } from '../../types/keyboard';
+import { SizeSettings, TalGolState } from '../../types/keyboard';
 
 interface PaddingSettingsSectionProps {
   state: TalGolState;
+  effectiveSize?: SizeSettings;
+  scopeLabel?: string;
+  onPatchSize?: (patch: Partial<SizeSettings>) => void;
   onUpdateState: (updater: (prev: TalGolState) => TalGolState) => void;
 }
 
 export const PaddingSettingsSection: React.FC<PaddingSettingsSectionProps> = ({
   state,
+  effectiveSize,
+  scopeLabel,
+  onPatchSize,
   onUpdateState,
 }) => {
-  const { size } = state;
+  const size = effectiveSize ?? state.size;
   const [isOpen, setIsOpen] = useState(false);
   const paddingTop = size.paddingTopPx ?? 4;
   const paddingBottom = size.marginBottomPx ?? 0;
@@ -35,6 +41,10 @@ export const PaddingSettingsSection: React.FC<PaddingSettingsSectionProps> = ({
       borderKeyGapBottomPx: number;
     }>
   ) => {
+    if (onPatchSize) {
+      onPatchSize(patch);
+      return;
+    }
     onUpdateState((prev) => ({
       ...prev,
       size: {
@@ -88,9 +98,16 @@ export const PaddingSettingsSection: React.FC<PaddingSettingsSectionProps> = ({
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 text-white flex items-center justify-center shrink-0 shadow-sm">
             <MoveHorizontal className="w-5 h-5" />
           </div>
-          <h2 className="text-sm sm:text-base font-bold text-slate-900">
-            Keyboard Border Gap &amp; Outer Padding
-          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-sm sm:text-base font-bold text-slate-900">
+              Keyboard Border Gap &amp; Outer Padding
+            </h2>
+            {scopeLabel && (
+              <span className="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-800 text-[10px] font-bold">
+                {scopeLabel}
+              </span>
+            )}
+          </div>
         </div>
         <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/80 border border-rose-200/80 text-rose-800 text-[11px] font-semibold shrink-0">
           <span>{isOpen ? 'Hide' : 'Show'}</span>

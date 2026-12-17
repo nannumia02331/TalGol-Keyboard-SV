@@ -125,6 +125,30 @@ function getHeroSpec(shape: KeyShapeType): HeroStyleSpec | null {
       return { bg: '#F5F3FF', keyFill: '#E9D5FF', keyStroke: '#7C3AED', textColor: '#0F172A', pillRx: 7, sideStripe: true };
     case 'capsule_2d':
       return { bg: '#FDF2F8', keyFill: '#F472B6', keyStroke: '#BE185D', textColor: '#FFFFFF', pillRx: 26 };
+    case 'circle_2d':
+      return { bg: '#F5F3FF', keyFill: '#8B5CF6', keyStroke: '#6D28D9', textColor: '#FFFFFF', pillRx: 29 };
+    case 'octagon_2d':
+      return { bg: '#FFF7ED', keyFill: '#FB923C', keyStroke: '#C2410C', textColor: '#0F172A', path: 'M 34 15 L 86 15 L 104 33 L 104 55 L 86 73 L 34 73 L 16 55 L 16 33 Z' };
+    case 'leaf_2d':
+      return { bg: '#F0FDF4', keyFill: '#4ADE80', keyStroke: '#15803D', textColor: '#0F172A', path: 'M 20 18 C 50 12 90 20 104 32 C 102 62 70 78 22 76 C 16 58 14 36 20 18 Z' };
+    case 'panel_2d':
+      return { bg: '#ECFEFF', keyFill: '#67E8F9', keyStroke: '#0891B2', textColor: '#0F172A', path: 'M 24 15 L 96 15 L 104 23 L 104 65 L 96 73 L 24 73 L 16 65 L 16 23 Z' };
+    case 'arrow_2d':
+      return { bg: '#FFF7ED', keyFill: '#FB923C', keyStroke: '#C2410C', textColor: '#0F172A', path: 'M 16 18 L 86 18 L 104 44 L 86 70 L 16 70 L 26 44 Z' };
+    case 'rounded_diamond_2d':
+      return { bg: '#F0FDFA', keyFill: '#2DD4BF', keyStroke: '#0F766E', textColor: '#0F172A', path: 'M 60 15 Q 92 28 104 44 Q 92 60 60 73 Q 28 60 16 44 Q 28 28 60 15 Z' };
+    case 'petal_2d':
+      return { bg: '#FDF2F8', keyFill: '#F472B6', keyStroke: '#BE185D', textColor: '#0F172A', path: 'M 22 18 Q 60 12 98 18 Q 106 44 98 70 Q 60 76 22 70 Q 14 44 22 18 Z' };
+    case 'pentagon_2d':
+      return { bg: '#F5F3FF', keyFill: '#A855F7', keyStroke: '#6B21A8', textColor: '#FFFFFF', path: 'M 60 12 L 100 38 L 84 76 L 36 76 L 20 38 Z' };
+    case 'parallelogram_left_2d':
+      return { bg: '#F0F9FF', keyFill: '#7DD3FC', keyStroke: '#0284C7', textColor: '#0F172A', path: 'M 14 16 L 92 16 L 106 74 L 28 74 Z' };
+    case 'ribbon_notch_2d':
+      return { bg: '#F5F3FF', keyFill: '#D8B4FE', keyStroke: '#7E22CE', textColor: '#0F172A', path: 'M 18 16 L 102 16 L 88 45 L 102 74 L 18 74 Z' };
+    case 'chevron_left_2d':
+      return { bg: '#FFF7ED', keyFill: '#FB923C', keyStroke: '#C2410C', textColor: '#0F172A', path: 'M 28 18 L 104 18 L 90 45 L 104 72 L 28 72 L 12 45 Z' };
+    case 'swept_petal_2d':
+      return { bg: '#FDF2F8', keyFill: '#EC4899', keyStroke: '#BE185D', textColor: '#FFFFFF', path: 'M 18 32 Q 18 14 40 14 L 102 14 Q 102 74 52 74 L 18 74 Z' };
 
     // New 3D Shapes
     case 'glossy_3d':
@@ -171,6 +195,14 @@ function getHeroSpec(shape: KeyShapeType): HeroStyleSpec | null {
       return { bg: '#0F172A', keyFill: '#F59E0B', keyStroke: '#FEF08A', textColor: '#FFFFFF', is3d: true, depthFill: '#B45309', glossy: true, path: 'M 16 26 L 34 46 L 46 16 L 60 40 L 74 16 L 86 46 L 104 26 L 96 74 L 24 74 Z' };
     case 'droplet_3d':
       return { bg: '#0F172A', keyFill: '#0EA5E9', keyStroke: '#BAE6FD', textColor: '#FFFFFF', is3d: true, depthFill: '#0369A1', glossy: true, path: 'M 60 10 C 80 30 92 46 92 60 A 32 28 0 0 1 28 60 C 28 46 40 30 60 10 Z' };
+    case 'leaf_3d':
+      return { bg: '#0F172A', keyFill: '#22C55E', keyStroke: '#DCFCE7', textColor: '#FFFFFF', is3d: true, depthFill: '#15803D', glossy: true, path: 'M 20 18 C 50 12 90 20 104 32 C 102 62 70 78 22 76 C 16 58 14 36 20 18 Z' };
+    case 'arrow_3d':
+      return { bg: '#0F172A', keyFill: '#0284C7', keyStroke: '#BAE6FD', textColor: '#FFFFFF', is3d: true, depthFill: '#0369A1', glossy: true, path: 'M 16 18 L 86 18 L 104 44 L 86 70 L 16 70 L 26 44 Z' };
+    case 'clover_3d':
+      return { bg: '#0F172A', keyFill: '#16A34A', keyStroke: '#DCFCE7', textColor: '#FFFFFF', is3d: true, depthFill: '#14532D', glossy: true, path: 'M 60 44 C 60 28 42 16 38 28 C 34 38 46 44 60 44 C 46 44 34 50 38 60 C 42 72 60 60 60 44 C 60 60 78 72 82 60 C 86 50 74 44 60 44 C 74 44 86 38 82 28 C 78 16 60 28 60 44 Z' };
+    case 'panel_3d':
+      return { bg: '#0F172A', keyFill: '#6366F1', keyStroke: '#E0E7FF', textColor: '#FFFFFF', is3d: true, depthFill: '#4338CA', glossy: true, path: 'M 24 15 L 96 15 L 104 23 L 104 65 L 96 73 L 24 73 L 16 65 L 16 23 Z' };
     default:
       return null;
   }
