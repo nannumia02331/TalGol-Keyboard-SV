@@ -9,16 +9,20 @@ import {
   ClipboardList,
   Eraser,
   Grid,
+  GripVertical,
   Home,
   ListOrdered,
   Mic,
   Palette,
   PenTool,
   Phone,
+  Plus,
   RotateCcw,
+  Search,
   Smile,
   Trash2,
   Upload,
+  X,
   Zap,
 } from 'lucide-react';
 import {
@@ -30,7 +34,28 @@ import {
   SymbolPrimarySvg,
 } from '../SuggestionBarIcons';
 import { DEFAULT_SUGGESTION_TOOL_ORDER } from '../../data/defaultData';
-import { EmojiFontPreset, SuggestionToolId, TalGolState } from '../../types/keyboard';
+import {
+  CustomSuggestionToolItem,
+  EmojiFontPreset,
+  SuggestionToolId,
+  TalGolState,
+} from '../../types/keyboard';
+import {
+  STUDIO_FUNCTION_KEYS,
+  StudioFunctionKeyPreset,
+} from '../../data/functionKeyCatalog';
+import {
+  renderSuggestionCustomToolIcon,
+  SUGGESTION_CUSTOM_ICON_OPTIONS,
+} from '../SuggestionCustomToolIcon';
+import {
+  addFunctionKeyToSuggestionBar,
+  getEffectiveSuggestionToolOrder,
+  isSuggestionToolVisible,
+  removeCustomSuggestionTool,
+  reorderSuggestionToolIds,
+  toggleSuggestionToolVisibility,
+} from '../../utils/suggestionToolLogic';
 import {
   deleteFontDataFromIdb,
   getEmojiSpriteUrl,
@@ -176,9 +201,9 @@ export const SuggestionBarOrderAndEmojiSection: React.FC<
 > = ({ state, onUpdateState }) => {
   const { settings } = state;
   const customFonts = state.customFonts ?? [];
-  const currentOrder = settings.suggestionToolOrder?.length
-    ? settings.suggestionToolOrder
-    : DEFAULT_SUGGESTION_TOOL_ORDER;
+  const customTools: CustomSuggestionToolItem[] = settings.customSuggestionTools ?? [];
+  const hiddenTools: string[] = settings.hiddenSuggestionTools ?? [];
+  const currentOrder = getEffectiveSuggestionToolOrder(settings.suggestionToolOrder, customTools);
 
   const emojiFontPreset = settings.emojiFontPreset ?? 'system';
   const customEmojiFontId = settings.customEmojiFontId ?? '';
@@ -186,15 +211,66 @@ export const SuggestionBarOrderAndEmojiSection: React.FC<
   const emojiFontFileRef = useRef<HTMLInputElement | null>(null);
   const [fontNotice, setFontNotice] = useState<string | null>(null);
   const [failedSprites, setFailedSprites] = useState<Record<string, boolean>>({});
-  const [orderOpen, setOrderOpen] = useState(false);
+  const [orderOpen, setOrderOpen] = useState(true);
   const [emojiFontOpen, setEmojiFontOpen] = useState(false);
+
+  // Custom tool addition modal state
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [selectedPresetId, setSelectedPresetId] = useState<string>(
+    STUDIO_FUNCTION_KEYS[0]?.id || 'undo'
+  );
+  const [selectedIconId, setSelectedIconId] = useState<string>('undo');
+  const [fnSearchQuery, setFnSearchQuery] = useState('');
+  const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
+
+  const resolveToolMeta = (toolId: SuggestionToolId) => {
+    if (TOOL_META[toolId]) {
+      return { ...TOOL_META[toolId], isCustom: false };
+    }
+    const custom = customTools.find((c) => c.id === toolId);
+    if (custom) {
+      return {
+        label: custom.label,
+        desc: custom.role ? `Role: ${custom.role}` : 'Function Key tool',
+        icon: renderSuggestionCustomToolIcon(custom.iconId, 'w-4 h-4'),
+        badge: 'bg-emerald-50 text-emerald-700',
+        isCustom: true,
+      };
+    }
+    return {
+      label: toolId,
+      desc: 'Tool',
+      icon: <Zap className="w-3.5 h-3.5" />,
+      badge: 'bg-slate-100 text-slate-700',
+      isCustom: false,
+    };
+  };
 
   const moveTool = (idx: number, delta: -1 | 1) => {
     const targetIdx = idx + delta;
     if (targetIdx < 0 || targetIdx >= currentOrder.length) return;
-    const next = [...currentOrder];
-    const [moved] = next.splice(idx, 1);
-    next.splice(targetIdx, 0, moved);
+    const next = reorderSuggestionToolIds(currentOrder, idx, targetIdx);
+    onUpdateState((prev) => ({
+      ...prev,
+      settings: { ...prev.settings, suggestionToolOrder: next },
+    }));
+  };
+
+  const handleDragStart = (idx: number) => {
+    setDraggedIdx(idx);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+  };
+
+  const handleDrop = (targetIdx: number) => {
+    if (draggedIdx === null || draggedIdx === targetIdx) {
+      setDraggedIdx(null);
+      return;
+    }
+    const next = reorderSuggestionToolIds(currentOrder, draggedIdx, targetIdx);
+    setDraggedIdx(null);
     onUpdateState((prev) => ({
       ...prev,
       settings: { ...prev.settings, suggestionToolOrder: next },
@@ -204,9 +280,63 @@ export const SuggestionBarOrderAndEmojiSection: React.FC<
   const resetOrder = () => {
     onUpdateState((prev) => ({
       ...prev,
-      settings: { ...prev.settings, suggestionToolOrder: DEFAULT_SUGGESTION_TOOL_ORDER },
+      settings: {
+        ...prev.settings,
+        suggestionToolOrder: DEFAULT_SUGGESTION_TOOL_ORDER,
+        hiddenSuggestionTools: [],
+      },
     }));
   };
+
+  const handleAddCustomTool = () => {
+    const preset = STUDIO_FUNCTION_KEYS.find((p) => p.id === selectedPresetId);
+    if (!preset) return;
+    const { nextOrder, nextCustomTools, nextHiddenTools } = addFunctionKeyToSuggestionBar({
+      order: currentOrder,
+      customTools,
+      hiddenTools,
+      preset,
+      iconId: selectedIconId,
+    });
+    onUpdateState((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        suggestionToolOrder: nextOrder,
+        customSuggestionTools: nextCustomTools,
+        hiddenSuggestionTools: nextHiddenTools,
+      },
+    }));
+    setIsAddModalOpen(false);
+  };
+
+  const handleDeleteCustomTool = (toolId: string) => {
+    const { nextOrder, nextCustomTools, nextHiddenTools } = removeCustomSuggestionTool({
+      order: currentOrder,
+      customTools,
+      hiddenTools,
+      toolId,
+    });
+    onUpdateState((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        suggestionToolOrder: nextOrder,
+        customSuggestionTools: nextCustomTools,
+        hiddenSuggestionTools: nextHiddenTools,
+      },
+    }));
+  };
+
+  const filteredPresets = STUDIO_FUNCTION_KEYS.filter((p) => {
+    if (!fnSearchQuery.trim()) return true;
+    const q = fnSearchQuery.toLowerCase();
+    return (
+      p.title.toLowerCase().includes(q) ||
+      p.label.toLowerCase().includes(q) ||
+      p.group.toLowerCase().includes(q)
+    );
+  });
 
   const handleEmojiFontUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -271,7 +401,7 @@ export const SuggestionBarOrderAndEmojiSection: React.FC<
               <button
                 type="button"
                 onClick={resetOrder}
-                className="px-2 py-0.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 flex items-center gap-1.5"
+                className="px-2.5 py-1 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 flex items-center gap-1.5"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Default Order
@@ -280,30 +410,47 @@ export const SuggestionBarOrderAndEmojiSection: React.FC<
 
             {/* Live Left-to-Right Order Preview Strip */}
             <div className="rounded-xl bg-slate-900 px-3 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              {currentOrder.map((toolId) => {
-                const meta = TOOL_META[toolId];
-                return (
-                  <div
-                    key={toolId}
-                    className="w-7 h-7 rounded-lg bg-white/10 text-white flex items-center justify-center shrink-0"
-                    title={meta.label}
-                  >
-                    {meta.icon}
-                  </div>
-                );
-              })}
+              {currentOrder
+                .filter((toolId) => isSuggestionToolVisible(toolId, hiddenTools))
+                .map((toolId) => {
+                  const meta = resolveToolMeta(toolId);
+                  return (
+                    <div
+                      key={toolId}
+                      className="w-7 h-7 rounded-lg bg-white/10 text-white flex items-center justify-center shrink-0"
+                      title={meta.label}
+                    >
+                      {meta.icon}
+                    </div>
+                  );
+                })}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="space-y-2">
               {currentOrder.map((toolId, idx) => {
-                const meta = TOOL_META[toolId];
+                const meta = resolveToolMeta(toolId);
+                const isVisible = isSuggestionToolVisible(toolId, hiddenTools);
                 return (
                   <div
                     key={toolId}
-                    className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70"
+                    draggable
+                    onDragStart={() => handleDragStart(idx)}
+                    onDragOver={handleDragOver}
+                    onDrop={() => handleDrop(idx)}
+                    className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border transition-all ${
+                      isVisible
+                        ? 'border-slate-200 bg-white shadow-xs'
+                        : 'border-slate-200/60 bg-slate-100/70 opacity-60'
+                    } ${draggedIdx === idx ? 'ring-2 ring-cyan-500 scale-[0.99]' : ''}`}
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="text-[11px] font-mono-tabular font-bold text-slate-400 w-4 shrink-0">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div
+                        className="cursor-grab active:cursor-grabbing text-slate-400 hover:text-slate-600 p-0.5"
+                        title="Drag to reorder"
+                      >
+                        <GripVertical className="w-4 h-4" />
+                      </div>
+                      <span className="text-[11px] font-mono font-bold text-slate-400 w-4 shrink-0">
                         {idx + 1}
                       </span>
                       <div
@@ -311,15 +458,24 @@ export const SuggestionBarOrderAndEmojiSection: React.FC<
                       >
                         {meta.icon}
                       </div>
-                      <div className="text-xs font-semibold text-slate-900 truncate">{meta.label}</div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-slate-900 truncate">
+                          {meta.label}
+                        </div>
+                        <div className="text-[10px] text-slate-500 truncate hidden sm:block">
+                          {meta.desc}
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
+
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         type="button"
                         disabled={idx === 0}
                         onClick={() => moveTool(idx, -1)}
-                        className="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-35 flex items-center justify-center text-slate-700"
+                        className="w-7 h-7 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-30 flex items-center justify-center text-slate-700"
                         title="Move earlier"
+                        aria-label={`Move ${meta.label} earlier`}
                       >
                         <ArrowUp className="w-3.5 h-3.5" />
                       </button>
@@ -327,15 +483,190 @@ export const SuggestionBarOrderAndEmojiSection: React.FC<
                         type="button"
                         disabled={idx === currentOrder.length - 1}
                         onClick={() => moveTool(idx, 1)}
-                        className="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-35 flex items-center justify-center text-slate-700"
+                        className="w-7 h-7 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-30 flex items-center justify-center text-slate-700"
                         title="Move later"
+                        aria-label={`Move ${meta.label} later`}
                       >
                         <ArrowDown className="w-3.5 h-3.5" />
                       </button>
+
+                      {meta.isCustom && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteCustomTool(toolId)}
+                          className="w-7 h-7 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center"
+                          title="Delete custom tool"
+                          aria-label={`Delete custom tool ${meta.label}`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+
+                      {/* Checkbox on the right side */}
+                      <label
+                        className="flex items-center gap-1.5 ml-1 px-2 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 cursor-pointer border border-slate-200/80 select-none"
+                        title={isVisible ? 'Hide from suggestion bar' : 'Show in suggestion bar'}
+                      >
+                        <input
+                          type="checkbox"
+                          data-testid="suggestion-tool-checkbox"
+                          checked={isVisible}
+                          onChange={() => {
+                            const nextHidden = toggleSuggestionToolVisibility(hiddenTools, toolId);
+                            onUpdateState((prev) => ({
+                              ...prev,
+                              settings: { ...prev.settings, hiddenSuggestionTools: nextHidden },
+                            }));
+                          }}
+                          className="w-4 h-4 rounded text-cyan-600 focus:ring-cyan-500 border-slate-300"
+                        />
+                        <span className="text-[11px] font-semibold text-slate-700">
+                          {isVisible ? 'Show' : 'Hide'}
+                        </span>
+                      </label>
                     </div>
                   </div>
                 );
               })}
+            </div>
+
+            {/* Add Icon Button */}
+            <div className="pt-2">
+              <button
+                type="button"
+                data-testid="add-suggestion-icon-button"
+                onClick={() => setIsAddModalOpen(true)}
+                className="w-full py-2.5 px-4 rounded-xl border border-dashed border-cyan-400 bg-cyan-50/60 hover:bg-cyan-100 text-cyan-900 text-xs font-bold flex items-center justify-center gap-2 transition-colors shadow-xs"
+              >
+                <Plus className="w-4 h-4" />
+                Add Icon (Layout Editor Studio Function Keys)
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Add Function Key Tool Modal */}
+        {isAddModalOpen && (
+          <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200">
+              <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-lg bg-cyan-600 text-white flex items-center justify-center">
+                    <Plus className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">Add Tool to Suggestion Bar</h3>
+                    <p className="text-[11px] text-slate-500">Pick a Studio Function Key &amp; choose an icon</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsAddModalOpen(false)}
+                  className="w-8 h-8 rounded-lg hover:bg-slate-200 flex items-center justify-center text-slate-500"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-4 overflow-y-auto space-y-4 flex-1">
+                {/* 1. Pick Function Key */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-800 mb-1.5">
+                    1. Choose Function Key from Layout Editor Studio
+                  </label>
+                  <div className="relative mb-2">
+                    <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
+                    <input
+                      type="text"
+                      placeholder="Search functions (e.g. Undo, Enter, Copy)..."
+                      value={fnSearchQuery}
+                      onChange={(e) => setFnSearchQuery(e.target.value)}
+                      className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                    />
+                  </div>
+                  <div className="max-h-44 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100 bg-white">
+                    {filteredPresets.map((preset) => {
+                      const isSelected = preset.id === selectedPresetId;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedPresetId(preset.id);
+                            if (
+                              SUGGESTION_CUSTOM_ICON_OPTIONS.some(
+                                (opt) => opt.id === preset.iconName
+                              )
+                            ) {
+                              setSelectedIconId(preset.iconName);
+                            }
+                          }}
+                          className={`w-full px-3 py-2 text-left flex items-center justify-between text-xs transition-colors ${
+                            isSelected
+                              ? 'bg-cyan-50 text-cyan-900 font-bold'
+                              : 'hover:bg-slate-50 text-slate-700'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-mono">
+                              {preset.label}
+                            </span>
+                            <span>{preset.title}</span>
+                          </div>
+                          <span className="text-[10px] text-slate-400 uppercase font-mono">
+                            {preset.group}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 2. Choose Icon */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-800 mb-1.5">
+                    2. Choose Tool Icon
+                  </label>
+                  <div className="grid grid-cols-6 sm:grid-cols-8 gap-2 p-2 border border-slate-200 rounded-xl bg-slate-50/50 max-h-40 overflow-y-auto">
+                    {SUGGESTION_CUSTOM_ICON_OPTIONS.map((iconOpt) => {
+                      const isSelected = iconOpt.id === selectedIconId;
+                      return (
+                        <button
+                          key={iconOpt.id}
+                          type="button"
+                          onClick={() => setSelectedIconId(iconOpt.id)}
+                          title={iconOpt.label}
+                          className={`h-9 rounded-xl flex items-center justify-center transition-all ${
+                            isSelected
+                              ? 'bg-cyan-600 text-white shadow-sm ring-2 ring-cyan-400'
+                              : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                          }`}
+                        >
+                          {iconOpt.render('w-4 h-4')}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-3 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsAddModalOpen(false)}
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleAddCustomTool}
+                  className="px-4 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  Add to Suggestion Bar
+                </button>
+              </div>
             </div>
           </div>
         )}

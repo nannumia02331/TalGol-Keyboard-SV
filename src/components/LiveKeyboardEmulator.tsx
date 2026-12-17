@@ -2228,7 +2228,7 @@ export const LiveKeyboardEmulator: React.FC<LiveKeyboardEmulatorProps> = memo(({
   const executeCustomSuggestionTool = useCallback(
     (item: CustomSuggestionToolItem) => {
       if (item.tapAction && item.tapAction !== 'None') {
-        executeAction(item.tapAction);
+        executeAction(item.tapAction as Parameters<typeof executeAction>[0]);
         return;
       }
       switch (item.role) {

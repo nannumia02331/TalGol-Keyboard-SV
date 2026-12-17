@@ -314,9 +314,16 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
           ...current,
           perKeyStyles: current.perKeyStyles ?? {},
         });
+        const nextLayoutThemeMap = { ...(prev.settings.layoutThemeMap ?? {}) };
+        nextLayoutThemeMap[targetLayout.id] = updated.id;
         return {
           ...prev,
           themes: prev.themes.map((t) => (t.id === current.id ? updated : t)),
+          activeThemeId: updated.id,
+          settings: {
+            ...prev.settings,
+            layoutThemeMap: nextLayoutThemeMap,
+          },
         };
       }
 
@@ -344,11 +351,11 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
           nextLayoutThemeMap[layId] = updated.id;
         }
       }
+      nextLayoutThemeMap[targetLayout.id] = updated.id;
       return {
         ...prev,
         themes: [...prev.themes, updated],
-        activeThemeId:
-          prev.activeThemeId === current.id ? updated.id : prev.activeThemeId,
+        activeThemeId: updated.id,
         settings: {
           ...prev.settings,
           layoutThemeMap: nextLayoutThemeMap,
@@ -1343,7 +1350,7 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
         <div className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-xs sm:text-sm font-bold text-slate-900">
-              1. Keyboard Background (Per Layout)
+              1. Keyboard Background
             </h3>
           </div>
 
@@ -1532,14 +1539,25 @@ export const ThemeEditorStudioTab: React.FC<ThemeEditorStudioTabProps> = ({
               activeTheme={focusedTheme}
               mode="key_only"
               onSelectKeyShape={(shape: KeyShapeType, recommendedRadius: number) =>
-                mutateLiveTheme((t) => ({
-                  ...t,
-                  keyShape: shape,
-                  keyStyle: {
-                    ...t.keyStyle,
-                    cornerRadius: recommendedRadius,
-                  },
-                }))
+                mutateLiveTheme((t) => {
+                  const nextPerKey: Record<string, Partial<KeyVisualStyle>> = {};
+                  for (const [kId, kStyle] of Object.entries(t.perKeyStyles ?? {})) {
+                    if (!kStyle) continue;
+                    const { cornerRadius: _removed, ...rest } = kStyle;
+                    if (Object.keys(rest).length > 0) {
+                      nextPerKey[kId] = rest;
+                    }
+                  }
+                  return {
+                    ...t,
+                    keyShape: shape,
+                    keyStyle: {
+                      ...t.keyStyle,
+                      cornerRadius: recommendedRadius,
+                    },
+                    perKeyStyles: nextPerKey,
+                  };
+                })
               }
               onChangeCornerRadius={(radius: number) =>
                 mutateLiveTheme((t) => {

@@ -1243,7 +1243,19 @@ export type SuggestionToolId =
   | 'layout_picker'
   | 'shortcuts'
   | 'resize'
-  | 'home';
+  | 'home'
+  | (string & {});
+
+export interface CustomSuggestionToolItem {
+  id: string;
+  functionKeyId: string;
+  label: string;
+  iconId: string;
+  role?: string;
+  tapAction?: string;
+  singlePress?: string;
+}
+
 
 export type EmojiFontPreset =
   | 'system'
@@ -1343,6 +1355,8 @@ export interface AppSettings {
   keyboardGesturesEnabled?: boolean;
   keyboardGestures?: KeyGestureBinding[];
   suggestionToolOrder?: SuggestionToolId[];
+  hiddenSuggestionTools?: string[];
+  customSuggestionTools?: CustomSuggestionToolItem[];
   emojiFontPreset?: EmojiFontPreset;
   customEmojiFontId?: string;
   keyboardShowTransition?: KeyboardShowTransitionType;
