@@ -1,4 +1,44 @@
 import React, { useId } from 'react';
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowLeftRight,
+  ArrowRight,
+  ArrowUp,
+  Bookmark,
+  Calculator,
+  Check,
+  ChevronDown,
+  Clipboard as ClipboardIcon,
+  ClipboardList,
+  Copy,
+  CornerDownLeft,
+  Delete,
+  Eraser,
+  Globe,
+  Grid,
+  Keyboard,
+  Languages,
+  Maximize2,
+  Mic,
+  Minimize2,
+  MoveHorizontal,
+  PenTool,
+  Redo2,
+  Scissors,
+  Search,
+  Settings,
+  SkipBack,
+  SkipForward,
+  Smile,
+  Smartphone,
+  Space,
+  Sparkles,
+  Star,
+  Trash2,
+  Undo2,
+  Zap,
+} from 'lucide-react';
 
 interface IconProps {
   className?: string;
@@ -529,3 +569,71 @@ export const DewdropSettingsBubbleSvg: React.FC<IconProps> = ({ className = 'w-7
     </svg>
   );
 };
+
+export interface CustomToolIconOption {
+  id: string;
+  label: string;
+  render: (className?: string) => React.ReactNode;
+}
+
+export const SUGGESTION_CUSTOM_ICON_OPTIONS: CustomToolIconOption[] = [
+  { id: 'undo', label: 'Undo', render: (c = 'w-4 h-4') => <Undo2 className={c} /> },
+  { id: 'redo', label: 'Redo', render: (c = 'w-4 h-4') => <Redo2 className={c} /> },
+  { id: 'cut', label: 'Cut', render: (c = 'w-4 h-4') => <Scissors className={c} /> },
+  { id: 'copy', label: 'Copy', render: (c = 'w-4 h-4') => <Copy className={c} /> },
+  { id: 'copy_all', label: 'Copy All', render: (c = 'w-4 h-4') => <ClipboardList className={c} /> },
+  { id: 'paste', label: 'Paste', render: (c = 'w-4 h-4') => <ClipboardIcon className={c} /> },
+  { id: 'select_all', label: 'Select All', render: (c = 'w-4 h-4') => <Check className={c} /> },
+  { id: 'toggle_sel', label: 'Select', render: (c = 'w-4 h-4') => <MoveHorizontal className={c} /> },
+  { id: 'delete_all', label: 'Clear', render: (c = 'w-4 h-4') => <Trash2 className={c} /> },
+  { id: 'backspace', label: 'Backspace', render: (c = 'w-4 h-4') => <Delete className={c} /> },
+  { id: 'forward_delete', label: 'Forward Del', render: (c = 'w-4 h-4') => <Eraser className={c} /> },
+  { id: 'enter', label: 'Enter', render: (c = 'w-4 h-4') => <CornerDownLeft className={c} /> },
+  { id: 'shift', label: 'Shift', render: (c = 'w-4 h-4') => <ArrowUp className={c} /> },
+  { id: 'space', label: 'Space', render: (c = 'w-4 h-4') => <Space className={c} /> },
+  { id: 'tab', label: 'Tab', render: (c = 'w-4 h-4') => <ArrowRight className={c} /> },
+  { id: 'left', label: 'Left', render: (c = 'w-4 h-4') => <ArrowLeft className={c} /> },
+  { id: 'right', label: 'Right', render: (c = 'w-4 h-4') => <ArrowRight className={c} /> },
+  { id: 'up', label: 'Up', render: (c = 'w-4 h-4') => <ArrowUp className={c} /> },
+  { id: 'down', label: 'Down', render: (c = 'w-4 h-4') => <ArrowDown className={c} /> },
+  { id: 'home', label: 'Home', render: (c = 'w-4 h-4') => <SkipBack className={c} /> },
+  { id: 'end', label: 'End', render: (c = 'w-4 h-4') => <SkipForward className={c} /> },
+  { id: 'word_left', label: 'Word Left', render: (c = 'w-4 h-4') => <SkipBack className={c} /> },
+  { id: 'word_right', label: 'Word Right', render: (c = 'w-4 h-4') => <SkipForward className={c} /> },
+  { id: 'globe', label: 'Language', render: (c = 'w-4 h-4') => <Globe className={c} /> },
+  { id: 'next_lang', label: 'Next Lang', render: (c = 'w-4 h-4') => <Languages className={c} /> },
+  { id: 'hide_kb', label: 'Hide KB', render: (c = 'w-4 h-4') => <ChevronDown className={c} /> },
+  { id: 'emoji', label: 'Emoji', render: (c = 'w-4 h-4') => <Smile className={c} /> },
+  { id: 'voice', label: 'Voice', render: (c = 'w-4 h-4') => <Mic className={c} /> },
+  { id: 'clipboard', label: 'Clipboard', render: (c = 'w-4 h-4') => <ClipboardList className={c} /> },
+  { id: 'edit_pad', label: 'Edit Pad', render: (c = 'w-4 h-4') => <PenTool className={c} /> },
+  { id: 'edit_pad2', label: 'Edit Pad 2', render: (c = 'w-4 h-4') => <EditPad2Svg className={c} /> },
+  { id: 'calculator', label: 'Calculator', render: (c = 'w-4 h-4') => <Calculator className={c} /> },
+  { id: 'numpad', label: 'Numpad', render: (c = 'w-4 h-4') => <NumpadGridSvg className={c} /> },
+  { id: 'numpad2', label: 'Numpad 2', render: (c = 'w-4 h-4') => <Numpad2BanglaSvg className={c} /> },
+  { id: 'symbol', label: 'Symbol', render: (c = 'w-4 h-4') => <SymbolPrimarySvg className={c} /> },
+  { id: 'symbol2', label: 'Symbol 2', render: (c = 'w-4 h-4') => <SymbolExtendedSvg className={c} /> },
+  { id: 'layout_picker', label: 'Layouts', render: (c = 'w-4 h-4') => <LayoutBlocksSvg className={c} /> },
+  { id: 'layout_switcher', label: 'Switch', render: (c = 'w-4 h-4') => <ArrowLeftRight className={c} /> },
+  { id: 'shortcuts', label: 'Shortcuts', render: (c = 'w-4 h-4') => <Zap className={c} /> },
+  { id: 'floating', label: 'Floating', render: (c = 'w-4 h-4') => <Maximize2 className={c} /> },
+  { id: 'one_handed', label: '1-Hand', render: (c = 'w-4 h-4') => <Smartphone className={c} /> },
+  { id: 'resize', label: 'Resize', render: (c = 'w-4 h-4') => <ResizeKeyboardSvg className={c} /> },
+  { id: 'settings', label: 'Settings', render: (c = 'w-4 h-4') => <Settings className={c} /> },
+  { id: 'sparkles', label: 'Sparkles', render: (c = 'w-4 h-4') => <Sparkles className={c} /> },
+  { id: 'star', label: 'Star', render: (c = 'w-4 h-4') => <Star className={c} /> },
+  { id: 'bookmark', label: 'Bookmark', render: (c = 'w-4 h-4') => <Bookmark className={c} /> },
+  { id: 'search', label: 'Search', render: (c = 'w-4 h-4') => <Search className={c} /> },
+  { id: 'grid', label: 'Grid', render: (c = 'w-4 h-4') => <Grid className={c} /> },
+  { id: 'keyboard', label: 'Keyboard', render: (c = 'w-4 h-4') => <Keyboard className={c} /> },
+  { id: 'minimize', label: 'Compact', render: (c = 'w-4 h-4') => <Minimize2 className={c} /> },
+];
+
+export function renderSuggestionCustomToolIcon(
+  iconId: string | undefined,
+  className = 'w-4 h-4'
+): React.ReactNode {
+  const found = SUGGESTION_CUSTOM_ICON_OPTIONS.find((opt) => opt.id === iconId);
+  if (found) return found.render(className);
+  return <Zap className={className} />;
+}

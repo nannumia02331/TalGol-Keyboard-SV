@@ -1,5 +1,15 @@
-import { DefaultLayoutAssignments, KeyboardLayout, LayoutCategory, LayoutSubCategory } from '../types/keyboard';
-import { resolveStudioCategoryId } from '../data/functionKeyCatalog';
+import {
+  CustomSuggestionToolItem,
+  DefaultLayoutAssignments,
+  KeyboardKey,
+  KeyboardLayout,
+  KeyBehaviorConfig,
+  LayoutCategory,
+  LayoutSubCategory,
+  SuggestionToolId,
+} from '../types/keyboard';
+import { resolveStudioCategoryId, StudioFunctionKeyPreset } from '../data/functionKeyCatalog';
+import { DEFAULT_SUGGESTION_TOOL_ORDER } from '../data/defaultData';
 
 export type DefaultLayoutTypeId =
   | 'bengali'
@@ -474,3 +484,241 @@ export function resolveAssignedDefaultLayout(
   return { option, layout };
 }
 
+// ======================== Multi-Tap Logic ========================
+
+export interface MultiTapHistoryEntry {
+  keyId: string;
+  time: number;
+  count: 1 | 2 | 3;
+  insertedLen: number;
+  priorContextReplaceCount?: number;
+}
+
+export interface MultiTapBaseResolution {
+  output: string;
+  replaceCount: number;
+  nextTapCount: 1 | 2 | 3;
+  priorContextReplaceCount: number;
+  hasMultiTap: boolean;
+}
+
+function behaviorHasMultiTap(b?: KeyBehaviorConfig): boolean {
+  if (!b) return false;
+  if (
+    b.wordStartDouble ||
+    b.wordStartTriple ||
+    b.afterVowelDouble ||
+    b.afterVowelTriple ||
+    b.afterKarcinhoDouble ||
+    b.afterKarcinhoTriple ||
+    b.afterConsonantDouble ||
+    b.afterConsonantTriple ||
+    b.afterVowelCond?.double?.output ||
+    b.afterVowelCond?.double?.replacePrevOutput ||
+    b.afterVowelCond?.triple?.output ||
+    b.afterVowelCond?.triple?.replacePrevOutput ||
+    b.afterConsonantCond?.double?.output ||
+    b.afterConsonantCond?.double?.replacePrevOutput ||
+    b.afterConsonantCond?.triple?.output ||
+    b.afterConsonantCond?.triple?.replacePrevOutput
+  ) {
+    return true;
+  }
+  return Boolean(
+    b.afterCharRules?.some(
+      (r) => r.doubleOutput || r.doubleReplaceOutput || r.tripleOutput || r.tripleReplaceOutput
+    )
+  );
+}
+
+export function hasKeyMultiTapCapability(key: KeyboardKey, isShiftActive: boolean): boolean {
+  if (isShiftActive) {
+    return Boolean(
+      key.shiftDoublePress ||
+        key.shiftTriplePress ||
+        key.doublePress ||
+        key.triplePress ||
+        behaviorHasMultiTap(key.shiftBehavior)
+    );
+  }
+  return Boolean(key.doublePress || key.triplePress || behaviorHasMultiTap(key.behavior));
+}
+
+export function resolveMultiTapBaseOutput(
+  key: KeyboardKey,
+  prev: MultiTapHistoryEntry | null,
+  now: number,
+  windowMs: number,
+  isShiftActive: boolean
+): MultiTapBaseResolution {
+  const hasMultiTap = hasKeyMultiTapCapability(key, isShiftActive);
+  let output = isShiftActive
+    ? key.shiftOutput || (key.shiftDoublePress || key.shiftTriplePress ? '' : key.singlePress)
+    : key.singlePress;
+  let replaceCount = 0;
+  let nextTapCount: 1 | 2 | 3 = 1;
+  let priorContextReplaceCount = 0;
+
+  if (prev && prev.keyId === key.id && now - prev.time <= windowMs) {
+    if (prev.count === 1) {
+      const dbl = isShiftActive ? key.shiftDoublePress || key.doublePress : key.doublePress;
+      if (dbl) output = dbl;
+      replaceCount = prev.insertedLen;
+      nextTapCount = 2;
+      priorContextReplaceCount = prev.priorContextReplaceCount ?? 0;
+    } else if (prev.count === 2) {
+      const trp = isShiftActive ? key.shiftTriplePress || key.triplePress : key.triplePress;
+      if (trp) output = trp;
+      replaceCount = prev.insertedLen;
+      nextTapCount = 3;
+      priorContextReplaceCount = prev.priorContextReplaceCount ?? 0;
+    }
+  }
+
+  return {
+    output,
+    replaceCount,
+    nextTapCount,
+    priorContextReplaceCount,
+    hasMultiTap,
+  };
+}
+
+export function createNextTapState(params: {
+  keyId: string;
+  now: number;
+  nextTapCount: 1 | 2 | 3;
+  outputLength: number;
+  fusedFromPrevRule: boolean;
+  addedContextReplace: number;
+}): MultiTapHistoryEntry | null {
+  if (params.fusedFromPrevRule) return null;
+  return {
+    keyId: params.keyId,
+    time: params.now,
+    count: params.nextTapCount,
+    insertedLen: params.outputLength,
+    priorContextReplaceCount: params.addedContextReplace,
+  };
+}
+
+// ======================== Suggestion Tool Logic ========================
+
+export function getEffectiveSuggestionToolOrder(
+  order?: SuggestionToolId[],
+  customTools?: CustomSuggestionToolItem[]
+): SuggestionToolId[] {
+  const baseOrder = order?.length ? order : DEFAULT_SUGGESTION_TOOL_ORDER;
+  const customIds = (customTools ?? []).map((c) => c.id);
+  const validSet = new Set<string>([...DEFAULT_SUGGESTION_TOOL_ORDER, ...customIds]);
+  const seen = new Set<string>();
+  const result: SuggestionToolId[] = [];
+
+  for (const id of baseOrder) {
+    if (validSet.has(id) && !seen.has(id)) {
+      seen.add(id);
+      result.push(id);
+    }
+  }
+  for (const id of DEFAULT_SUGGESTION_TOOL_ORDER) {
+    if (!seen.has(id)) {
+      seen.add(id);
+      result.push(id);
+    }
+  }
+  for (const id of customIds) {
+    if (!seen.has(id)) {
+      seen.add(id);
+      result.push(id);
+    }
+  }
+  return result;
+}
+
+export function isSuggestionToolVisible(
+  toolId: SuggestionToolId,
+  hiddenTools?: string[]
+): boolean {
+  if (!hiddenTools || hiddenTools.length === 0) return true;
+  return !hiddenTools.includes(toolId);
+}
+
+export function toggleSuggestionToolVisibility(
+  hiddenTools: string[] | undefined,
+  toolId: SuggestionToolId
+): string[] {
+  const current = hiddenTools ?? [];
+  if (current.includes(toolId)) {
+    return current.filter((id) => id !== toolId);
+  }
+  return [...current, toolId];
+}
+
+export function reorderSuggestionToolIds(
+  order: SuggestionToolId[],
+  fromIndex: number,
+  toIndex: number
+): SuggestionToolId[] {
+  if (
+    fromIndex < 0 ||
+    toIndex < 0 ||
+    fromIndex >= order.length ||
+    toIndex >= order.length ||
+    fromIndex === toIndex
+  ) {
+    return order;
+  }
+  const next = [...order];
+  const [moved] = next.splice(fromIndex, 1);
+  next.splice(toIndex, 0, moved);
+  return next;
+}
+
+export function addFunctionKeyToSuggestionBar(params: {
+  order?: SuggestionToolId[];
+  customTools?: CustomSuggestionToolItem[];
+  hiddenTools?: string[];
+  preset: StudioFunctionKeyPreset;
+  iconId: string;
+  customId?: string;
+}): {
+  nextOrder: SuggestionToolId[];
+  nextCustomTools: CustomSuggestionToolItem[];
+  nextHiddenTools: string[];
+  addedItem: CustomSuggestionToolItem;
+} {
+  const id = params.customId || `fn-${params.preset.id}-${Date.now()}`;
+  const cleanTitle = params.preset.title.replace(/^\d+\.\s*/, '');
+  const addedItem: CustomSuggestionToolItem = {
+    id,
+    functionKeyId: params.preset.id,
+    label: cleanTitle,
+    iconId: params.iconId,
+    role: params.preset.role,
+    tapAction: params.preset.tapAction,
+    singlePress: params.preset.singlePress,
+  };
+  const nextCustomTools = [...(params.customTools ?? []), addedItem];
+  const baseOrder = getEffectiveSuggestionToolOrder(params.order, params.customTools);
+  const nextOrder = [...baseOrder, addedItem.id];
+  const nextHiddenTools = (params.hiddenTools ?? []).filter((h) => h !== addedItem.id);
+  return { nextOrder, nextCustomTools, nextHiddenTools, addedItem };
+}
+
+export function removeCustomSuggestionTool(params: {
+  order?: SuggestionToolId[];
+  customTools?: CustomSuggestionToolItem[];
+  hiddenTools?: string[];
+  toolId: string;
+}): {
+  nextOrder: SuggestionToolId[];
+  nextCustomTools: CustomSuggestionToolItem[];
+  nextHiddenTools: string[];
+} {
+  const nextCustomTools = (params.customTools ?? []).filter((c) => c.id !== params.toolId);
+  const nextOrder = getEffectiveSuggestionToolOrder(params.order, nextCustomTools).filter(
+    (id) => id !== params.toolId
+  );
+  const nextHiddenTools = (params.hiddenTools ?? []).filter((id) => id !== params.toolId);
+  return { nextOrder, nextCustomTools, nextHiddenTools };
+}
