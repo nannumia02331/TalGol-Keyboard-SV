@@ -1750,6 +1750,7 @@ export const LiveKeyboardEmulator: React.FC<LiveKeyboardEmulatorProps> = memo(({
         | 'calculator'
         | 'edit'
         | 'edit2'
+        | 'macro'
         | 'layoutSwitcher'
     ) => {
       setActiveSubPanel('none');
@@ -1757,6 +1758,7 @@ export const LiveKeyboardEmulator: React.FC<LiveKeyboardEmulatorProps> = memo(({
         category === 'calculator' ||
         category === 'edit' ||
         category === 'edit2' ||
+        category === 'macro' ||
         category === 'numpad' ||
         category === 'numpadBengali' ||
         category === 'phone'
@@ -1840,6 +1842,20 @@ export const LiveKeyboardEmulator: React.FC<LiveKeyboardEmulatorProps> = memo(({
             switchLayoutByCategory('main');
           } else {
             switchLayoutByCategory('edit');
+          }
+          break;
+        case 'Open text editing 2':
+          if (activeLayout.category === 'edit' && activeLayout.subCategory === 'edit_2') {
+            switchLayoutByCategory('main');
+          } else {
+            switchLayoutByCategory('edit2');
+          }
+          break;
+        case 'Open macro':
+          if (activeLayout.category === 'custom' && activeLayout.subCategory === 'macro') {
+            switchLayoutByCategory('main');
+          } else {
+            switchLayoutByCategory('macro');
           }
           break;
         case 'Open calculator':

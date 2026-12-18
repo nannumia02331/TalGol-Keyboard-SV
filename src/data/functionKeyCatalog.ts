@@ -50,7 +50,7 @@ export const STUDIO_FUNCTION_KEYS: StudioFunctionKeyPreset[] = [
   { id: 'word_left', title: '29. Word Left', group: 'Navigation', label: '↞ Word', role: 'action', width: 1.15, singlePress: '', tapAction: 'Word left', longPressAction: 'Move HOME', iconName: 'word_left' },
   { id: 'word_right', title: '30. Word Right', group: 'Navigation', label: 'Word ↠', role: 'action', width: 1.15, singlePress: '', tapAction: 'Word right', longPressAction: 'Move END', iconName: 'word_right' },
 
-  // Tools & Panels (8)
+  // Tools & Panels (17)
   { id: 'emoji', title: '31. Open Emoji', group: 'Tools', label: '😊', role: 'action', width: 1.15, singlePress: '', tapAction: 'Open emoji', longPressAction: 'None', iconName: 'emoji' },
   { id: 'voice', title: '32. Voice Input', group: 'Tools', label: '🎙', role: 'action', width: 1.15, singlePress: '', tapAction: 'Voice input', longPressAction: 'None', iconName: 'voice' },
   { id: 'clipboard', title: '33. Open Clipboard', group: 'Tools', label: '📋', role: 'action', width: 1.15, singlePress: '', tapAction: 'Open Clipboard', longPressAction: 'Paste', iconName: 'clipboard' },
@@ -59,6 +59,15 @@ export const STUDIO_FUNCTION_KEYS: StudioFunctionKeyPreset[] = [
   { id: 'layout_picker', title: '36. Layout Picker', group: 'Tools', label: '⊞', role: 'action', width: 1.15, singlePress: '', tapAction: 'Open layout picker', longPressAction: 'None', iconName: 'layout_picker' },
   { id: 'layout_switcher', title: '37. Layout Switcher', group: 'Tools', label: '⇄', role: 'action', width: 1.15, singlePress: '', tapAction: 'Open layout switcher', longPressAction: 'Open layout picker', iconName: 'layout_switcher' },
   { id: 'shortcuts', title: '38. Text Shortcuts', group: 'Tools', label: '⚡', role: 'action', width: 1.15, singlePress: '', tapAction: 'Open text shortcuts', longPressAction: 'None', iconName: 'shortcuts' },
+  { id: 'numpad_toggle', title: 'Layout Toggle: Numpad 1', group: 'Tools', label: '123', role: 'numpad', width: 1.2, singlePress: '', tapAction: 'Open numpad', longPressAction: 'Open numpad', iconName: 'numpad' },
+  { id: 'numpad2_toggle', title: 'Layout Toggle: Numpad 2', group: 'Tools', label: '১২৩', role: 'numpad', width: 1.2, singlePress: '', tapAction: 'Open numpad 2', longPressAction: 'Open numpad 2', iconName: 'numpad2' },
+  { id: 'edit_toggle', title: 'Layout Toggle: Edit 1', group: 'Tools', label: 'Edit', role: 'action', width: 1.2, singlePress: '', tapAction: 'Open text editing', longPressAction: 'Open text editing', iconName: 'edit_pad' },
+  { id: 'edit2_toggle', title: 'Layout Toggle: Edit 2', group: 'Tools', label: 'Edit 2', role: 'action', width: 1.2, singlePress: '', tapAction: 'Open text editing 2', longPressAction: 'Open text editing 2', iconName: 'edit_pad2' },
+  { id: 'symbol_toggle', title: 'Layout Toggle: Symbol 1', group: 'Tools', label: '?123', role: 'symbol', width: 1.2, singlePress: '', tapAction: 'Open symbol 1', longPressAction: 'Open symbol 1', iconName: 'symbol' },
+  { id: 'symbol2_toggle', title: 'Layout Toggle: Symbol 2', group: 'Tools', label: '=\\<', role: 'symbol', width: 1.2, singlePress: '', tapAction: 'Open symbol 2', longPressAction: 'Open symbol 2', iconName: 'symbol2' },
+  { id: 'calculator_toggle', title: 'Layout Toggle: Calculator', group: 'Tools', label: 'Calc', role: 'action', width: 1.2, singlePress: '', tapAction: 'Open calculator', longPressAction: 'Open calculator', iconName: 'calculator' },
+  { id: 'macro_toggle', title: 'Layout Toggle: Macro', group: 'Tools', label: 'Macro', role: 'action', width: 1.2, singlePress: '', tapAction: 'Open macro', longPressAction: 'Open macro', iconName: 'shortcuts' },
+  { id: 'emoji_toggle', title: 'Layout Toggle: Emoji', group: 'Tools', label: '😊', role: 'action', width: 1.15, singlePress: '', tapAction: 'Open emoji', longPressAction: 'Open emoji', iconName: 'emoji' },
 
   // Window & System (3 -> total 41)
   { id: 'floating', title: '39. Toggle Floating Keyboard', group: 'Window', label: 'Float', role: 'action', width: 1.2, singlePress: '', tapAction: 'TOGGLE_FLOATING', longPressAction: 'TOGGLE_RESIZE', iconName: 'floating' },

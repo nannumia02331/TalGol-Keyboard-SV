@@ -717,27 +717,27 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
 
   const renderCardActions = (theme: KeyboardTheme, isActive: boolean, showDelete = false) => (
     <div
-      className="flex flex-nowrap items-center justify-between gap-1 sm:gap-1.5 pt-2 border-t border-slate-100"
+      className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 pt-3 border-t border-slate-100"
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
+      <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 overflow-x-auto no-scrollbar py-0.5">
         <button
           type="button"
           onClick={() => duplicateScheme(theme)}
-          className="px-2 sm:px-2 py-0.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-[11px] sm:text-xs font-semibold text-slate-700 flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0"
+          className="px-3 py-2 rounded-2xl border border-sky-200 bg-sky-50/80 hover:bg-sky-100 text-sky-900 text-xs font-bold flex items-center gap-1.5 shadow-[0_2px_8px_rgba(14,165,233,0.15)] transition-all hover:scale-[1.03] active:scale-95 shrink-0"
           title="Save editable copy"
         >
-          <Copy className="w-3.5 h-3.5 shrink-0" />
+          <Copy className="w-4 h-4 text-sky-600 shrink-0" />
           Copy
         </button>
 
         <button
           type="button"
           onClick={() => setMoveDialogTheme(theme)}
-          className="px-2 sm:px-2 py-0.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-[11px] sm:text-xs font-semibold text-slate-700 flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0"
+          className="px-3 py-2 rounded-2xl border border-emerald-200 bg-emerald-50/80 hover:bg-emerald-100 text-emerald-900 text-xs font-bold flex items-center gap-1.5 shadow-[0_2px_8px_rgba(16,185,129,0.15)] transition-all hover:scale-[1.03] active:scale-95 shrink-0"
           title={`Move ${theme.name} to category`}
         >
-          <ArrowRightLeft className="w-3.5 h-3.5 shrink-0" />
+          <ArrowRightLeft className="w-4 h-4 text-emerald-600 shrink-0" />
           Move
         </button>
 
@@ -750,40 +750,119 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
               particleOverlay: 'none',
             });
           }}
-          className="px-2 sm:px-2 py-0.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-[11px] sm:text-xs font-semibold text-slate-700 flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0"
+          className="px-3 py-2 rounded-2xl border border-violet-200 bg-violet-50/80 hover:bg-violet-100 text-violet-900 text-xs font-bold flex items-center gap-1.5 shadow-[0_2px_8px_rgba(139,92,246,0.15)] transition-all hover:scale-[1.03] active:scale-95 shrink-0"
         >
-          <Eye className="w-3.5 h-3.5 shrink-0" />
+          <Eye className="w-4 h-4 text-violet-600 shrink-0" />
           Preview
         </button>
       </div>
 
-      <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+      <div className="flex items-center gap-1.5 shrink-0 ml-auto">
         {showDelete && (theme.source === 'custom' || theme.source === 'playstore') && (
           <button
             type="button"
             onClick={() => deleteCustomTheme(theme.id)}
-            className="p-1 rounded-xl border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-200 transition-colors shrink-0"
+            className="p-2.5 rounded-2xl border border-rose-200 bg-rose-50 text-rose-500 hover:bg-rose-100 transition-all shrink-0 shadow-2xs"
             title="Delete Custom Theme"
           >
-            <Trash2 className="w-3.5 h-3.5" />
+            <Trash2 className="w-4 h-4" />
           </button>
         )}
 
         <button
           type="button"
           onClick={() => applyTheme(theme)}
-          className={`px-1.5 sm:px-2 py-0.5 rounded-xl text-[11px] sm:text-xs font-semibold flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0 min-h-[28px] sm:min-h-[28px] transition-colors ${
+          className={`px-4.5 py-2.5 rounded-2xl text-xs font-extrabold flex items-center gap-1.5 shadow-[0_4px_16px_rgba(37,99,235,0.35)] transition-all hover:scale-[1.03] active:scale-95 shrink-0 ${
             isActive
-              ? 'bg-teal-600 text-white'
-              : 'bg-slate-900 hover:bg-slate-800 text-white'
+              ? 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-[0_4px_16px_rgba(13,148,136,0.35)]'
+              : 'bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-700 hover:from-blue-500 hover:to-indigo-600 text-white'
           }`}
         >
-          <Check className="w-3.5 h-3.5 shrink-0" />
+          <Check className="w-4 h-4 shrink-0 stroke-[2.5]" />
           {isActive ? 'Applied' : 'Apply'}
         </button>
       </div>
     </div>
   );
+
+  const renderThemeCardItem = (theme: KeyboardTheme, showDelete = false) => {
+    const status = getThemeAssignmentStatus(state, theme.id);
+    const isActive = status.isAnyActive;
+    const isPreviewSelected = theme.id === selectedPreviewTheme.id;
+    return (
+      <div
+        key={theme.id}
+        onClick={() => selectForPreview(theme)}
+        className={`cursor-pointer bg-gradient-to-br from-white via-slate-50/50 to-indigo-50/30 rounded-3xl border-2 p-5 flex flex-col justify-between gap-4 transition-all shadow-[0_12px_40px_rgba(0,0,0,0.06)] hover:shadow-[0_18px_50px_rgba(0,0,0,0.12)] ${
+          isActive
+            ? 'border-teal-500 ring-4 ring-teal-500/25 bg-teal-50/20'
+            : isPreviewSelected
+            ? 'border-indigo-500 ring-4 ring-indigo-500/25 bg-indigo-50/20'
+            : 'border-slate-200/80 hover:border-slate-300'
+        }`}
+      >
+        <div className="space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <h3 className="text-base font-bold text-slate-900 truncate">
+                  {theme.name}
+                </h3>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setLayoutTargetThemeId(theme.id);
+                  }}
+                  className="p-1.5 rounded-xl text-teal-700 hover:text-teal-900 hover:bg-teal-50 border border-teal-200/80 transition-colors shrink-0 shadow-2xs flex items-center gap-1 bg-teal-50/50"
+                  title="Layout selection / লেআউট নির্বাচন"
+                  aria-label={`Select layouts for ${theme.name}`}
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" />
+                </button>
+                {theme.recommendedTopShape === 'dual_toolbar_bar' && (
+                  <span className="px-2 py-0.5 rounded-lg bg-sky-100 text-sky-800 text-[10px] font-bold">
+                    Dual Bar
+                  </span>
+                )}
+                {isActive ? (
+                  <span className="text-[11px] font-semibold text-teal-700 whitespace-nowrap">
+                    {status.assignedLayoutIds.length > 0 && !status.isGlobalActive
+                      ? `· Active (${status.assignedLayoutIds.length} layout${status.assignedLayoutIds.length > 1 ? 's' : ''})`
+                      : '· Active'}
+                  </span>
+                ) : isPreviewSelected ? (
+                  <span className="text-[11px] font-semibold text-indigo-700 whitespace-nowrap">
+                    · Previewing
+                  </span>
+                ) : null}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleFavorite(theme.id);
+              }}
+              className={`w-9 h-9 rounded-full border transition-all shrink-0 flex items-center justify-center shadow-sm hover:scale-110 active:scale-90 ${
+                theme.isFavorite
+                  ? 'text-rose-500 bg-gradient-to-br from-pink-50 to-rose-100 border-rose-300 shadow-[0_2px_8px_rgba(244,63,94,0.25)]'
+                  : 'text-slate-400 bg-white border-slate-200 hover:text-rose-500 hover:border-rose-200'
+              }`}
+              title="Toggle Favorite"
+            >
+              <Heart className={`w-4 h-4 ${theme.isFavorite ? 'fill-current animate-pulse' : ''}`} />
+            </button>
+          </div>
+
+          <PandoraMiniKeyboardCardPreview theme={theme} />
+        </div>
+
+        {renderCardActions(theme, isActive, showDelete)}
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-5">
@@ -1012,79 +1091,7 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {filteredClassicThemes.map((theme) => {
-                const status = getThemeAssignmentStatus(state, theme.id);
-                const isActive = status.isAnyActive;
-                const isPreviewSelected = theme.id === selectedPreviewTheme.id;
-                return (
-                  <div
-                    key={theme.id}
-                    onClick={() => selectForPreview(theme)}
-                    className={`cursor-pointer bg-white rounded-2xl border p-4 flex flex-col justify-between gap-4 transition-all ${
-                      isActive
-                        ? 'border-teal-600 ring-2 ring-teal-500/20'
-                        : isPreviewSelected
-                        ? 'border-indigo-500 ring-2 ring-indigo-500/15'
-                        : 'border-slate-200 hover:border-slate-300'
-                    }`}
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <h3 className="text-base font-bold text-slate-900 truncate">
-                              {theme.name}
-                            </h3>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setLayoutTargetThemeId(theme.id);
-                              }}
-                              className="p-1 rounded-lg text-teal-700 hover:text-teal-900 hover:bg-teal-50 border border-teal-200/80 transition-colors shrink-0 shadow-2xs"
-                              title="Layout selection / লেআউট নির্বাচন"
-                              aria-label={`Select layouts for ${theme.name}`}
-                            >
-                              <LayoutGrid className="w-3.5 h-3.5" />
-                            </button>
-                            {isActive ? (
-                              <span className="text-[11px] font-semibold text-teal-700 whitespace-nowrap">
-                                {status.assignedLayoutIds.length > 0 && !status.isGlobalActive
-                                  ? `· Active (${status.assignedLayoutIds.length} layout${status.assignedLayoutIds.length > 1 ? 's' : ''})`
-                                  : '· Active'}
-                              </span>
-                            ) : isPreviewSelected ? (
-                              <span className="text-[11px] font-semibold text-indigo-700 whitespace-nowrap">
-                                · Previewing
-                              </span>
-                            ) : null}
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleFavorite(theme.id);
-                          }}
-                          className={`p-1 rounded-xl border transition-colors shrink-0 ${
-                            theme.isFavorite
-                              ? 'text-rose-500 bg-rose-50 border-rose-200'
-                              : 'text-slate-400 border-slate-200 hover:text-rose-500'
-                          }`}
-                          title="Toggle Favorite"
-                        >
-                          <Heart className={`w-4 h-4 ${theme.isFavorite ? 'fill-current' : ''}`} />
-                        </button>
-                      </div>
-
-                      <PandoraMiniKeyboardCardPreview theme={theme} />
-                    </div>
-
-                    {renderCardActions(theme, isActive, true)}
-                  </div>
-                );
-              })}
+              {filteredClassicThemes.map((theme) => renderThemeCardItem(theme, true))}
             </div>
           )}
         </div>
@@ -1099,72 +1106,7 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
                 Moved to Pandora animated ({selectedCategoryThemes.length})
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {selectedCategoryThemes.map((theme) => {
-                  const status = getThemeAssignmentStatus(state, theme.id);
-                  const isActive = status.isAnyActive;
-                  const isPreviewSelected = theme.id === selectedPreviewTheme.id;
-                  return (
-                    <div
-                      key={theme.id}
-                      onClick={() => selectForPreview(theme)}
-                      className={`cursor-pointer bg-white rounded-2xl border p-4 flex flex-col justify-between gap-4 transition-all ${
-                        isActive
-                          ? 'border-teal-600 ring-2 ring-teal-500/20'
-                          : isPreviewSelected
-                          ? 'border-indigo-500 ring-2 ring-indigo-500/15'
-                          : 'border-slate-200 hover:border-slate-300'
-                      }`}
-                    >
-                      <div className="space-y-3">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <h3 className="text-base font-bold text-slate-900 truncate">
-                                {theme.name}
-                              </h3>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setLayoutTargetThemeId(theme.id);
-                                }}
-                                className="p-1 rounded-lg text-teal-700 hover:text-teal-900 hover:bg-teal-50 border border-teal-200/80 transition-colors shrink-0 shadow-2xs"
-                                title="Layout selection / লেআউট নির্বাচন"
-                                aria-label={`Select layouts for ${theme.name}`}
-                              >
-                                <LayoutGrid className="w-3.5 h-3.5" />
-                              </button>
-                              {isActive && (
-                                <span className="text-[11px] font-semibold text-teal-700 whitespace-nowrap">
-                                  {status.assignedLayoutIds.length > 0 && !status.isGlobalActive
-                                    ? `· Active (${status.assignedLayoutIds.length})`
-                                    : '· Active'}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleFavorite(theme.id);
-                            }}
-                            className={`p-1 rounded-xl border transition-colors shrink-0 ${
-                              theme.isFavorite
-                                ? 'text-rose-500 bg-rose-50 border-rose-200'
-                                : 'text-slate-400 border-slate-200 hover:text-rose-500'
-                            }`}
-                            title="Toggle Favorite"
-                          >
-                            <Heart className={`w-4 h-4 ${theme.isFavorite ? 'fill-current' : ''}`} />
-                          </button>
-                        </div>
-                        <PandoraMiniKeyboardCardPreview theme={theme} />
-                      </div>
-                      {renderCardActions(theme, isActive, false)}
-                    </div>
-                  );
-                })}
+                {selectedCategoryThemes.map((theme) => renderThemeCardItem(theme, false))}
               </div>
             </div>
           )}
@@ -1210,80 +1152,7 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {natureThemes.map((theme) => {
-                const status = getThemeAssignmentStatus(state, theme.id);
-                const isActive = status.isAnyActive;
-                const isPreviewSelected = theme.id === selectedPreviewTheme.id;
-                return (
-                  <div
-                    key={theme.id}
-                    onClick={() => selectForPreview(theme)}
-                    className={`cursor-pointer bg-white rounded-2xl border p-4 flex flex-col justify-between gap-4 transition-all ${
-                      isActive
-                        ? 'border-teal-600 ring-2 ring-teal-500/20'
-                        : isPreviewSelected
-                        ? 'border-indigo-500 ring-2 ring-indigo-500/15'
-                        : 'border-slate-200 hover:border-slate-300'
-                    }`}
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <h3 className="text-base font-bold text-slate-900 truncate">
-                              {theme.name}
-                            </h3>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setLayoutTargetThemeId(theme.id);
-                              }}
-                              className="p-1 rounded-lg text-teal-700 hover:text-teal-900 hover:bg-teal-50 border border-teal-200/80 transition-colors shrink-0 shadow-2xs"
-                              title="Layout selection / লেআউট নির্বাচন"
-                              aria-label={`Select layouts for ${theme.name}`}
-                            >
-                              <LayoutGrid className="w-3.5 h-3.5" />
-                            </button>
-                            {theme.recommendedTopShape === 'dual_toolbar_bar' && (
-                              <span className="px-2 py-0.5 rounded-md bg-sky-100 text-sky-800 text-[10px] font-bold">
-                                Dual Bar + Crystal
-                              </span>
-                            )}
-                            {isActive && (
-                              <span className="text-[11px] font-semibold text-teal-700 whitespace-nowrap">
-                                {status.assignedLayoutIds.length > 0 && !status.isGlobalActive
-                                  ? `· Active (${status.assignedLayoutIds.length})`
-                                  : '· Active'}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleFavorite(theme.id);
-                          }}
-                          className={`p-1 rounded-xl border transition-colors shrink-0 ${
-                            theme.isFavorite
-                              ? 'text-rose-500 bg-rose-50 border-rose-200'
-                              : 'text-slate-400 border-slate-200 hover:text-rose-500'
-                          }`}
-                          title="Toggle Favorite"
-                        >
-                          <Heart className={`w-4 h-4 ${theme.isFavorite ? 'fill-current' : ''}`} />
-                        </button>
-                      </div>
-
-                      <PandoraMiniKeyboardCardPreview theme={theme} />
-                    </div>
-
-                    {renderCardActions(theme, isActive, false)}
-                  </div>
-                );
-              })}
+              {natureThemes.map((theme) => renderThemeCardItem(theme, false))}
             </div>
           )}
         </div>
@@ -1312,79 +1181,7 @@ export const TalGolThemesTab: React.FC<TalGolThemesTabProps> = memo(({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {selectedCategoryThemes.map((theme) => {
-                const status = getThemeAssignmentStatus(state, theme.id);
-                const isActive = status.isAnyActive;
-                const isPreviewSelected = theme.id === selectedPreviewTheme.id;
-                return (
-                  <div
-                    key={theme.id}
-                    onClick={() => selectForPreview(theme)}
-                    className={`cursor-pointer bg-white rounded-2xl border p-4 flex flex-col justify-between gap-4 transition-all ${
-                      isActive
-                        ? 'border-teal-600 ring-2 ring-teal-500/20'
-                        : isPreviewSelected
-                        ? 'border-indigo-500 ring-2 ring-indigo-500/15'
-                        : 'border-slate-200 hover:border-slate-300'
-                    }`}
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <h3 className="text-base font-bold text-slate-900 truncate">
-                              {theme.name}
-                            </h3>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setLayoutTargetThemeId(theme.id);
-                              }}
-                              className="p-1 rounded-lg text-teal-700 hover:text-teal-900 hover:bg-teal-50 border border-teal-200/80 transition-colors shrink-0 shadow-2xs"
-                              title="Layout selection / লেআউট নির্বাচন"
-                              aria-label={`Select layouts for ${theme.name}`}
-                            >
-                              <LayoutGrid className="w-3.5 h-3.5" />
-                            </button>
-                            {isActive ? (
-                              <span className="text-[11px] font-semibold text-teal-700 whitespace-nowrap">
-                                {status.assignedLayoutIds.length > 0 && !status.isGlobalActive
-                                  ? `· Active (${status.assignedLayoutIds.length})`
-                                  : '· Active'}
-                              </span>
-                            ) : isPreviewSelected ? (
-                              <span className="text-[11px] font-semibold text-indigo-700 whitespace-nowrap">
-                                · Previewing
-                              </span>
-                            ) : null}
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleFavorite(theme.id);
-                          }}
-                          className={`p-1 rounded-xl border transition-colors shrink-0 ${
-                            theme.isFavorite
-                              ? 'text-rose-500 bg-rose-50 border-rose-200'
-                              : 'text-slate-400 border-slate-200 hover:text-rose-500'
-                          }`}
-                          title="Toggle Favorite"
-                        >
-                          <Heart className={`w-4 h-4 ${theme.isFavorite ? 'fill-current' : ''}`} />
-                        </button>
-                      </div>
-
-                      <PandoraMiniKeyboardCardPreview theme={theme} />
-                    </div>
-
-                    {renderCardActions(theme, isActive, true)}
-                  </div>
-                );
-              })}
+              {selectedCategoryThemes.map((theme) => renderThemeCardItem(theme, true))}
             </div>
           </div>
         ) : (

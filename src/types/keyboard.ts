@@ -68,6 +68,8 @@ export const LONG_PRESS_ACTIONS = [
   'Open calculator',
   'Open phone',
   'Open text editing',
+  'Open text editing 2',
+  'Open macro',
   'TOGGLE_FLOATING',
   'TOGGLE_ONE_HANDED',
   'TOGGLE_RESIZE',
